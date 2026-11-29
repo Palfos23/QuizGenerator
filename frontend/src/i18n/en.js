@@ -1,5 +1,8 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Alle dager i sesongen du har tatt dagens quiz teller - også dagene før du ble med, og quizer du tar senere fra arkivet, så lenge sesongen ikke er over.": "Every day of the season you've taken the daily quiz counts - including days before you joined, and quizzes you take later from the archive, as long as the season isn't over.",
+ "Medlemmene ser poengene dine i ligaen. Dagene i sesongen du allerede har tatt dagens quiz, teller også.": "Members see your points in the league. Days of the season you've already taken the daily quiz count too.",
+ "Alle dager i sesongen du har tatt quizen teller - også quizer tatt senere fra arkivet, så lenge sesongen ikke er over. Svar som venter på gjennomgang telles når de er sjekket.": "Every day of the season you've taken the quiz counts - including quizzes taken later from the archive, as long as the season isn't over. Answers waiting for review count once they're checked.",
  "Delt 1.-plass · {0}": "Shared 1st place · {0}",
  "Alle vinnere": "All winners",
  "Vinnere": "Winners",

@@ -45,11 +45,16 @@ class LeagueServiceTest {
     }
 
     private void dayScore(AppUser u, LocalDate day, int score) {
+        dayScore(u, day, score, null);
+    }
+
+    private void dayScore(AppUser u, LocalDate day, int score, LocalDate submittedOn) {
         LeagueDayScore row = new LeagueDayScore();
         row.setUserId(u.getId());
         row.setQuizDate(day);
         row.setScore(score);
         row.setMaxScore(16);
+        row.setSubmittedOn(submittedOn);
         dayScoreRepository.save(row);
     }
 
@@ -151,25 +156,47 @@ class LeagueServiceTest {
     }
 
     @Test
-    void onlyAQuizHandedInOnItsOwnDayCounts() {
+    void everyGradedQuizIsKeptWithTheDayItWasHandedIn() {
         AppUser ada = user("Ada");
-        leagueService.create(ada.getEmail(), new CreateLeagueRequest("Frist", LeagueFormat.POINTS, "TODAY", null, false));
         LocalDate day = T.minusDays(1);
         DailyQuizSet set = new DailyQuizSet();
         set.setQuizDate(day);
         DailyQuizAttempt attempt = new DailyQuizAttempt();
         attempt.setSet(set);
-        attempt.setUser(ada);
+        attempt.setUser(ada); // not in any league - kept anyway, for a points league joined later
         attempt.setStatus(DailyQuizAttemptStatus.GRADED);
         attempt.setScore(11);
 
         attempt.setSubmittedAt(day.plusDays(1).atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant());
         leagueScoreService.record(attempt);
-        assertThat(dayScoreRepository.findByUserIdAndQuizDate(ada.getId(), day)).isEmpty();
+        LeagueDayScore late = dayScoreRepository.findByUserIdAndQuizDate(ada.getId(), day).orElseThrow();
+        assertThat(late.getScore()).isEqualTo(11);
+        assertThat(late.isOnTime()).as("taken the next day, from the archive").isFalse();
 
         attempt.setSubmittedAt(day.atTime(21, 30).atZone(ZoneId.systemDefault()).toInstant());
         leagueScoreService.record(attempt);
-        assertThat(dayScoreRepository.findByUserIdAndQuizDate(ada.getId(), day)).get().extracting(LeagueDayScore::getScore).isEqualTo(11);
+        assertThat(dayScoreRepository.findByUserIdAndQuizDate(ada.getId(), day).orElseThrow().isOnTime()).isTrue();
+    }
+
+    @Test
+    void aPointsLeagueCountsEveryDayOfTheSeasonPlayedEvenBeforeJoiningOrLateButNotAfterItEnds() {
+        AppUser ada = user("Ada"), bo = user("Bo");
+        LeagueDetail created = leagueService.create(ada.getEmail(), new CreateLeagueRequest("Sent", LeagueFormat.POINTS, "TODAY", 1, false));
+        LocalDate end = created.season().endDate();
+        assertThat(end).isEqualTo(T.plusDays(6));
+
+        dayScore(ada, T, 10, T);                            // on time
+        dayScore(ada, T.plusDays(1), 12, T.plusDays(3));    // late, but during the season: counts
+        dayScore(ada, T.plusDays(2), 15, end.plusDays(1));  // handed in after the season ended: doesn't
+        dayScore(bo, T, 9, T);                              // played before he was in the league: counts
+
+        at(T.plusDays(2));
+        leagueService.join(bo.getEmail(), created.code());
+
+        at(end.plusDays(3));
+        SeasonView season = leagueService.detail(ada.getEmail(), created.id(), null).season();
+        assertThat(season.table()).extracting(r -> r.player().name(), TableRow::totalScore)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Ada", 22), org.assertj.core.groups.Tuple.tuple("Bo", 9));
     }
 
     @Test

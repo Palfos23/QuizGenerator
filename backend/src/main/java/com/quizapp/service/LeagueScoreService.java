@@ -6,7 +6,6 @@ import com.quizapp.model.LeagueDayScore;
 import com.quizapp.repository.DailyQuizAnswerRepository;
 import com.quizapp.repository.DailyQuizAttemptRepository;
 import com.quizapp.repository.LeagueDayScoreRepository;
-import com.quizapp.repository.LeagueMemberRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,29 +17,23 @@ import java.time.ZoneId;
  * DailyQuizResultService whenever an attempt is graded or regraded, and for a new member's recent attempts
  * when they join a league.
  *
- * The league deadline lives here: a quiz counts only if it was handed in on its own day - answering
- * tomorrow's quiz late, after seeing someone's answers, scores 0 in every league (it still counts on the
- * global leaderboard as before).
+ * Every graded attempt is kept, with the day it was handed in. The league deadline is applied when a
+ * season is shown (LeagueService): head-to-head counts only a quiz handed in on its own day; a points
+ * league also counts one taken later, if it was handed in before the season ended.
  */
 @Service
 public class LeagueScoreService {
 
     private final LeagueDayScoreRepository dayScoreRepository;
-    private final LeagueMemberRepository memberRepository;
     private final DailyQuizAttemptRepository attemptRepository;
     private final DailyQuizAnswerRepository answerRepository;
-    private final ExpertConfig expertConfig;
 
     public LeagueScoreService(LeagueDayScoreRepository dayScoreRepository,
-                              LeagueMemberRepository memberRepository,
                               DailyQuizAttemptRepository attemptRepository,
-                              DailyQuizAnswerRepository answerRepository,
-                              ExpertConfig expertConfig) {
+                              DailyQuizAnswerRepository answerRepository) {
         this.dayScoreRepository = dayScoreRepository;
-        this.memberRepository = memberRepository;
         this.attemptRepository = attemptRepository;
         this.answerRepository = answerRepository;
-        this.expertConfig = expertConfig;
     }
 
     /** True when the attempt was handed in on the quiz's own day (the same clock that decides which quiz is "today"). */
@@ -49,17 +42,17 @@ public class LeagueScoreService {
                 && LocalDate.ofInstant(attempt.getSubmittedAt(), ZoneId.systemDefault()).equals(attempt.getSet().getQuizDate());
     }
 
-    /** Records (or refreshes) a graded attempt's score for leagues, if it counts. Safe to call any number of times. */
+    /**
+     * Records (or refreshes) a graded attempt's score for leagues. Safe to call any number of times. Kept for
+     * everyone who plays, not just league members, so joining a points league later still brings in every day
+     * of its season; whether a given row counts (on time or late, and which season) is up to the standings.
+     */
     @Transactional
     public void record(DailyQuizAttempt attempt) {
-        if (attempt.getStatus() != DailyQuizAttemptStatus.GRADED || !submittedOnItsDay(attempt)) {
+        if (attempt.getStatus() != DailyQuizAttemptStatus.GRADED || attempt.getSubmittedAt() == null) {
             return;
         }
         Long userId = attempt.getUser().getId();
-        // Only league players are kept (for good), plus the Expert, who is the opponent for the odd one out
-        if (!expertConfig.isExpert(userId) && !memberRepository.existsByUserId(userId)) {
-            return;
-        }
         LocalDate quizDate = attempt.getSet().getQuizDate();
         LeagueDayScore row = dayScoreRepository.findByUserIdAndQuizDate(userId, quizDate).orElseGet(LeagueDayScore::new);
         row.setUserId(userId);
@@ -67,10 +60,11 @@ public class LeagueScoreService {
         row.setScore(attempt.getScore());
         row.setMaxScore(answerRepository.findByAttempt_IdOrderByIdAsc(attempt.getId()).stream()
                 .mapToInt(a -> DailyQuizScoring.maxPoints(a.getQuestion())).sum());
+        row.setSubmittedOn(LocalDate.ofInstant(attempt.getSubmittedAt(), ZoneId.systemDefault()));
         dayScoreRepository.save(row);
     }
 
-    /** A player just joined a league: bring in their recent graded quizzes (the ones still stored, the last 7 days). */
+    /** A player just joined a league: make sure their recent graded quizzes are recorded (older ones already are). */
     @Transactional
     public void syncUser(String email) {
         attemptRepository.findByUser_Email(email).forEach(this::record);

@@ -125,7 +125,7 @@ const hint = computed(() => {
   if (format.value === 'HEAD_TO_HEAD') {
     return _t('Oppgjørene trekkes når sesongen starter, blant dem som er med da. Du må svare samme dag - leverer du ikke, får du 0.')
   }
-  return _t('Du må svare samme dag - leverer du ikke, får du 0 den dagen.')
+  return _t('Alle dager i sesongen du har tatt dagens quiz teller - også dagene før du ble med, og quizer du tar senere fra arkivet, så lenge sesongen ikke er over.')
 })
 
 function submit() {

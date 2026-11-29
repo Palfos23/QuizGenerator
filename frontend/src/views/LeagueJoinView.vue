@@ -30,7 +30,7 @@
       <p v-if="!preview.joinsCurrentSeason && !preview.alreadyMember" class="lg-note">
         {{ $t('Oppgjørene for denne sesongen er allerede trukket. Du kan bli med nå og spille fra neste sesong.') }}
       </p>
-      <p class="lg-note lg-note--quiet">{{ $t('Medlemmene ser poengene dine i ligaen. Du må svare på dagens quiz samme dag for at det skal telle.') }}</p>
+      <p class="lg-note lg-note--quiet">{{ preview.format === 'HEAD_TO_HEAD' ? $t('Medlemmene ser poengene dine i ligaen. Du må svare på dagens quiz samme dag for at det skal telle.') : $t('Medlemmene ser poengene dine i ligaen. Dagene i sesongen du allerede har tatt dagens quiz, teller også.') }}</p>
       <router-link v-if="preview.alreadyMember" :to="`/ligaer/${preview.id}`" class="btn btn-primary btn-lg">{{ $t('Åpne ligaen') }}</router-link>
       <button v-else type="button" class="btn btn-primary btn-lg" :disabled="joining" :aria-busy="joining" @click="join">
         {{ joining ? $t('Blir med…') : $t('Bli med i ligaen') }}

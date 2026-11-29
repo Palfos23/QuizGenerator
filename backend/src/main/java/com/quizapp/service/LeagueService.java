@@ -370,12 +370,18 @@ public class LeagueService {
             LocalDate last = season.getEndDate() != null && season.getEndDate().isBefore(today) ? season.getEndDate() : today;
             Set<Long> who = new HashSet<>(participants);
             if (in.expertId != null) who.add(in.expertId);
+            // Head-to-head: only a quiz handed in on its own day counts (the matchup is that day's). Points: any day of
+            // the season the player took the quiz, even later from the archive - as long as it was handed in before
+            // the season ended, so a finished table stays put.
+            boolean h2h = season.getFormat() == LeagueFormat.HEAD_TO_HEAD;
+            LocalDate lateUntil = season.getEndDate();
             Map<Long, Map<LocalDate, Integer>> scores = new HashMap<>();
-            dayScoreRepository.findByUserIdInAndQuizDateBetween(who, season.getStartDate(), last)
+            dayScoreRepository.findByUserIdInAndQuizDateBetween(who, season.getStartDate(), last).stream()
+                    .filter(r -> h2h ? r.isOnTime() : r.isOnTime() || lateUntil == null || !r.getSubmittedOn().isAfter(lateUntil))
                     .forEach(r -> scores.computeIfAbsent(r.getUserId(), k -> new HashMap<>()).put(r.getQuizDate(), r.getScore()));
             in.scores = scores;
             in.pending = attemptRepository.findByStatusAndSet_QuizDateBetween(DailyQuizAttemptStatus.SUBMITTED, season.getStartDate(), last).stream()
-                    .filter(a -> who.contains(a.getUser().getId()) && LeagueScoreService.submittedOnItsDay(a))
+                    .filter(a -> who.contains(a.getUser().getId()) && (h2h ? LeagueScoreService.submittedOnItsDay(a) : countsLate(a, lateUntil)))
                     .map(a -> LeagueStandings.pendingKey(a.getUser().getId(), a.getSet().getQuizDate()))
                     .collect(Collectors.toSet());
         }
@@ -386,6 +392,12 @@ public class LeagueService {
             in.notice = "NOT_IN_SEASON";
         }
         return LeagueStandings.compute(in);
+    }
+
+    /** A points league counts a quiz taken late too, if it was handed in before the season ended. */
+    private boolean countsLate(DailyQuizAttempt a, LocalDate seasonEnd) {
+        if (a.getSubmittedAt() == null) return false;
+        return seasonEnd == null || !LocalDate.ofInstant(a.getSubmittedAt(), clock.getZone()).isAfter(seasonEnd);
     }
 
     /**

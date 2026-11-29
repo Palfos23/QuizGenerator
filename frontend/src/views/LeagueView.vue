@@ -99,7 +99,7 @@
           </table>
         </div>
         <p v-if="season.format === 'HEAD_TO_HEAD' && season.playoffs" class="lg-foot">{{ $t('De fire øverste etter serien går til sluttspill.') }} {{ $t('Ved likt i et sluttspillmøte går den som endte høyest i serien videre.') }}</p>
-        <p class="lg-foot">{{ $t('Du må svare samme dag for at quizen skal telle. Svar som venter på gjennomgang telles når de er sjekket.') }}</p>
+        <p class="lg-foot">{{ season.format === 'HEAD_TO_HEAD' ? $t('Du må svare samme dag for at quizen skal telle. Svar som venter på gjennomgang telles når de er sjekket.') : $t('Alle dager i sesongen du har tatt quizen teller - også quizer tatt senere fra arkivet, så lenge sesongen ikke er over. Svar som venter på gjennomgang telles når de er sjekket.') }}</p>
       </section>
 
       <!-- Matchups (head-to-head) or day by day (points) -->
