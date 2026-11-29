@@ -100,6 +100,10 @@
         </div>
         <p v-if="season.format === 'HEAD_TO_HEAD' && season.playoffs" class="lg-foot">{{ $t('De fire øverste etter serien går til sluttspill.') }} {{ $t('Ved likt i et sluttspillmøte går den som endte høyest i serien videre.') }}</p>
         <p class="lg-foot">{{ season.format === 'HEAD_TO_HEAD' ? $t('Du må svare samme dag for at quizen skal telle. Svar som venter på gjennomgang telles når de er sjekket.') : $t('Alle dager i sesongen du har tatt quizen teller - også quizer tatt senere fra arkivet, så lenge sesongen ikke er over. Svar som venter på gjennomgang telles når de er sjekket.') }}</p>
+        <!-- Without the Medlemmer tab, a player leaves from here -->
+        <div v-if="!league.owner && !adminView" class="lg-danger">
+          <button type="button" class="btn btn-secondary" @click="leave">{{ $t('Forlat ligaen') }}</button>
+        </div>
       </section>
 
       <!-- Matchups (head-to-head) or day by day (points) -->
@@ -118,17 +122,9 @@
           </div>
           <button v-if="hiddenDays > 0" type="button" class="btn btn-secondary lg-more" @click="showAllDays = true">{{ $t('Vis hele terminlisten ({0} dag til)¦Vis hele terminlisten ({0} dager til)', [hiddenDays]) }}</button>
         </template>
-        <template v-else>
-          <div v-for="d in pointsDays" :key="d.date" class="dq-card lg-day" :class="{ 'is-today': d.date === season.today?.date }">
-            <div class="lg-day-head"><span>{{ dayName(d.date) }}</span></div>
-            <ol class="lg-dayscores">
-              <li v-for="s in d.scores" :key="s.player.id" :class="{ 'is-me': s.player.me }">
-                <span>{{ playerName(s.player) }}</span>
-                <b>{{ dayScoreText(s) }}</b>
-              </li>
-            </ol>
-          </div>
-        </template>
+        <div v-else-if="season.days.length" class="dq-card lg-panel-grid">
+          <LeagueSeasonGrid :days="season.days" :table="season.table" :today-date="season.today?.date || null" />
+        </div>
       </section>
 
       <!-- Stats -->
@@ -199,6 +195,7 @@ import { t as _t } from '../i18n'
 import api from '../services/api'
 import toast from '../services/toast'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
+import LeagueSeasonGrid from '../components/league/LeagueSeasonGrid.vue'
 import LeagueMatchRow from '../components/league/LeagueMatchRow.vue'
 import LeagueRecap from '../components/league/LeagueRecap.vue'
 import LeagueSeasonForm from '../components/league/LeagueSeasonForm.vue'
@@ -249,7 +246,8 @@ const tabs = computed(() => [
   { key: 'table', label: _t('Tabell') },
   { key: 'games', label: season.value?.format === 'HEAD_TO_HEAD' ? _t('Oppgjør') : _t('Dag for dag') },
   { key: 'stats', label: _t('Statistikk') },
-  { key: 'members', label: _t('Medlemmer ({0})', [league.value?.members.length || 0]) }
+  // Only whoever runs the league (and an admin) manages members and seasons - everyone else just plays
+  ...(league.value?.owner || adminView ? [{ key: 'members', label: _t('Medlemmer ({0})', [league.value?.members.length || 0]) }] : [])
 ])
 
 const notice = computed(() => {
@@ -279,7 +277,6 @@ const visibleDays = computed(() => {
   return days.filter(d => d.stage !== 'REGULAR' || d.date <= regularCutoff.value)
 })
 const hiddenDays = computed(() => (season.value?.days.length || 0) - visibleDays.value.length)
-const pointsDays = computed(() => [...(season.value?.days || [])].reverse())
 
 function inPlayoffSpot(r) {
   return season.value?.format === 'HEAD_TO_HEAD' && season.value?.playoffs && r.rank <= 4
@@ -289,12 +286,6 @@ function formLetter(f) {
   return { W: _t('S§LeagueForm'), D: _t('U§LeagueForm'), L: _t('T§LeagueForm') }[f] || f
 }
 
-function dayScoreText(s) {
-  if (s.state === 'SCORED') return s.score
-  if (s.state === 'PENDING') return _t('venter')
-  if (s.state === 'MISSED') return '–'
-  return ''
-}
 
 async function load(seasonNumber) {
   loading.value = true
