@@ -21,18 +21,27 @@ public class MailService {
     private final JavaMailSender mailSender;
     private final String fromAddress;
     private final String fromDisplayName;
+    private final String replyTo;
 
     public MailService(JavaMailSender mailSender,
-                        @Value("${spring.mail.username:}") String fromAddress,
-                        // Gmail SMTP requires the From *address* to be the authenticated
-                        // account (or one of its verified "Send mail as" aliases) - it'll
-                        // reject or silently rewrite anything else. This display name is
-                        // the one part that's actually free to customize, so a reset/verify
-                        // email reads "Quizzes <you@gmail.com>" rather than your own name.
-                        @Value("${app.mail.from-name:Quizzes}") String fromDisplayName) {
+                        // The From address, e.g. noreply@quizzes.no (MAIL_FROM_ADDRESS). Falls back
+                        // to the SMTP username so the old Gmail setup keeps working unchanged - Gmail
+                        // only accepts the authenticated account (or a verified alias) as From. With a
+                        // transactional provider (Resend/Brevo/...) this must be an address on a domain
+                        // verified there, and the SMTP username is usually NOT an email address at all.
+                        @Value("${app.mail.from-address:}") String fromAddress,
+                        @Value("${spring.mail.username:}") String smtpUsername,
+                        @Value("${app.mail.from-name:Quizzes}") String fromDisplayName,
+                        // Optional (MAIL_REPLY_TO) - where a reply goes when From is a noreply address.
+                        @Value("${app.mail.reply-to:}") String replyTo) {
         this.mailSender = mailSender;
-        this.fromAddress = fromAddress;
+        this.fromAddress = isBlank(fromAddress) ? smtpUsername : fromAddress.trim();
         this.fromDisplayName = fromDisplayName;
+        this.replyTo = isBlank(replyTo) ? null : replyTo.trim();
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     /**
@@ -66,10 +75,17 @@ public class MailService {
     }
 
     private void send(String toEmail, String subject, String body) {
+        if (isBlank(fromAddress)) {
+            log.error("Not sending '{}' email to {}: no sender configured (set MAIL_FROM_ADDRESS or MAIL_USERNAME)", subject, toEmail);
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message);
-            helper.setFrom(new InternetAddress(fromAddress, fromDisplayName));
+            helper.setFrom(new InternetAddress(fromAddress, fromDisplayName, "UTF-8"));
+            if (replyTo != null) {
+                helper.setReplyTo(replyTo);
+            }
             helper.setTo(toEmail);
             helper.setSubject(subject);
             helper.setText(body);

@@ -36,3 +36,18 @@ services:
         value: admin
       - key: ADMIN_DEFAULT_PASSWORD
         sync: false
+      # --- E-post (SMTP). Uten MAIL_HOST brukes Gmail (smtp.gmail.com) som før. ---
+      - key: MAIL_HOST             # f.eks. smtp.resend.com
+        sync: false
+      - key: MAIL_PORT             # 587 (STARTTLS)
+        sync: false
+      - key: MAIL_USERNAME         # Resend: "resend"
+        sync: false
+      - key: MAIL_APP_PASSWORD     # Resend: API-nøkkelen (re_...)
+        sync: false
+      - key: MAIL_FROM_ADDRESS     # f.eks. noreply@quizzes.no (må være på verifisert domene)
+        sync: false
+      - key: MAIL_FROM_NAME        # visningsnavn, standard "Quizzes"
+        sync: false
+      - key: MAIL_REPLY_TO         # valgfri, f.eks. hei@quizzes.no
+        sync: false
