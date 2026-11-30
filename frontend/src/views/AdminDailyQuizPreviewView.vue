@@ -12,6 +12,48 @@
     <LoadingSkeleton v-if="loading" />
 
     <template v-else-if="preview">
+      <!-- topical ("Aktuelt") questions: written for the daily quiz only, used once, waiting in a queue -->
+      <section class="dq-card pv-card">
+        <div class="pv-card-head">
+          <h2 class="dq-section-title">{{ $t('Aktuelle spørsmål') }}</h2>
+          <button class="btn btn-primary btn-sm" type="button" :disabled="busy" @click="topicalForm = { mode: 'new' }">+ {{ $t('Nytt aktuelt spørsmål') }}</button>
+        </div>
+        <p class="pv-hint">{{ $t('Spørsmål om noe som nettopp har skjedd. De venter i køen, og hver nye daglige quiz tar med opptil {0} av dem - de eldste først - til de går ut på dato. Morgendagens quiz er allerede laget, så vil du ha et med i morgen: bruk «Skriv nytt» eller «Velg selv» på et spørsmål under.', [2]) }}</p>
+        <div v-if="queued.length" class="pv-topical">
+          <article v-for="t in queued" :key="t.id" class="pv-topical-row">
+            <div class="pv-topical-body">
+              <div class="pv-topical-text">{{ t.text }}</div>
+              <div class="pv-meta">
+                <span class="pv-tag">{{ t.category }}</span>
+                <span class="pv-answer">{{ $t('Svar§AdminDailyQuizQuestionsModalT') }}: <b>{{ t.answer }}</b></span>
+                <span class="dq-pill pv-pill-topical">{{ expiresText(t.until) }}</span>
+              </div>
+            </div>
+            <div class="pv-topical-actions">
+              <button class="dq-chip-btn" :disabled="busy" @click="topicalForm = { mode: 'edit', item: t }">{{ $t('Rediger') }}</button>
+              <button class="dq-chip-btn" :disabled="busy" @click="deleteTopical(t)">{{ $t('Slett') }}</button>
+            </div>
+          </article>
+        </div>
+        <p v-else class="pv-none">{{ $t('Køen er tom.') }}</p>
+        <details v-if="spent.length" class="pv-spent">
+          <summary>{{ $t('Brukte og utløpte ({0})', [spent.length]) }}</summary>
+          <article v-for="t in spent" :key="t.id" class="pv-topical-row pv-topical-row--spent">
+            <div class="pv-topical-body">
+              <div class="pv-topical-text">{{ t.text }}</div>
+              <div class="pv-meta">
+                <span class="pv-tag">{{ t.category }}</span>
+                <span class="pv-used">{{ spentText(t) }}</span>
+              </div>
+            </div>
+            <div class="pv-topical-actions">
+              <button class="dq-chip-btn" :disabled="busy" @click="topicalForm = { mode: 'edit', item: t }">{{ $t('Rediger') }}</button>
+              <button v-if="t.status !== 'USED'" class="dq-chip-btn" :disabled="busy" @click="deleteTopical(t)">{{ $t('Slett') }}</button>
+            </div>
+          </article>
+        </details>
+      </section>
+
       <!-- ruled-out types -->
       <section class="dq-card pv-card">
         <h2 class="dq-section-title">{{ $t('Utelatt i morgen') }}</h2>
@@ -74,6 +116,7 @@
             <div class="pv-meta">
               <span class="pv-tag">{{ q.category }}</span>
               <span v-for="l in q.labels" :key="l" class="pv-tag pv-tag--label">{{ l }}</span>
+              <span v-if="q.topical" class="dq-pill pv-pill-topical">{{ $t('Aktuelt') }}</span>
               <span v-if="q.slot === 'LOGO'" class="dq-pill dq-pill--gold">{{ $t('Logo-plassen') }}</span>
               <span v-if="q.slot === 'YEAR'" class="dq-pill dq-pill--year">{{ $t('År-plassen') }}</span>
               <span v-if="q.excluded" class="dq-pill dq-pill--bad">{{ $t('Utelatt type - fant ingen erstatning') }}</span>
@@ -83,6 +126,7 @@
           <div class="pv-actions">
             <button class="dq-chip-btn" :disabled="busy" @click="replace(q)">{{ $t('Bytt ut') }}</button>
             <button class="dq-chip-btn" :disabled="busy" @click="picking = q">{{ $t('Velg selv') }}</button>
+            <button v-if="q.slot === 'NORMAL'" class="dq-chip-btn" :disabled="busy" @click="topicalForm = { mode: 'slot', question: q }">{{ $t('Skriv nytt') }}</button>
             <button class="dq-chip-btn" :disabled="busy" @click="edit(q)">{{ $t('Rediger') }}</button>
             <button class="dq-chip-btn" :disabled="busy || isExcluded('CATEGORY', q.category)" @click="addExclusion('CATEGORY', q.category)">{{ $t('Ingen flere «{0}»', [q.category]) }}</button>
           </div>
@@ -96,6 +140,9 @@
         <h2 class="dq-modal-title">{{ $t('Velg et nytt spørsmål') }}</h2>
         <p class="dq-modal-sub">{{ $t('Erstatter spørsmål {0}: «{1}»', [picking.position, picking.text]) }}</p>
         <input v-model="term" class="dq-input" type="search" :placeholder="$t('Søk i spørsmål, svar eller kategori...')" @input="searchSoon" />
+        <div class="pv-filter" role="group" :aria-label="$t('Vis')">
+          <button v-for="f in FILTERS" :key="f.id" type="button" :class="{ active: filter === f.id }" @click="filter = f.id">{{ f.label() }}</button>
+        </div>
         <LoadingSkeleton v-if="searching" />
         <div v-else class="dq-qlist pv-candidates">
           <article v-for="c in candidates" :key="c.id" class="dq-qrow">
@@ -105,6 +152,7 @@
               <div class="pv-meta">
                 <span class="pv-tag">{{ c.category }}</span>
                 <span v-for="l in c.labels" :key="l" class="pv-tag pv-tag--label">{{ l }}</span>
+                <span v-if="c.topical" class="dq-pill pv-pill-topical">{{ $t('Aktuelt') }} · {{ expiresText(c.topicalUntil) }}</span>
                 <span v-if="c.lastUsed" class="pv-used">{{ $t('Brukt sist {0}', [shortDay(c.lastUsed)]) }}</span>
               </div>
             </div>
@@ -118,6 +166,19 @@
       </div>
     </div>
 
+    <TopicalQuestionModal
+      v-if="topicalForm && preview"
+      :title="topicalTitle"
+      :subtitle="topicalForm.mode === 'slot' ? $t('Erstatter spørsmål {0}: «{1}»', [topicalForm.question.position, topicalForm.question.text]) : ''"
+      :submit-label="topicalForm.mode === 'slot' ? $t('Sett inn i morgen') : $t('Lagre§tqm')"
+      :categories="preview.allCategories"
+      :min-date="preview.date"
+      :initial="topicalForm.item || null"
+      :busy="busy"
+      @close="topicalForm = null"
+      @submit="saveTopical"
+    />
+
     <QuestionFormModal v-if="editing" :question="editing" @close="editing = null" @saved="onEdited" />
   </div>
 </template>
@@ -125,6 +186,7 @@
 <script setup>
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import QuestionFormModal from '../components/QuestionFormModal.vue'
+import TopicalQuestionModal from '../components/TopicalQuestionModal.vue'
 import { t as _t } from '../i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import api from '../services/api'
@@ -144,13 +206,20 @@ const optionsForKind = computed(() => (newKind.value === 'LABEL' ? preview.value
 
 const picking = ref(null)
 const term = ref('')
+const FILTERS = [
+  { id: 'ALL', label: () => _t('Alle§pvf') },
+  { id: 'TOPICAL', label: () => _t('Aktuelle') },
+  { id: 'FRESH', label: () => _t('Ikke brukt på lenge') }
+]
+const filter = ref('ALL')
 const candidates = ref([])
 const searching = ref(false)
 const editing = ref(null)
 
-useEscapeKey(() => { picking.value = null })
+useEscapeKey(() => { picking.value = null; topicalForm.value = null })
 
 onMounted(async () => {
+  loadTopical()
   try {
     preview.value = await api.adminDailyQuizPreview()
   } catch (e) {
@@ -174,6 +243,79 @@ async function change(action, okMessage) {
   }
 }
 
+// ---- topical ("Aktuelt") questions ----
+const topical = ref([])
+const topicalForm = ref(null) // { mode: 'new' | 'edit' | 'slot', item?, question? }
+const queued = computed(() => topical.value.filter(t => t.status === 'QUEUED'))
+const spent = computed(() => topical.value.filter(t => t.status !== 'QUEUED'))
+const topicalTitle = computed(() => ({
+  new: _t('Nytt aktuelt spørsmål'),
+  edit: _t('Rediger aktuelt spørsmål'),
+  slot: _t('Skriv et nytt aktuelt spørsmål')
+}[topicalForm.value?.mode]))
+
+async function loadTopical() {
+  try { topical.value = await api.adminTopicalQuestions() } catch (e) { /* the list stays as it was */ }
+}
+
+async function saveTopical(question) {
+  const f = topicalForm.value
+  busy.value = true
+  try {
+    if (f.mode === 'slot') {
+      preview.value = await api.adminDailyQuizWrite(f.question.id, question)
+      toast.show(_t('Spørsmålet er satt inn i morgendagens quiz.'))
+    } else if (f.mode === 'edit') {
+      await api.adminUpdateTopicalQuestion(f.item.id, question)
+      toast.show(_t('Spørsmålet er lagret.'))
+      if (f.item.status === 'USED') preview.value = await api.adminDailyQuizPreview()
+    } else {
+      await api.adminCreateTopicalQuestion(question)
+      toast.show(_t('Lagt i køen.'))
+    }
+    topicalForm.value = null
+    loadTopical()
+  } catch (e) {
+    toast.show(e.response?.data?.message || _t('Kunne ikke lagre endringen.'), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function deleteTopical(t) {
+  if (!confirm(_t('Slette «{0}»?', [t.text]))) return
+  busy.value = true
+  try {
+    await api.adminDeleteTopicalQuestion(t.id)
+    toast.show(_t('Spørsmålet er slettet.'))
+    loadTopical()
+  } catch (e) {
+    toast.show(e.response?.data?.message || _t('Kunne ikke slette spørsmålet.'), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+function parseDay(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+// "Går ut om 3 dager" counted from tomorrow, the first day it could be used
+function expiresText(until) {
+  if (!until || !preview.value) return ''
+  const days = Math.round((parseDay(until) - parseDay(preview.value.date)) / 86400000)
+  if (days <= 0) return _t('Siste dag i morgen')
+  return days === 1 ? _t('Går ut om 1 dag') : _t('Går ut om {0} dager', [days])
+}
+function spentText(t) {
+  if (t.status === 'EXPIRED') return _t('Gikk ut {0} uten å bli brukt', [shortDay(t.until)])
+  if (preview.value && t.usedOn === preview.value.date) return _t('I morgendagens quiz')
+  return _t('Brukt {0}', [shortDay(t.usedOn)])
+}
+
+// whenever tomorrow's quiz changes, a topical question may have gone in or out of it
+watch(() => preview.value?.questions.map(q => q.id).join(','), (now, before) => { if (before) loadTopical() })
+
 const replace = q => change(() => api.adminDailyQuizReplace(q.id), _t('Spørsmålet er byttet ut.'))
 
 function addExclusion(kind, value) {
@@ -192,7 +334,7 @@ async function loadCandidates() {
   if (!picking.value) return
   searching.value = true
   try {
-    candidates.value = await api.adminDailyQuizCandidates(picking.value.id, term.value)
+    candidates.value = await api.adminDailyQuizCandidates(picking.value.id, term.value, filter.value)
   } catch (e) {
     candidates.value = []
   } finally {
@@ -204,7 +346,8 @@ function searchSoon() {
   searchTimer = setTimeout(loadCandidates, 250)
 }
 
-watch(picking, q => { term.value = ''; candidates.value = []; if (q) loadCandidates() })
+watch(picking, q => { term.value = ''; filter.value = 'ALL'; candidates.value = []; if (q) loadCandidates() })
+watch(filter, () => loadCandidates())
 
 async function choose(c) {
   const q = picking.value
@@ -235,6 +378,22 @@ function shortDay(iso) {
 
 <style scoped>
 .pv-card { margin-bottom: 18px; }
+.pv-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.pv-card-head .dq-section-title { margin: 0; }
+.pv-topical { display: grid; gap: 8px; }
+.pv-topical-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--rule, rgb(var(--fg-rgb) / 0.12)); border-radius: var(--radius-md, 10px); background: rgb(var(--fg-rgb) / 0.03); }
+.pv-topical-row--spent { opacity: 0.75; margin-top: 8px; }
+.pv-topical-body { flex: 1; min-width: 0; }
+.pv-topical-text { font-weight: 600; }
+.pv-topical-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.pv-answer { font-size: 0.82rem; color: var(--text-dim); }
+.pv-answer b { color: var(--text); }
+.pv-pill-topical { background: rgb(var(--gold-rgb) / 0.16); color: var(--gold); }
+.pv-spent { margin-top: 12px; }
+.pv-spent summary { cursor: pointer; color: var(--text-dim); font-size: 0.88rem; }
+.pv-filter { display: inline-flex; gap: 4px; margin-top: 10px; padding: 3px; border-radius: 999px; background: rgb(var(--fg-rgb) / 0.06); }
+.pv-filter button { border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.84rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.pv-filter button.active { background: var(--ink-raised); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
 .pv-hint { margin: 0 0 12px; color: var(--text-dim); font-size: 0.9rem; }
 .pv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
 .pv-none { color: var(--text-dim); font-size: 0.9rem; }
@@ -269,5 +428,6 @@ function shortDay(iso) {
 @media (max-width: 720px) {
   .pv-q { flex-wrap: wrap; }
   .pv-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
+  .pv-topical-row { flex-direction: column; }
 }
 </style>

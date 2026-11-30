@@ -52,6 +52,15 @@ public class Question {
     @Column(name = "photo_url")
     private String photoUrl;
 
+    // "Aktuelt": a question about something that just happened ("last week X happened - why?"). Only the daily quiz
+    // uses it - it is kept out of quiz generation, the question search, templates and downloads - and only once, and
+    // only up to and including topicalUntil (see TopicalQuestionService). Defaults keep the ALTER safe on a full table.
+    @Column(name = "topical", nullable = false, columnDefinition = "boolean default false")
+    private boolean topical = false;
+
+    @Column(name = "topical_until")
+    private java.time.LocalDate topicalUntil;
+
     // Reusable tags spanning categories (e.g. "Lord of the Rings" on both a Literature
     // and a Movies question) - lets quiz generation pull questions by theme regardless
     // of category. Plain @ManyToMany, no owned child entity - same pattern already
@@ -121,6 +130,22 @@ public class Question {
 
     public void setCouldChange(boolean couldChange) {
         this.couldChange = couldChange;
+    }
+
+    public boolean isTopical() {
+        return topical;
+    }
+
+    public void setTopical(boolean topical) {
+        this.topical = topical;
+    }
+
+    public java.time.LocalDate getTopicalUntil() {
+        return topicalUntil;
+    }
+
+    public void setTopicalUntil(java.time.LocalDate topicalUntil) {
+        this.topicalUntil = topicalUntil;
     }
 
     public String getPhotoUrl() {

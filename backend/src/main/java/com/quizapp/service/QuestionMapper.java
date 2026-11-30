@@ -18,6 +18,8 @@ public final class QuestionMapper {
         dto.setAnswer(question.getAnswer());
         dto.setCouldChange(question.isCouldChange());
         dto.setPhotoUrl(question.getPhotoUrl());
+        dto.setTopical(question.isTopical());
+        dto.setTopicalUntil(question.getTopicalUntil());
         dto.setLabelIds(question.getLabels().stream().map(com.quizapp.model.QuestionLabel::getId).collect(java.util.stream.Collectors.toList()));
         dto.setLabelNames(question.getLabels().stream().map(com.quizapp.model.QuestionLabel::getName).sorted().collect(java.util.stream.Collectors.toList()));
         return dto;
@@ -33,6 +35,10 @@ public final class QuestionMapper {
         question.setAnswer(dto.getAnswer());
         question.setCouldChange(dto.isCouldChange());
         question.setPhotoUrl(dto.getPhotoUrl());
+        if (Boolean.TRUE.equals(dto.getTopical())) {
+            question.setTopical(true);
+            question.setTopicalUntil(dto.getTopicalUntil());
+        }
         return question;
     }
 }

@@ -151,4 +151,41 @@ class DailyQuizPreviewTest {
         Long yearId = year.getId();
         assertThatThrownBy(() -> preview.choose(wanted.getId(), yearId)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Autowired
+    private TopicalQuestionService topicalQuestionService;
+
+    @Test
+    void aTopicalQuestionCanBeWrittenStraightInOrPickedFromTheQueueButOnlyOnce() {
+        DailyQuizPreviewDto dto = preview.get();
+        List<DailyQuizPreviewDto.Item> normal = dto.questions().stream().filter(i -> i.slot().equals("NORMAL")).collect(Collectors.toList());
+        String tag = "Aktuelt " + System.nanoTime();
+        List<Long> made = new java.util.ArrayList<>();
+        try {
+            DailyQuizPreviewDto written = preview.writeIntoSlot(normal.get(0).id(), new com.quizapp.dto.TopicalQuestionDto.Request(
+                    "Hva skjedde i går? " + tag, "Dette", "Nyheter", null, null, null, List.of()));
+            DailyQuizPreviewDto.Item slot = written.questions().get(normal.get(0).position() - 1);
+            made.add(slot.id());
+            assertThat(slot.topical()).isTrue();
+            assertThat(slot.text()).contains(tag);
+            assertThat(slot.id()).isNotEqualTo(normal.get(0).id());
+
+            // A queued one shows first in the search (and alone with the "only topical" filter), and can be picked.
+            Long queued = topicalQuestionService.create(new com.quizapp.dto.TopicalQuestionDto.Request(
+                    "Og i forgårs? " + tag, "Det", "Nyheter", null, null, null, List.of())).id();
+            made.add(queued);
+            List<DailyQuizPreviewDto.Candidate> onlyTopical = preview.candidates(normal.get(1).id(), tag, "TOPICAL");
+            assertThat(onlyTopical).extracting(DailyQuizPreviewDto.Candidate::id).containsExactly(queued);
+            preview.choose(normal.get(1).id(), queued);
+
+            // Both are spent now: the search no longer offers them, nor can they be picked again.
+            assertThat(preview.candidates(normal.get(2).id(), tag, "ALL")).isEmpty();
+            assertThat(topicalQuestionService.queueFor(tomorrow)).extracting(Question::getId).doesNotContain(slot.id(), queued);
+        } finally {
+            made.forEach(id -> questionRepository.findById(id).ifPresent(q -> {
+                q.setTopicalUntil(LocalDate.of(2000, 1, 1));
+                questionRepository.save(q);
+            }));
+        }
+    }
 }

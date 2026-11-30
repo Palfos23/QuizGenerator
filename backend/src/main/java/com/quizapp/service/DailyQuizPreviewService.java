@@ -31,19 +31,22 @@ public class DailyQuizPreviewService {
     private final DailyQuizExclusionRepository exclusionRepository;
     private final QuestionRepository questionRepository;
     private final QuestionLabelRepository labelRepository;
+    private final TopicalQuestionService topicalQuestionService;
 
     public DailyQuizPreviewService(DailyQuizService quizService,
                                    DailyQuizSetRepository setRepository,
                                    DailyQuizQuestionUseRepository useRepository,
                                    DailyQuizExclusionRepository exclusionRepository,
                                    QuestionRepository questionRepository,
-                                   QuestionLabelRepository labelRepository) {
+                                   QuestionLabelRepository labelRepository,
+                                   TopicalQuestionService topicalQuestionService) {
         this.quizService = quizService;
         this.setRepository = setRepository;
         this.useRepository = useRepository;
         this.exclusionRepository = exclusionRepository;
         this.questionRepository = questionRepository;
         this.labelRepository = labelRepository;
+        this.topicalQuestionService = topicalQuestionService;
     }
 
     /** The day being previewed: tomorrow, by the server's clock (the same clock that decides which quiz is "today"). */
@@ -87,8 +90,23 @@ public class DailyQuizPreviewService {
         if (exclusionRepository.findByQuizDate(set.getQuizDate()).stream().anyMatch(e -> e.matches(wanted))) {
             throw new IllegalArgumentException("Det spørsmålet er av en type du har utelatt for denne dagen.");
         }
+        if (wanted.isTopical()) {
+            if (!TopicalQuestionService.inDate(wanted, set.getQuizDate())) {
+                throw new IllegalArgumentException("Det aktuelle spørsmålet har gått ut på dato.");
+            }
+            if (topicalQuestionService.usedOn(List.of(wanted.getId())).containsKey(wanted.getId())) {
+                throw new IllegalArgumentException("Det aktuelle spørsmålet er allerede brukt i en daglig quiz.");
+            }
+        }
         put(set, index, wanted);
         return build(set);
+    }
+
+    /** Writes a new topical ("Aktuelt") question and puts it straight into tomorrow's quiz, in place of questionId. */
+    @Transactional
+    public DailyQuizPreviewDto writeIntoSlot(Long questionId, com.quizapp.dto.TopicalQuestionDto.Request request) {
+        Question created = topicalQuestionService.createEntity(request);
+        return choose(questionId, created.getId());
     }
 
     /** Rules out a category or label for the day, and re-draws every question in the quiz that it covers. */
@@ -134,14 +152,29 @@ public class DailyQuizPreviewService {
     /** Questions to pick from when swapping by hand: matching the search text, not already in the quiz, same kind as the one replaced. */
     @Transactional(readOnly = true)
     public List<DailyQuizPreviewDto.Candidate> candidates(Long forQuestionId, String term) {
+        return candidates(forQuestionId, term, "ALL");
+    }
+
+    /**
+     * Questions that could take the place of forQuestionId: same kind of slot, not ruled out, matching `term`. Waiting
+     * topical questions come first, then ones not used lately. filter: ALL, TOPICAL (only waiting topical ones) or
+     * FRESH (only ones not in a daily quiz within the no-repeat window).
+     */
+    @Transactional
+    public List<DailyQuizPreviewDto.Candidate> candidates(Long forQuestionId, String term, String filter) {
         DailyQuizSet set = requireSet();
         Question old = questionRepository.findById(forQuestionId).orElseThrow(() -> notFound(forQuestionId));
         String needle = term == null ? "" : term.trim().toLowerCase();
         List<DailyQuizExclusion> exclusions = exclusionRepository.findByQuizDate(set.getQuizDate());
         Map<Long, LocalDate> lastUsed = quizService.lastUsedBefore(set.getQuizDate(), set.getQuizDate());
         String slot = slotOf(old);
+        Set<Long> waiting = topicalQuestionService.queueFor(set.getQuizDate()).stream().map(Question::getId).collect(Collectors.toSet());
+        String mode = filter == null ? "ALL" : filter.toUpperCase();
         return questionRepository.findByLanguageWithLabels(Language.NO).stream()
                 .filter(q -> !set.getQuestionIds().contains(q.getId()))
+                .filter(q -> !q.isTopical() || waiting.contains(q.getId()))
+                .filter(q -> !mode.equals("TOPICAL") || q.isTopical())
+                .filter(q -> !mode.equals("FRESH") || !lastUsed.containsKey(q.getId()))
                 .filter(q -> slotOf(q).equals(slot))
                 .filter(q -> slot.equals("LOGO") ? DailyQuizService.isLogoQuestionWithPhoto(q) : true)
                 .filter(q -> slot.equals("YEAR") ? DailyQuizService.isYearQuestionWithYearAnswer(q) : true)
@@ -150,10 +183,11 @@ public class DailyQuizPreviewService {
                         || q.getQuestionText().toLowerCase().contains(needle)
                         || q.getAnswer().toLowerCase().contains(needle)
                         || (q.getCategory() != null && q.getCategory().toLowerCase().contains(needle)))
-                .sorted(Comparator.comparing((Question q) -> lastUsed.containsKey(q.getId())).thenComparing(Question::getId))
+                .sorted(Comparator.comparing((Question q) -> !q.isTopical())
+                        .thenComparing((Question q) -> lastUsed.containsKey(q.getId())).thenComparing(Question::getId))
                 .limit(CANDIDATE_LIMIT)
                 .map(q -> new DailyQuizPreviewDto.Candidate(q.getId(), q.getQuestionText(), q.getAnswer(), q.getCategory(),
-                        labelNames(q), lastUsed.get(q.getId())))
+                        labelNames(q), lastUsed.get(q.getId()), q.isTopical(), q.getTopicalUntil()))
                 .collect(Collectors.toList());
     }
 
@@ -191,6 +225,7 @@ public class DailyQuizPreviewService {
         };
         List<Question> pool = questionRepository.findByLanguageWithLabels(Language.NO).stream()
                 .filter(q -> !set.getQuestionIds().contains(q.getId()))
+                .filter(q -> !q.isTopical()) // topical ones come in by hand or from the queue, never at random
                 .filter(fits)
                 .filter(q -> exclusions.stream().noneMatch(e -> e.matches(q)))
                 .collect(Collectors.toList());
@@ -236,7 +271,7 @@ public class DailyQuizPreviewService {
             if (q == null) { position++; continue; } // deleted from the bank since - nothing to show
             items.add(new DailyQuizPreviewDto.Item(position++, q.getId(), q.getQuestionText(), q.getAnswer(),
                     q.getCategory(), labelNames(q), q.getDifficultyLevel(), q.getPhotoUrl(), slotOf(q),
-                    exclusions.stream().anyMatch(e -> e.matches(q)), lastUsed.get(q.getId())));
+                    exclusions.stream().anyMatch(e -> e.matches(q)), lastUsed.get(q.getId()), q.isTopical()));
         }
 
         // Category counts for this quiz and the days before it (whichever of those quizzes still exist).

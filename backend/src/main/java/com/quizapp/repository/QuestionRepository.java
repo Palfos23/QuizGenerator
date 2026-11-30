@@ -38,6 +38,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("SELECT DISTINCT q FROM Question q LEFT JOIN FETCH q.labels")
     List<Question> findAllWithLabels();
 
+    // Every topical ("Aktuelt") question - the daily quiz's queue and its admin list (see TopicalQuestionService).
+    @Query("SELECT DISTINCT q FROM Question q LEFT JOIN FETCH q.labels WHERE q.topical = true")
+    List<Question> findTopical();
+
     /**
      * Filters at the database level instead of loading every question in a language
      * into memory first - matters once the bank is large, since this runs on every
@@ -46,7 +50,8 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
      */
     @Query("SELECT DISTINCT q FROM Question q LEFT JOIN FETCH q.labels WHERE q.language = :language " +
            "AND q.difficultyLevel BETWEEN :minDifficulty AND :maxDifficulty " +
-           "AND LOWER(q.category) = LOWER(:category)")
+           "AND LOWER(q.category) = LOWER(:category) " +
+           "AND q.topical = false")
     List<Question> findCandidates(@org.springframework.data.repository.query.Param("language") Language language,
                                    @org.springframework.data.repository.query.Param("minDifficulty") int minDifficulty,
                                    @org.springframework.data.repository.query.Param("maxDifficulty") int maxDifficulty,

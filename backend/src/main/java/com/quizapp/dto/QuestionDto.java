@@ -32,6 +32,10 @@ public class QuestionDto {
     // Optional hosted image URL - null for most questions.
     private String photoUrl;
 
+    // Topical ("Aktuelt") - daily quiz only. Boxed: null on save means "leave as it is".
+    private Boolean topical;
+    private java.time.LocalDate topicalUntil;
+
     // labelIds is what the admin form sends when saving; labelNames is what
     // display views (QuestionCard, quiz generator) read to show the actual
     // tag text - both populated on read, only labelIds used on write.
@@ -39,6 +43,22 @@ public class QuestionDto {
     private java.util.List<String> labelNames = new java.util.ArrayList<>();
 
     public QuestionDto() {
+    }
+
+    public Boolean getTopical() {
+        return topical;
+    }
+
+    public void setTopical(Boolean topical) {
+        this.topical = topical;
+    }
+
+    public java.time.LocalDate getTopicalUntil() {
+        return topicalUntil;
+    }
+
+    public void setTopicalUntil(java.time.LocalDate topicalUntil) {
+        this.topicalUntil = topicalUntil;
     }
 
     public Long getId() {

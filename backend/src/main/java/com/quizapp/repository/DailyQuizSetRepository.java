@@ -19,4 +19,9 @@ public interface DailyQuizSetRepository extends JpaRepository<DailyQuizSet, Long
 
     // For the retention cleanup job - every quiz that has reached the maximum age.
     List<DailyQuizSet> findByQuizDateLessThanEqual(LocalDate cutoff);
+
+    // Which daily quiz (by date) each of these questions is in - a topical question is used once, so this is how the
+    // queue knows which ones are spent. Rows of [question id, quiz date].
+    @org.springframework.data.jpa.repository.Query("SELECT i, s.quizDate FROM DailyQuizSet s JOIN s.questionIds i WHERE i IN :ids")
+    List<Object[]> findQuizDatesForQuestions(@org.springframework.data.repository.query.Param("ids") java.util.Collection<Long> ids);
 }

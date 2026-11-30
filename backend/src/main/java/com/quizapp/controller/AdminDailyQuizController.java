@@ -21,12 +21,15 @@ public class AdminDailyQuizController {
     private final DailyQuizReviewService dailyQuizReviewService;
     private final DailyQuizComplaintService complaintService;
     private final DailyQuizPreviewService previewService;
+    private final com.quizapp.service.TopicalQuestionService topicalQuestionService;
 
     public AdminDailyQuizController(DailyQuizReviewService dailyQuizReviewService, DailyQuizComplaintService complaintService,
-                                    DailyQuizPreviewService previewService) {
+                                    DailyQuizPreviewService previewService,
+                                    com.quizapp.service.TopicalQuestionService topicalQuestionService) {
         this.dailyQuizReviewService = dailyQuizReviewService;
         this.complaintService = complaintService;
         this.previewService = previewService;
+        this.topicalQuestionService = topicalQuestionService;
     }
 
     // ---- tomorrow's quiz, before it goes live: look it over, swap questions, rule out a type for the day ----
@@ -47,8 +50,36 @@ public class AdminDailyQuizController {
     }
 
     @GetMapping("/preview/candidates")
-    public List<DailyQuizPreviewDto.Candidate> candidates(@RequestParam Long forQuestionId, @RequestParam(defaultValue = "") String term) {
-        return previewService.candidates(forQuestionId, term);
+    public List<DailyQuizPreviewDto.Candidate> candidates(@RequestParam Long forQuestionId, @RequestParam(defaultValue = "") String term,
+                                                          @RequestParam(defaultValue = "ALL") String filter) {
+        return previewService.candidates(forQuestionId, term, filter);
+    }
+
+    @PostMapping("/preview/write")
+    public DailyQuizPreviewDto writeIntoSlot(@RequestBody com.quizapp.dto.TopicalQuestionDto.WriteIntoSlotRequest request) {
+        return previewService.writeIntoSlot(request.questionId(), request.question());
+    }
+
+    // ---- topical ("Aktuelt") questions: daily quiz only, used once, queued until their last day ----
+
+    @GetMapping("/topical")
+    public List<com.quizapp.dto.TopicalQuestionDto.Item> topical() {
+        return topicalQuestionService.list();
+    }
+
+    @PostMapping("/topical")
+    public com.quizapp.dto.TopicalQuestionDto.Item createTopical(@RequestBody com.quizapp.dto.TopicalQuestionDto.Request request) {
+        return topicalQuestionService.create(request);
+    }
+
+    @PutMapping("/topical/{id}")
+    public com.quizapp.dto.TopicalQuestionDto.Item updateTopical(@PathVariable Long id, @RequestBody com.quizapp.dto.TopicalQuestionDto.Request request) {
+        return topicalQuestionService.update(id, request);
+    }
+
+    @DeleteMapping("/topical/{id}")
+    public void deleteTopical(@PathVariable Long id) {
+        topicalQuestionService.delete(id);
     }
 
     @PostMapping("/preview/exclusions")

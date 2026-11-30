@@ -84,6 +84,7 @@ public class DailyQuizService {
     private final DailyQuizAnswerRuleRepository answerRuleRepository;
     private final DailyQuizComplaintRepository complaintRepository;
     private final DailyQuizExclusionRepository exclusionRepository;
+    private final TopicalQuestionService topicalQuestionService;
 
     public DailyQuizService(DailyQuizSetRepository setRepository,
                              DailyQuizAttemptRepository attemptRepository,
@@ -96,7 +97,8 @@ public class DailyQuizService {
                              DailyQuizQuestionUseRepository questionUseRepository,
                              DailyQuizAnswerRuleRepository answerRuleRepository,
                              DailyQuizComplaintRepository complaintRepository,
-                             DailyQuizExclusionRepository exclusionRepository) {
+                             DailyQuizExclusionRepository exclusionRepository,
+                             TopicalQuestionService topicalQuestionService) {
         this.setRepository = setRepository;
         this.attemptRepository = attemptRepository;
         this.answerRepository = answerRepository;
@@ -109,6 +111,7 @@ public class DailyQuizService {
         this.answerRuleRepository = answerRuleRepository;
         this.complaintRepository = complaintRepository;
         this.exclusionRepository = exclusionRepository;
+        this.topicalQuestionService = topicalQuestionService;
     }
 
     @Transactional
@@ -134,6 +137,8 @@ public class DailyQuizService {
                 ? questionRepository.findByLanguage(Language.NO)
                 : questionRepository.findByLanguageWithLabels(Language.NO));
         candidates.removeIf(q -> exclusions.stream().anyMatch(e -> e.matches(q)));
+        // Topical questions never come in at random - only from their queue, below.
+        candidates.removeIf(Question::isTopical);
 
         Map<Long, LocalDate> lastUsed = lastUsedBefore(quizDate, null);
         Set<Long> recentlyUsed = lastUsed.keySet();
@@ -159,14 +164,21 @@ public class DailyQuizService {
         others.addAll(stale);
 
         int featureCount = (logoQuestion != null ? 1 : 0) + (yearQuestion != null ? 1 : 0);
+        // Waiting topical ("Aktuelt") questions go in first - the oldest few, in ordinary slots, unless the admin has
+        // ruled out their type for the day - mixed in among the rest at random places.
+        List<Question> topical = topicalQuestionService.queueFor(quizDate).stream()
+                .filter(q -> !isLogoCategory(q) && !DailyQuizScoring.isYearQuestion(q))
+                .filter(q -> exclusions.stream().noneMatch(e -> e.matches(q)))
+                .limit(TopicalQuestionService.TOPICAL_PER_DAY)
+                .collect(Collectors.toList());
+        List<Question> ordinary = new ArrayList<>(topical);
+        others.stream().limit(Math.max(0, QUESTIONS_PER_DAY - featureCount - topical.size())).forEach(ordinary::add);
+        Collections.shuffle(ordinary);
         List<Long> questionIds = new ArrayList<>();
         if (logoQuestion != null) {
             questionIds.add(logoQuestion.getId());
         }
-        others.stream()
-                .limit(QUESTIONS_PER_DAY - featureCount)
-                .map(Question::getId)
-                .forEach(questionIds::add);
+        ordinary.stream().map(Question::getId).forEach(questionIds::add);
         if (yearQuestion != null) {
             // Slot 10 (index 9) - or the end, if there somehow aren't enough questions to reach it.
             questionIds.add(Math.min(YEAR_QUESTION_INDEX, questionIds.size()), yearQuestion.getId());

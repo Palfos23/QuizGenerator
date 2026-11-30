@@ -30,13 +30,16 @@ public record DailyQuizPreviewDto(
             /** Still covered by an exclusion (only possible when no replacement could be found). */
             boolean excluded,
             /** When this question last appeared in a daily quiz within the no-repeat window, if it did. */
-            LocalDate lastUsed) {}
+            LocalDate lastUsed,
+            /** A topical ("Aktuelt") question - daily quiz only, used once. */
+            boolean topical) {}
 
     public record Exclusion(String kind, String value) {}
 
     public record CategoryRow(String category, List<Integer> counts) {}
 
-    public record Candidate(Long id, String text, String answer, String category, List<String> labels, LocalDate lastUsed) {}
+    public record Candidate(Long id, String text, String answer, String category, List<String> labels, LocalDate lastUsed,
+                            boolean topical, LocalDate topicalUntil) {}
 
     public record ExclusionRequest(String kind, String value) {}
 

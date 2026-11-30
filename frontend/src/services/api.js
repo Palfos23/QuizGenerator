@@ -55,8 +55,25 @@ export default {
   adminDailyQuizChoose(questionId, newQuestionId) {
     return client.post('/admin/daily-quiz/preview/choose', { questionId, newQuestionId }).then(r => r.data)
   },
-  adminDailyQuizCandidates(forQuestionId, term) {
-    return client.get('/admin/daily-quiz/preview/candidates', { params: { forQuestionId, term } }).then(r => r.data)
+  adminDailyQuizCandidates(forQuestionId, term, filter = 'ALL') {
+    return client.get('/admin/daily-quiz/preview/candidates', { params: { forQuestionId, term, filter } }).then(r => r.data)
+  },
+  // A new topical ("Aktuelt") question, written straight into tomorrow's quiz in place of questionId
+  adminDailyQuizWrite(questionId, question) {
+    return client.post('/admin/daily-quiz/preview/write', { questionId, question }).then(r => r.data)
+  },
+  // --- Admin: topical ("Aktuelt") questions - daily quiz only, used once, queued until their last day ---
+  adminTopicalQuestions() {
+    return client.get('/admin/daily-quiz/topical').then(r => r.data)
+  },
+  adminCreateTopicalQuestion(question) {
+    return client.post('/admin/daily-quiz/topical', question).then(r => r.data)
+  },
+  adminUpdateTopicalQuestion(id, question) {
+    return client.put(`/admin/daily-quiz/topical/${id}`, question).then(r => r.data)
+  },
+  adminDeleteTopicalQuestion(id) {
+    return client.delete(`/admin/daily-quiz/topical/${id}`)
   },
   adminDailyQuizAddExclusion(kind, value) {
     return client.post('/admin/daily-quiz/preview/exclusions', { kind, value }).then(r => r.data)

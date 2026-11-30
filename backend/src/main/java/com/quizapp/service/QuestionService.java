@@ -94,6 +94,7 @@ public class QuestionService {
                 ? java.util.Collections.emptySet() : Set.copyOf(labelIds);
 
         return questionRepository.findByLanguageWithLabels(language).stream()
+                .filter(q -> !q.isTopical()) // topical questions are for the daily quiz only
                 .filter(q -> wantedCategory.isEmpty() || q.getCategory().trim().toLowerCase().equals(wantedCategory))
                 .filter(q -> needle.isEmpty()
                         || q.getQuestionText().toLowerCase().contains(needle)
@@ -152,6 +153,10 @@ public class QuestionService {
         existing.setCouldChange(dto.isCouldChange());
         existing.setPhotoUrl(dto.getPhotoUrl());
         existing.setLabels(resolveLabels(dto.getLabelIds()));
+        if (dto.getTopical() != null) {
+            existing.setTopical(dto.getTopical());
+            existing.setTopicalUntil(dto.getTopical() ? dto.getTopicalUntil() : null);
+        }
 
         Question saved = questionRepository.save(existing);
         return QuestionMapper.toDto(saved);
