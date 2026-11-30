@@ -62,7 +62,7 @@
             <span class="dq-eyebrow">{{ $t('I dag') }}</span>
             <span class="lg-today-count">{{ $t('{0} av {1} har spilt', [season.today.playedCount, season.today.participantCount]) }}</span>
           </span>
-          <router-link v-if="!adminView && !season.today.iPlayed && inSeason" to="/daily-quiz" class="btn btn-primary btn-sm">{{ $t('Spill dagens quiz') }} →</router-link>
+          <router-link v-if="!adminView && !season.today.iPlayed && inSeason" to="/daily-quiz" class="btn btn-primary btn-sm">{{ $t('Spill dagens quiz') }} <span class="btn-arrow">→</span></router-link>
           <span v-else-if="!adminView && season.today.iPlayed" class="lg-today-done">✓ {{ $t('Du har spilt i dag.') }}</span>
         </div>
         <LeagueMatchRow v-if="season.today.myMatch" :match="season.today.myMatch" />

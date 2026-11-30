@@ -32,8 +32,8 @@
     <p v-if="finished && nextGridText" class="wgc-next">{{ nextGridText }}</p>
 
     <div class="wgc-actions">
-      <router-link :to="state ? `/weekly-grid/${state.id}` : '/weekly-grid'" class="btn btn-secondary">{{ buttonText }} →</router-link>
-      <router-link to="/starting-xi" class="wgc-xi">{{ $t('Også denne uka: Starting XI') }} →</router-link>
+      <router-link :to="state ? `/weekly-grid/${state.id}` : '/weekly-grid'" class="btn btn-secondary">{{ buttonText }} <span class="btn-arrow">→</span></router-link>
+      <router-link to="/starting-xi" class="wgc-xi link-grow">{{ $t('Også denne uka: Starting XI') }} <span class="btn-arrow">→</span></router-link>
     </div>
   </section>
 </template>
@@ -164,7 +164,6 @@ function hint(e) {
 .wgc-count { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wgc-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: auto; padding-top: 14px; }
 .wgc-xi { font-size: 0.85rem; color: var(--text-dim); }
-.wgc-xi:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .wgc-board--loading .wgc-tile { animation: none; } }
 /* phones: six across (two rows), so the card stays short above everything else on the page */
 @media (max-width: 760px) {

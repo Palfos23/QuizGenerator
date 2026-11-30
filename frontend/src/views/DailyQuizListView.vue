@@ -17,7 +17,7 @@
       <div class="dq-today-body">
         <DailyQuizHeroPages :quiz="today" :lede="todayLede" today-only />
         <div class="dq-today-cta">
-          <router-link :to="`/daily-quiz/${today.id}`" class="btn btn-primary">{{ todayButton(today.status) }} →</router-link>
+          <router-link :to="`/daily-quiz/${today.id}`" class="btn btn-primary">{{ todayButton(today.status) }} <span class="btn-arrow">→</span></router-link>
         </div>
       </div>
     </section>

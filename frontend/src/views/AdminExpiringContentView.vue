@@ -23,7 +23,7 @@
                 {{ item.subtitle }}<span v-if="item.subtitle"> · </span>{{ $t('Sist oppdatert') }} {{ formatUpdatedAt(item.updatedAt) }}
               </div>
             </div>
-            <router-link class="btn btn-secondary btn-sm" :to="s.to">{{ $t('Åpne i') }} {{ s.label }} →</router-link>
+            <router-link class="btn btn-secondary btn-sm" :to="s.to">{{ $t('Åpne i') }} {{ s.label }} <span class="btn-arrow">→</span></router-link>
           </div>
         </div>
       </div>

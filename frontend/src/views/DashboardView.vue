@@ -12,8 +12,8 @@
              whether today's quiz is played - otherwise "Spill dagens quiz" flashes before switching to "Se resultatet". -->
         <DailyQuizHeroPages :quiz="todayQuiz" :lede="hero.lede" :pending="heroPending" />
         <div class="dashboard-hero-actions dashboard-hero-status" :class="{ 'is-pending': heroPending }" :aria-busy="heroPending">
-          <router-link :to="hero.to" class="btn" :class="hero.done ? 'btn-secondary' : 'btn-primary btn-lg'">{{ hero.button }} →</router-link>
-          <router-link to="/daily-quiz" class="dashboard-hero-link">{{ $t('Tidligere quizer og ukestilling') }}</router-link>
+          <router-link :to="hero.to" class="btn" :class="hero.done ? 'btn-secondary' : 'btn-primary btn-lg'">{{ hero.button }} <span class="btn-arrow">→</span></router-link>
+          <router-link to="/daily-quiz" class="dashboard-hero-link link-grow">{{ $t('Tidligere quizer og ukestilling') }}</router-link>
         </div>
       </section>
 
