@@ -127,4 +127,10 @@ function hint(e) {
 .wgc-xi { font-size: 0.85rem; color: var(--text-dim); }
 .wgc-xi:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .wgc-board--loading .wgc-tile { animation: none; } }
+/* phones: six across (two rows), so the card stays short above everything else on the page */
+@media (max-width: 760px) {
+  .wgc-board { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .wgc-hint { font-size: 0.5rem; }
+  .wgc-actions { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+}
 </style>

@@ -110,7 +110,16 @@
       <section v-if="tab === 'games'" class="lg-panel">
         <p v-if="!season.days.length" class="dq-card lg-empty">{{ season.state === 'UPCOMING' ? $t('Oppgjørene trekkes når sesongen starter.') : $t('Ingen dager ennå.') }}</p>
         <template v-if="season.format === 'HEAD_TO_HEAD'">
-          <div v-for="d in visibleDays" :key="d.date + d.stage" class="dq-card lg-day" :class="{ 'is-today': d.date === season.today?.date, 'is-playoff': d.stage !== 'REGULAR' }">
+          <!-- Your own matches by default (with every match one tap away); the playoffs as a tree underneath -->
+          <div v-if="canFilterMine && season.days.length" class="lg-seg" role="tablist">
+            <button type="button" role="tab" :aria-selected="matchView === 'mine'" :class="{ on: matchView === 'mine' }" @click="matchView = 'mine'">{{ $t('Mine kamper') }}</button>
+            <button type="button" role="tab" :aria-selected="matchView === 'all'" :class="{ on: matchView === 'all' }" @click="matchView = 'all'">{{ $t('Alle kamper') }}</button>
+          </div>
+          <div v-if="canFilterMine && matchView === 'mine'" class="dq-card lg-mine-card">
+            <LeagueMyMatches :days="season.days" :today-date="season.today?.date || null" />
+          </div>
+          <template v-else>
+          <div v-for="d in listedDays" :key="d.date + d.stage" class="dq-card lg-day" :class="{ 'is-today': d.date === season.today?.date, 'is-playoff': d.stage !== 'REGULAR' }">
             <div class="lg-day-head">
               <span>{{ stageName(d.stage) || dayName(d.date) }}</span>
               <small v-if="d.stage !== 'REGULAR'">{{ dayName(d.date) }}</small>
@@ -121,6 +130,11 @@
             <p v-if="d.byes.length" class="lg-byes">{{ $t('Fri runde') }}: {{ d.byes.map(playerName).join(', ') }}</p>
           </div>
           <button v-if="hiddenDays > 0" type="button" class="btn btn-secondary lg-more" @click="showAllDays = true">{{ $t('Vis hele terminlisten ({0} dag til)¦Vis hele terminlisten ({0} dager til)', [hiddenDays]) }}</button>
+          </template>
+          <div v-if="hasPlayoffDays" class="dq-card lg-bracket-card">
+            <h3 class="lg-sub">{{ $t('Sluttspill') }}</h3>
+            <LeagueBracket :days="season.days" />
+          </div>
         </template>
         <div v-else-if="season.days.length" class="dq-card lg-panel-grid">
           <LeagueSeasonGrid :days="season.days" :table="season.table" :today-date="season.today?.date || null" />
@@ -129,6 +143,14 @@
 
       <!-- Stats -->
       <section v-if="tab === 'stats'" class="lg-panel">
+        <!-- The season's record holders; shared records list everyone who holds them -->
+        <div v-if="awards.length" class="lg-awards">
+          <div v-for="a in awards" :key="a.key" class="lg-award" :class="{ 'is-me': a.me }">
+            <span class="lg-award-label">{{ a.label }}</span>
+            <span class="lg-award-name">{{ a.names }}</span>
+            <span class="lg-award-value">{{ a.value }}</span>
+          </div>
+        </div>
         <div class="dq-card">
           <div class="lg-scroll">
             <table class="lg-table">
@@ -137,7 +159,7 @@
               </thead>
               <tbody>
                 <tr v-for="r in season.stats" :key="r.player.id" :class="{ 'is-me': r.player.me }">
-                  <td class="lg-left lg-name">{{ playerName(r.player) }}</td>
+                  <td class="lg-left lg-name">{{ playerName(r.player) }}<span v-if="r.player.me" class="lg-you">{{ $t('DU') }}</span></td>
                   <td>{{ r.played }}</td><td>{{ num(r.average) }}</td><td class="lg-hide-sm">{{ r.best ?? '–' }}</td>
                   <td>{{ r.currentStreak }} / {{ r.longestStreak }}</td>
                   <td v-if="showExpert" class="lg-hide-sm">{{ r.beatExpert }}</td>
@@ -196,6 +218,8 @@ import api from '../services/api'
 import toast from '../services/toast'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import LeagueSeasonGrid from '../components/league/LeagueSeasonGrid.vue'
+import LeagueMyMatches from '../components/league/LeagueMyMatches.vue'
+import LeagueBracket from '../components/league/LeagueBracket.vue'
 import LeagueMatchRow from '../components/league/LeagueMatchRow.vue'
 import LeagueRecap from '../components/league/LeagueRecap.vue'
 import LeagueSeasonForm from '../components/league/LeagueSeasonForm.vue'
@@ -217,6 +241,41 @@ const canShare = typeof navigator !== 'undefined' && !!navigator.share
 
 const season = computed(() => league.value?.season)
 const inSeason = computed(() => season.value?.participants.some(p => p.me))
+
+// --- The stats tab's record holders. Best average only counts players who've played at least half as many days as
+// the most-played, so one lucky day doesn't top it. Ties share the card.
+const awards = computed(() => {
+  const rows = (season.value?.stats || []).filter(r => r.played > 0)
+  if (!rows.length) return []
+  const first = r => playerName(r.player).split(' ')[0]
+  // two holders by name; more than that, the first and a count ("Ada og 3 til")
+  const names = list => (list.length <= 2 ? list.map(first).join(' & ') : _t('{0} og {1} til', [first(list[0]), list.length - 1]))
+  const top = (list, value) => {
+    const best = Math.max(...list.map(value))
+    return { best, holders: list.filter(r => value(r) === best) }
+  }
+  const out = []
+  const mostPlayed = Math.max(...rows.map(r => r.played))
+  const regulars = rows.filter(r => r.played * 2 >= mostPlayed && r.average != null)
+  if (regulars.length) {
+    const t = top(regulars, r => r.average)
+    out.push({ key: 'avg', label: _t('Best snitt'), names: names(t.holders), value: num(t.best), me: t.holders.some(r => r.player.me) })
+  }
+  const withBest = rows.filter(r => r.best != null)
+  if (withBest.length) {
+    const t = top(withBest, r => r.best)
+    out.push({ key: 'best', label: _t('Beste dag'), names: names(t.holders), value: _t('{0} poeng¦{0} poeng', [t.best]), me: t.holders.some(r => r.player.me) })
+  }
+  const streak = top(rows, r => r.longestStreak || 0)
+  if (streak.best > 1) {
+    out.push({ key: 'streak', label: _t('Lengste rekke'), names: names(streak.holders), value: _t('{0} dag¦{0} dager', [streak.best]), me: streak.holders.some(r => r.player.me) })
+  }
+  if (showExpert.value) {
+    const t = top(rows, r => r.beatExpert || 0)
+    if (t.best > 0) out.push({ key: 'expert', label: _t('Slo eksperten'), names: names(t.holders), value: _t('{0} gang¦{0} ganger', [t.best]), me: t.holders.some(r => r.player.me) })
+  }
+  return out
+})
 
 // --- The podium: the top three once anyone has a score, laid out 2nd - 1st - 3rd. With fewer than three players,
 // or before anything is played, it's just the table.
@@ -271,6 +330,13 @@ const regularCutoff = computed(() => {
   d.setDate(d.getDate() + 1)
   return d.toISOString().slice(0, 10)
 })
+// Oppgjør: your own matches first, if you play in this season (an admin, or a member who joined after the draw, sees
+// every match).
+const canFilterMine = computed(() => !adminView && !!season.value?.participants.some(p => p.me))
+const matchView = ref('mine')
+const hasPlayoffDays = computed(() => (season.value?.days || []).some(d => d.stage === 'SEMI'))
+// With the playoff tree underneath, the list of every match keeps to the regular season
+const listedDays = computed(() => (hasPlayoffDays.value ? visibleDays.value.filter(d => d.stage === 'REGULAR') : visibleDays.value))
 const visibleDays = computed(() => {
   const days = season.value?.days || []
   if (showAllDays.value || !regularCutoff.value) return days
@@ -395,6 +461,23 @@ onMounted(async () => {
 .lg-table .lg-left { text-align: left; }
 .lg-table tr.is-me td { background: rgb(var(--teal-rgb) / 0.1); }
 .lg-you { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; background: var(--teal); color: var(--ink-raised); }
+
+/* Oppgjør: the Mine kamper / Alle kamper switch, and the cards it shows */
+.lg-seg { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--ink-raised); }
+.lg-seg button { padding: 6px 14px; border: none; border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.lg-seg button.on { background: rgb(var(--gold-rgb) / 0.16); color: var(--gold); }
+.lg-mine-card { padding: 14px; }
+.lg-bracket-card { margin-top: 14px; }
+
+/* Stats: the record holders as small cards above the table */
+.lg-awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.lg-award { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--ink-raised); border: 1px solid var(--rule); border-top: 3px solid var(--gold); }
+.lg-award.is-me { border-top-color: var(--teal); background: rgb(var(--teal-rgb) / 0.07); }
+.lg-award-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.lg-award-name { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-award-value { font-weight: 700; color: var(--gold); font-size: 0.92rem; }
+.lg-award.is-me .lg-award-value { color: var(--teal); }
+@media (max-width: 560px) { .lg-awards { grid-template-columns: 1fr 1fr; } }
 
 /* The podium: three steps, the middle (1st) the tallest, in gold / silver / bronze */
 .lg-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; max-width: 460px; margin: 6px auto 4px; }

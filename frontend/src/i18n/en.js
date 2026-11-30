@@ -1,5 +1,15 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Mine kamper": "My matches",
+ "Alle kamper": "All matches",
+ "Du har ingen kamper i denne sesongen.": "You have no matches this season.",
+ "Semifinale": "Semi-final",
+ "Finale": "Final",
+ "Bronsefinale": "Bronze final",
+ "{0} har spilt - din tur!": "{0} has played - your turn!",
+ "{0} og {1} til": "{0} and {1} more",
+ "Lengste rekke": "Longest streak",
+ "{0} gang¦{0} ganger": "{0} time¦{0} times",
  "Også denne uka: Starting XI": "Also this week: Starting XI",
  "Se ukens grid": "See this week's grid",
  "Se brettet": "See the board",

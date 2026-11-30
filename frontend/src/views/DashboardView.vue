@@ -20,12 +20,15 @@
       <div class="dashboard-side">
         <!-- This week's grid, as a mini board (Lag en quiz lives in the Mine quizer menu) -->
         <WeeklyGridCard />
-        <section class="dashboard-join-card" :style="{ '--card-accent': 'var(--violet)', '--card-ink': 'var(--violet-ink)' }">
+        <!-- One compact row - the grid card above takes the room, so the Dagens quiz box beside them doesn't grow tall -->
+        <router-link to="/join" class="dashboard-join-card dashboard-join-row" :style="{ '--card-accent': 'var(--violet)', '--card-ink': 'var(--violet-ink)' }">
           <span class="dash-icon" aria-hidden="true"><AppIcon name="swap" /></span>
-          <h2>{{ $t('Bli med i et spill') }}</h2>
-          <p class="page-subtitle">{{ $t('Har du fått en romkode fra en vert? Hopp rett inn.') }}</p>
-          <router-link to="/join" class="btn btn-secondary">{{ $t('Bli med med kode →') }}</router-link>
-        </section>
+          <span class="dashboard-join-row-text">
+            <strong>{{ $t('Bli med i et spill') }}</strong>
+            <small>{{ $t('Har du en romkode?') }}</small>
+          </span>
+          <span class="dashboard-join-row-cta">{{ $t('Bli med') }} →</span>
+        </router-link>
       </div>
     </div>
 
