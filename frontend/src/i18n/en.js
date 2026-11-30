@@ -2867,5 +2867,12 @@ export default {
  "3 av 15": "3 of 15",
  "Hva heter Norges lengste elv?": "What is Norway's longest river called?",
  "Hvilket land vant fotball-VM i 2022?": "Which country won the 2022 football World Cup?",
- "Hvilket grunnstoff har symbolet Fe?": "Which element has the symbol Fe?"
+ "Hvilket grunnstoff har symbolet Fe?": "Which element has the symbol Fe?",
+ "Riktig e-postadresse": "Correct email address",
+ "Send lenken til denne adressen": "Send the link to this address",
+ "Vi har sendt en ny bekreftelseslenke til {0}.": "We've sent a new verification link to {0}.",
+ "Skrev du feil e-postadresse? Endre den": "Typed the wrong email address? Change it",
+ "Nesten ferdig! Vi har sendt en bekreftelseslenke til": "Almost there! We've sent a verification link to",
+ "Den virker i 30 minutter - klikk på den før du logger inn.": "It works for 30 minutes - click it before signing in.",
+ "Feil adresse? Endre den": "Wrong address? Change it"
 }

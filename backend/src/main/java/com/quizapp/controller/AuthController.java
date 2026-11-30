@@ -6,6 +6,7 @@ import com.quizapp.dto.ForgotPasswordRequest;
 import com.quizapp.dto.GoogleLoginRequest;
 import com.quizapp.dto.GuestLoginRequest;
 import com.quizapp.dto.RegisterRequest;
+import com.quizapp.dto.ChangeUnverifiedEmailRequest;
 import com.quizapp.dto.ResendVerificationRequest;
 import com.quizapp.dto.ResetPasswordRequest;
 import com.quizapp.dto.UserLoginRequest;
@@ -85,6 +86,14 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resendVerification(@Valid @RequestBody ResendVerificationRequest request, HttpServletRequest httpRequest) {
         authService.resendVerification(request.getEmail(), clientKey(httpRequest));
+    }
+
+    /** Moves a never-confirmed account to a corrected address and sends a new link there - see AuthService#changeUnverifiedEmail. */
+    @PostMapping("/change-unverified-email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeUnverifiedEmail(@Valid @RequestBody ChangeUnverifiedEmailRequest request, HttpServletRequest httpRequest) {
+        authService.changeUnverifiedEmail(request.getEmail(), request.getPassword(), request.getNewEmail(),
+                request.getLeagueCode(), clientKey(httpRequest));
     }
 
     /**

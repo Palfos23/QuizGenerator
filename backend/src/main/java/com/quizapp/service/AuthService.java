@@ -1,5 +1,7 @@
 package com.quizapp.service;
 
+import com.quizapp.config.RequestLang;
+
 import com.quizapp.dto.AuthResponse;
 import com.quizapp.model.AdminUser;
 import com.quizapp.model.AppUser;
@@ -141,13 +143,54 @@ public class AuthService {
         String rawToken = applyFreshVerificationToken(user);
         appUserRepository.save(user);
 
+        mailService.sendVerificationEmail(user.getEmail(), verificationLink(rawToken, leagueCode));
+    }
+
+    private String verificationLink(String rawToken, String leagueCode) {
         String link = frontendBaseUrl + "/verify-email?token=" + rawToken;
         // Signed up from a league invite: the link brings them back to it once the email is confirmed. Only a
         // well-formed code is passed on (it ends up in a URL).
         if (leagueCode != null && leagueCode.trim().toUpperCase().matches("[A-Z0-9]{4,12}")) {
             link += "&league=" + leagueCode.trim().toUpperCase();
         }
-        mailService.sendVerificationEmail(user.getEmail(), link);
+        return link;
+    }
+
+    /**
+     * A mistyped address at sign-up leaves an account whose confirmation link went somewhere nobody reads. While
+     * the account is still unconfirmed, whoever knows its password may move it to another address - a fresh link
+     * goes there, the old one stops working. A confirmed account can't be moved this way (that address is proven).
+     * Wrong email/password get the same message as a failed login, so this can't probe which emails exist.
+     */
+    @Transactional
+    public void changeUnverifiedEmail(String rawEmail, String rawPassword, String rawNewEmail, String leagueCode, String clientKey) {
+        String key = "change-email:" + clientKey;
+        loginRateLimiter.checkAllowed(key);
+        String email = normalizeEmail(rawEmail);
+        String accountKey = "user-account:" + email;
+        loginRateLimiter.checkAllowed(accountKey, LoginRateLimiter.ACCOUNT_MAX_ATTEMPTS);
+        loginRateLimiter.recordFailure(key); // caps how many confirmation emails one IP can trigger, like register
+
+        AppUser user = appUserRepository.findByEmail(email).orElse(null);
+        if (user == null || user.getPasswordHash() == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+            if (user != null) loginRateLimiter.recordFailure(accountKey);
+            throw new IllegalArgumentException("Ugyldig e-postadresse eller passord.");
+        }
+        if (user.isEmailVerified()) {
+            throw new IllegalArgumentException(RequestLang.t(
+                    "Denne kontoen er allerede bekreftet - logg inn som vanlig.",
+                    "This account is already confirmed - just sign in."));
+        }
+
+        String newEmail = normalizeEmail(rawNewEmail);
+        if (!newEmail.equals(email) && appUserRepository.findByEmail(newEmail).isPresent()) {
+            throw new IllegalArgumentException("Det finnes allerede en konto med den e-postadressen - prøv å logge inn i stedet.");
+        }
+
+        user.setEmail(newEmail);
+        String rawToken = applyFreshVerificationToken(user);
+        appUserRepository.save(user);
+        mailService.sendVerificationEmail(user.getEmail(), verificationLink(rawToken, leagueCode));
     }
 
     /** clientKey identifies the caller for rate-limiting purposes - the request's IP address. */

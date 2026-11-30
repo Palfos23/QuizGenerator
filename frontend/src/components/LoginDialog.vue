@@ -96,6 +96,22 @@
                 <p v-else-if="resendSent" class="page-subtitle" style="text-align:center; margin-top:10px;">
                   {{ $t('Hvis den e-postadressen må bekreftes, har vi sendt en ny lenke.') }}
                 </p>
+                <template v-if="needsVerification">
+                  <form v-if="changeEmailOpen" class="login-change-email" @submit.prevent="submitChangeEmail(loginEmail, loginPassword)">
+                    <div class="field">
+                      <label>{{ $t('Riktig e-postadresse') }}<input type="email" v-model="changeEmailValue" autocomplete="email" :placeholder="$t('du@eksempel.no')" /></label>
+                    </div>
+                    <button type="submit" class="btn btn-secondary" style="width:100%;" :disabled="passwordBusy || !changeEmailValue.trim()">
+                      {{ passwordBusy ? $t('Sender…') : $t('Send lenken til denne adressen') }}
+                    </button>
+                  </form>
+                  <p v-else-if="changedTo" class="page-subtitle" style="text-align:center; margin-top:10px;">
+                    {{ $t('Vi har sendt en ny bekreftelseslenke til {0}.', [changedTo]) }}
+                  </p>
+                  <p v-else class="login-form-link">
+                    <a href="#" @click.prevent="openChangeEmail(loginEmail)">{{ $t('Skrev du feil e-postadresse? Endre den') }}</a>
+                  </p>
+                </template>
                 <p class="login-form-link">
                   <a href="#" @click.prevent="passwordStage = 'forgot'">{{ $t('Glemt passord?') }}</a>
                 </p>
@@ -118,9 +134,24 @@
                     </button>
                   </form>
                 </template>
-                <p v-else class="page-subtitle" style="margin-top:0;">
-                  {{ $t('Nesten ferdig - sjekk e-posten din for en bekreftelseslenke (den virker i 30 minutter) før du logger inn.') }}
-                </p>
+                <template v-else>
+                  <p class="page-subtitle" style="margin-top:0;">
+                    {{ $t('Nesten ferdig! Vi har sendt en bekreftelseslenke til') }}
+                    <strong class="login-sent-to">{{ changedTo || registerEmail.trim() }}</strong>.
+                    {{ $t('Den virker i 30 minutter - klikk på den før du logger inn.') }}
+                  </p>
+                  <form v-if="changeEmailOpen" class="login-change-email" @submit.prevent="submitChangeEmail(changedTo || registerEmail, registerPassword)">
+                    <div class="field">
+                      <label>{{ $t('Riktig e-postadresse') }}<input type="email" v-model="changeEmailValue" autocomplete="email" :placeholder="$t('du@eksempel.no')" /></label>
+                    </div>
+                    <button type="submit" class="btn btn-secondary" style="width:100%;" :disabled="passwordBusy || !changeEmailValue.trim()">
+                      {{ passwordBusy ? $t('Sender…') : $t('Send lenken til denne adressen') }}
+                    </button>
+                  </form>
+                  <p v-else class="login-form-link">
+                    <a href="#" @click.prevent="openChangeEmail(changedTo || registerEmail)">{{ $t('Feil adresse? Endre den') }}</a>
+                  </p>
+                </template>
               </template>
 
               <template v-else-if="passwordStage === 'forgot'">
@@ -274,6 +305,7 @@ watch(() => loginDialog.state.open, async (open) => {
   slowLogin.value = false
   askGoogleConsent.value = false
   googleNudge.value = false
+  changeEmailOpen.value = false
   passwordStage.value = loginDialog.state.tab === 'register' ? 'register' : 'signin'
   setupGoogleButton()
   await nextTick()
@@ -330,6 +362,34 @@ const forgotSent = ref(false)
 const needsVerification = ref(false)
 const resendSent = ref(false)
 
+// A mistyped address at sign-up: while the account is unconfirmed it can be moved to the right address
+// (the password, still in this form, proves it's theirs) - see AuthService#changeUnverifiedEmail.
+const changeEmailOpen = ref(false)
+const changeEmailValue = ref('')
+const changedTo = ref('')
+
+function openChangeEmail(current) {
+  error.value = ''
+  changeEmailValue.value = (current || '').trim()
+  changeEmailOpen.value = true
+}
+
+async function submitChangeEmail(currentEmail, password) {
+  error.value = ''
+  passwordBusy.value = true
+  try {
+    const newEmail = changeEmailValue.value.trim()
+    await api.changeUnverifiedEmail((currentEmail || '').trim(), password, newEmail, peekInvite())
+    changedTo.value = newEmail.toLowerCase()
+    if (passwordStage.value === 'signin') loginEmail.value = changedTo.value
+    changeEmailOpen.value = false
+  } catch (e) {
+    error.value = e.response?.data?.message || _t('Noe gikk galt - prøv igjen.')
+  } finally {
+    passwordBusy.value = false
+  }
+}
+
 function switchToRegister() {
   if (!registerEmail.value) registerEmail.value = loginEmail.value
   passwordStage.value = 'register'
@@ -339,6 +399,8 @@ async function submitPasswordLogin() {
   error.value = ''
   needsVerification.value = false
   resendSent.value = false
+  changeEmailOpen.value = false
+  changedTo.value = ''
   passwordBusy.value = true
   try {
     const result = await api.loginWithPassword(loginEmail.value.trim(), loginPassword.value)
@@ -376,6 +438,8 @@ async function submitRegister() {
     // An invite being signed up from rides along in the confirmation link (it may be opened on another device).
     await api.register(registerEmail.value.trim(), registerPassword.value, registerName.value.trim(), peekInvite())
     registerSent.value = true
+    changeEmailOpen.value = false
+    changedTo.value = ''
   } catch (e) {
     error.value = e.response?.data?.message || _t('Kunne ikke opprette kontoen din. Prøv igjen.')
   } finally {
@@ -401,6 +465,8 @@ async function submitForgotPassword() {
 </script>
 
 <style scoped>
+.login-sent-to { color: var(--text); word-break: break-all; }
+.login-change-email { margin-top: 12px; }
 .login-modal { max-width: 420px; position: relative; padding: 28px 28px 24px; }
 .login-close {
   position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; padding: 0;

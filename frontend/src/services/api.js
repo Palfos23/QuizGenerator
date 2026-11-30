@@ -125,6 +125,10 @@ export default {
   resendVerification(email) {
     return client.post('/auth/resend-verification', { email }).then(r => r.data)
   },
+  // Fixes a mistyped address on a never-confirmed account (the password proves it's theirs) - a new link goes there.
+  changeUnverifiedEmail(email, password, newEmail, leagueCode) {
+    return client.post('/auth/change-unverified-email', { email, password, newEmail, leagueCode }).then(r => r.data)
+  },
   // No account created - just a JWT good for joining one room (see
   // AuthService#loginAsGuest and RoomController's guest-vs-host rules).
   loginAsGuest(displayName) {
