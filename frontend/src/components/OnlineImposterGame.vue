@@ -1,13 +1,5 @@
 <template>
   <div>
-    <div class="fiveoo-header">
-      <div class="grid-progress" style="text-align:center;">{{ $t('Brett§OnlineImposterGameT') }} {{ (state?.currentGridIndex ?? 0) + 1 }} / {{ state?.totalGrids ?? '?' }}</div>
-      <h2>{{ state?.gridTitle }}</h2>
-      <p v-if="state?.gridDescription" class="fiveoo-description">{{ state.gridDescription }}</p>
-      <p v-if="lastUpdatedLabel" class="fiveoo-description" style="font-size:0.75rem;">{{ lastUpdatedLabel }}</p>
-      <p class="fiveoo-rules-reminder">{{ $t('Færrest imposter-treff vinner - snu en rute når det er din tur') }}</p>
-    </div>
-
     <LoadingState v-if="loading" full :message="$t('Laster brettet…')" />
     <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -42,34 +34,28 @@
       </div>
 
       <template v-else>
-      <div class="mp-player-row">
-        <div
-          v-for="p in state.players"
-          :key="p.participantId"
-          class="mp-player-card"
-          :class="{ 'active-turn': p.participantId === state.currentTurnParticipantId && !state.boardComplete, disconnected: p.connected === false && p.participantId !== props.yourParticipantId }"
-          :style="{ borderColor: p.color }"
-        >
-          <strong>{{ p.name }}</strong>
-          <span v-if="p.connected === false && p.participantId !== props.yourParticipantId" class="tag offline" style="display:block; margin-top:4px;">{{ $t('Frakoblet§OnlineImposterGameT') }}</span>
-          <div style="font-size:1.8rem; font-weight:700; margin-top:4px;" :style="{ color: p.totalScore === 0 ? 'var(--teal)' : 'var(--text)' }">
-            {{ p.totalScore }}
-          </div>
-        </div>
-      </div>
+      <ImposterHud
+        :title="state.gridTitle || ''"
+        :description="state.gridDescription || ''"
+        :updated-label="lastUpdatedLabel || ''"
+        :board-index="state.currentGridIndex"
+        :total-boards="state.totalGrids"
+        :flipped="state.tiles.filter(t => t.flipped).length"
+        :tile-total="state.tiles.length"
+        :imposters-found="state.tiles.filter(t => t.flipped && t.imposter).length"
+        :imposter-count="state.imposterCount || 0"
+        :players="hudPlayers"
+        :turn-text="state.boardComplete ? '' : (isYourTurn ? $t('Din tur - snu en rute') : $t('Venter på at {0} skal ta turen sin…', [currentTurnName]))"
+        :turn-mine="isYourTurn"
+      />
 
-      <p v-if="!state.boardComplete" style="text-align:center; margin:0 0 12px;" :style="{ color: isYourTurn ? 'var(--gold)' : 'var(--text-dim)' }">
-        {{ isYourTurn ? $t('Din tur - velg en rute') : $t('Venter på at {0} skal ta turen sin…', [currentTurnName]) }}
-      </p>
-
-      <div class="grid-tiles">
+      <div class="grid-tiles grid-board imp-board">
         <div
           v-for="t in state.tiles"
           :key="t.id"
           class="grid-tile"
-          :class="tileClass(t)"
+          :class="[tileClass(t), { 'is-open': !state.boardComplete && isYourTurn && !t.flipped, 'just-solved': justFlipped.includes(t.id) }]"
           @click="flipTile(t)"
-          :style="{ cursor: (state.boardComplete || !isYourTurn) ? 'default' : 'pointer' }"
         >
           <div v-if="isNameOnlyTile(t)" class="grid-tile-name-fill">{{ t.athleteName }}</div>
           <template v-else>
@@ -138,6 +124,7 @@ import api from '../services/api'
 import toast from '../services/toast'
 import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
+import ImposterHud from './ImposterHud.vue'
 import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatLastUpdated } from '../constants'
@@ -180,6 +167,16 @@ const pickerName = computed(() =>
   state.value?.players.find(p => p.participantId === state.value.pickerParticipantId)?.name || '…'
 )
 const choosing = ref(false)
+const hudPlayers = computed(() => (state.value?.players || []).map(p => ({
+  key: p.participantId,
+  name: p.name,
+  color: p.color,
+  hits: p.totalScore,
+  active: p.participantId === state.value.currentTurnParticipantId && !state.value.boardComplete,
+  offline: p.connected === false && p.participantId !== props.yourParticipantId
+})))
+const justFlipped = ref([])
+let justFlippedTimer = null
 const sortedPlayers = computed(() => {
   if (!state.value) return []
   return [...state.value.players].sort((a, b) => a.totalScore - b.totalScore) // fewest imposter hits wins
@@ -235,6 +232,15 @@ async function applyState(fresh) {
   if (fresh.currentGridIndex !== lastGridIndexSeen) {
     lastGridIndexSeen = fresh.currentGridIndex
     revealList.value = []
+  } else if (state.value) {
+    // Tiles turned since the last snapshot (by anyone) get the same flip as on the weekly grid.
+    const before = new Set((state.value.tiles || []).filter(t => t.flipped).map(t => t.id))
+    const turned = (fresh.tiles || []).filter(t => t.flipped && !before.has(t.id)).map(t => t.id)
+    if (turned.length) {
+      clearTimeout(justFlippedTimer)
+      justFlipped.value = turned
+      justFlippedTimer = setTimeout(() => { justFlipped.value = [] }, 800)
+    }
   }
   state.value = fresh
   if (fresh.boardComplete && revealList.value.length === 0) {

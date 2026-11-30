@@ -25,38 +25,27 @@
     <LoadingState v-else-if="loading" full :message="$t('Laster brettet…')" />
 
     <template v-else-if="playState">
-      <div class="fiveoo-header">
-        <div class="grid-progress" style="text-align:center;">{{ $t('Brett§ImposterGameT') }} {{ currentGridIndex + 1 }} / {{ totalBoards }}</div>
-        <h2>{{ playState.title }}</h2>
-        <p v-if="playState.description" class="fiveoo-description">{{ playState.description }}</p>
-        <p v-if="lastUpdatedLabel" class="fiveoo-description" style="font-size:0.75rem;">{{ lastUpdatedLabel }}</p>
-        <p class="fiveoo-rules-reminder">{{ $t('Færrest imposter-treff vinner - snu en rute når det er din tur') }}</p>
-      </div>
+      <ImposterHud
+        :title="playState.title"
+        :description="playState.description || ''"
+        :updated-label="lastUpdatedLabel || ''"
+        :board-index="currentGridIndex"
+        :total-boards="totalBoards"
+        :flipped="flippedOnBoard"
+        :tile-total="playState.tiles.length"
+        :imposters-found="impostersFoundOnBoard"
+        :imposter-count="playState.imposterCount"
+        :players="hudPlayers"
+        :turn-text="boardFinished ? '' : $t('Din tur, {0} - snu en rute', [currentPlayer])"
+      />
 
-      <div class="mp-player-row">
-        <div
-          v-for="p in players"
-          :key="p"
-          class="mp-player-card"
-          :class="{ 'active-turn': p === currentPlayer }"
-        >
-          <strong>{{ p }}</strong>
-          <div style="font-size:1.8rem; font-weight:700; margin-top:4px;" :style="{ color: scores[p] === 0 ? 'var(--teal)' : 'var(--text)' }">
-            {{ scores[p] }}
-          </div>
-        </div>
-      </div>
-
-      <p style="text-align:center; margin:0 0 12px; color:var(--gold); font-weight:600;">{{ $t('{0} sin tur - velg en rute', [currentPlayer]) }}</p>
-
-      <div class="grid-tiles">
+      <div class="grid-tiles grid-board imp-board">
         <div
           v-for="t in playState.tiles"
           :key="t.id"
           class="grid-tile"
-          :class="tileClass(t)"
+          :class="[tileClass(t), { 'is-open': !boardFinished && !flippedTiles[t.id], 'just-solved': t.id === justFlippedId }]"
           @click="flipTile(t)"
-          :style="{ cursor: boardFinished ? 'default' : 'pointer' }"
         >
           <div v-if="isNameOnlyTile(t)" class="grid-tile-name-fill">{{ t.athleteName }}</div>
           <template v-else>
@@ -123,6 +112,7 @@ import toast from '../services/toast'
 import passAndPlayState from '../services/passAndPlayState'
 import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
+import ImposterHud from './ImposterHud.vue'
 import { formatLastUpdated } from '../constants'
 import { preloadImage, preloadImages } from '../services/imagePreload'
 
@@ -174,6 +164,20 @@ function shuffledIds(ids) {
 }
 
 const currentPlayer = computed(() => props.players[currentPlayerIdx.value])
+
+// Pass-and-play players have no colours of their own - give each seat one, in order.
+const SEAT_COLORS = ['#d9a066', '#3ddc97', '#8b7cff', '#ff6b8b', '#4fc3f7']
+const hudPlayers = computed(() => props.players.map((p, i) => ({
+  key: p,
+  name: p,
+  color: SEAT_COLORS[i % SEAT_COLORS.length],
+  hits: scores[p] || 0,
+  active: p === currentPlayer.value && !boardFinished.value
+})))
+const flippedOnBoard = computed(() => playState.value ? playState.value.tiles.filter(t => flippedTiles[t.id]).length : 0)
+const impostersFoundOnBoard = computed(() => playState.value ? playState.value.tiles.filter(t => flippedTiles[t.id]?.imposter).length : 0)
+const justFlippedId = ref(null)
+let justFlippedTimer = null
 
 const sortedScoresForModal = computed(() => {
   return Object.entries(scores).sort((a, b) => a[1] - b[1]) // fewest imposter hits wins
@@ -343,6 +347,9 @@ async function flipTile(t) {
     await preloadImage(result.revealPhotoUrl)
     flippedTiles[t.id] = { imposter: result.imposter, revealPhotoUrl: result.revealPhotoUrl, player: currentPlayer.value }
     if (result.imposter) scores[currentPlayer.value]++
+    clearTimeout(justFlippedTimer)
+    justFlippedId.value = t.id
+    justFlippedTimer = setTimeout(() => { justFlippedId.value = null }, 800)
     showFlipOverlay(result.imposter)
 
     const allFlipped = playState.value.tiles.every(tile => flippedTiles[tile.id])

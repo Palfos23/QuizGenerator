@@ -1,5 +1,11 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Regler": "Rules",
+ "Brett {0} av {1}": "Board {0} of {1}",
+ "snudd": "turned",
+ "{0} av {1} imposters funnet": "{0} of {1} imposters found",
+ "Din tur, {0} - snu en rute": "Your turn, {0} - turn a tile",
+ "Din tur - snu en rute": "Your turn - turn a tile",
  "Aktuelle": "Topical",
  "Aktuelle spørsmål": "Topical questions",
  "Aktuelle spørsmål brukes bare i dagens quiz, og bare én gang. De kommer aldri med i «Lag en quiz», maler eller nedlastinger.": "Topical questions are only used in the daily quiz, and only once. They never appear in “Create a quiz”, templates or downloads.",
