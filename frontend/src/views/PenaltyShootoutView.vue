@@ -18,27 +18,13 @@
         </div>
       </div>
 
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Spillere') }} <span class="picker-hint">{{ $t('1 = alene') }}</span>
-            <select v-model.number="numPlayers">
-              <option v-for="n in [1,2,3,4]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-      </div>
 
-      <div class="field">
-        <label>{{ $t('Hvordan skal konkurransen velges?') }}</label>
-        <div class="language-row">
-          <button class="language-btn" :class="{ active: pickMode === 'random' }" @click="pickMode = 'random'">{{ $t('Tilfeldig') }}</button>
-          <button class="language-btn" :class="{ active: pickMode === 'manual' }" @click="pickMode = 'manual'">{{ $t('Velg selv') }}</button>
-        </div>
-      </div>
-
-      <button class="btn btn-primary" :disabled="checkingPool" @click="goToSetup">
-        {{ checkingPool ? $t('Sjekker…') : (numPlayers === 1 ? $t('Spill →') : $t('Neste →')) }}
-      </button>
+      <PlayerSetup :players="setupPlayers" :min="1" :max="4" :colors="colorHexes" :solo-name="$t('Du')">
+        <ChoicePills v-model="pickMode" :label="$t('Hvordan skal konkurransen velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <template #actions>
+          <button class="btn btn-primary" :disabled="(setupPlayers.length > 1 && !allNamed) || duplicateNames || checkingPool" @click="startFromSetup">{{ checkingPool ? $t('Sjekker…') : (pickMode === 'manual' ? $t('Velg konkurranse →') : $t('Start spillet')) }}</button>
+        </template>
+      </PlayerSetup>
 
       <details class="advanced-disclosure" style="margin-top:24px;">
         <summary>{{ $t('Usikker på hvordan det fungerer? Se et eksempel') }}</summary>
@@ -59,21 +45,6 @@
       </details>
     </template>
 
-    <template v-else-if="stage === 'setup'">
-      <h1>{{ $t('Hvem spiller?') }}</h1>
-      <p class="page-subtitle" v-if="duplicateNames">{{ $t('To spillere kan ikke ha samme navn.') }}</p>
-
-      <div v-for="(p, i) in setupPlayers" :key="i" class="field">
-        <input type="text" v-model="p.name" :placeholder="$t('Spiller {0}', [i + 1])" />
-      </div>
-
-      <div style="display:flex; gap:12px;">
-        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
-        <button class="btn btn-primary" :disabled="!allNamed || duplicateNames" @click="goToShootoutChoice">
-          {{ $t('Neste →') }}
-        </button>
-      </div>
-    </template>
 
     <template v-else-if="stage === 'pickShootout'">
       <h1>{{ $t('Velg en straffekonkurranse') }}</h1>
@@ -91,7 +62,7 @@
         </div>
       </div>
 
-      <button class="btn btn-secondary" style="margin-top:16px;" @click="stage = 'setup'">{{ $t('← Tilbake') }}</button>
+      <button class="btn btn-secondary" style="margin-top:16px;" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
     </template>
 
     <PenaltyShootoutGame
@@ -122,6 +93,8 @@
 </template>
 
 <script setup>
+import PlayerSetup from '../components/PlayerSetup.vue'
+import ChoicePills from '../components/ChoicePills.vue'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -145,10 +118,10 @@ const colorOptions = [
   { hex: '#f43f5e', name: _t('Rosa') },
   { hex: '#5D038A', name: _t('Lilla') }
 ]
+const colorHexes = colorOptions.map(c => c.hex)
 
 const stage = ref('landing')
 const error = ref('')
-const numPlayers = ref(1)
 const pickMode = ref('random')
 const checkingPool = ref(false)
 
@@ -180,29 +153,7 @@ const duplicateNames = computed(() => {
   return names.some((n, i) => names.indexOf(n) !== i)
 })
 
-function rebuildSetupPlayers() {
-  setupPlayers.length = 0
-  if (numPlayers.value === 1) {
-    setupPlayers.push({ name: _t('Du'), color: colorOptions[0].hex })
-    return
-  }
-  const shuffled = [...colorOptions].sort(() => Math.random() - 0.5)
-  for (let i = 0; i < numPlayers.value; i++) {
-    setupPlayers.push({ name: '', color: shuffled[i % shuffled.length].hex })
-  }
-}
 
-// Solo mode skips naming entirely - 'Du' needs no picker, so this goes
-// straight from the landing screen to picking a shootout.
-async function goToSetup() {
-  error.value = ''
-  rebuildSetupPlayers()
-  if (numPlayers.value === 1) {
-    await goToShootoutChoice()
-  } else {
-    stage.value = 'setup'
-  }
-}
 
 const availableShootouts = ref([])
 const loadingShootouts = ref(false)
@@ -216,6 +167,12 @@ async function loadAvailableShootouts() {
   } finally {
     loadingShootouts.value = false
   }
+}
+
+// Alone, the one player needn't type a name - they're "Du".
+function startFromSetup() {
+  if (setupPlayers.length === 1 && !setupPlayers[0].name.trim()) setupPlayers[0].name = _t('Du')
+  return goToShootoutChoice()
 }
 
 async function goToShootoutChoice() {

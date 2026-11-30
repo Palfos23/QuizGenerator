@@ -89,7 +89,7 @@
     </template>
 
     <template v-else-if="stage === 'setup'">
-      <h1>{{ $t('Gi spillerne navn') }}</h1>
+      <h1>501</h1>
       <p class="page-subtitle">{{ $t('501 spilles kun én mot én.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -98,15 +98,12 @@
         <button class="btn btn-secondary btn-sm" @click="randomCategory(chosenCategory?.id)">{{ $t('↻ Annen kategori') }}</button>
       </div>
 
-      <div class="field">
-        <label>{{ $t('Spiller 1') }}<input type="text" v-model="playerNames[0]" :placeholder="$t('Spiller 1')" /></label>
-      </div>
-      <div class="field">
-        <label>{{ $t('Spiller 2') }}<input type="text" v-model="playerNames[1]" :placeholder="$t('Spiller 2')" /></label>
-      </div>
-
-      <button class="btn btn-secondary" @click="stage = 'category'">{{ $t('← Tilbake') }}</button>
-      <button class="btn btn-primary" style="margin-left:10px;" :disabled="!bothNamed" @click="startGame">{{ $t('Start spillet') }}</button>
+      <PlayerSetup :players="setupPlayers" :min="2" :max="2" :colors="PLAYER_COLORS">
+        <template #actions>
+          <button class="btn btn-secondary" @click="stage = 'category'">{{ $t('← Tilbake') }}</button>
+          <button class="btn btn-primary" :disabled="!bothNamed" @click="startGame">{{ $t('Start spillet') }}</button>
+        </template>
+      </PlayerSetup>
     </template>
 
     <template v-else-if="stage === 'onlineChoice'">
@@ -246,11 +243,13 @@
 </template>
 
 <script setup>
+import PlayerSetup from '../components/PlayerSetup.vue'
+import { PLAYER_COLORS } from '../composables/playerColor'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import { t as _t } from '../i18n'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, reactive } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { createRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
@@ -272,7 +271,10 @@ const categories = ref([])
 const chosenCategory = ref(null)
 const playerNames = ref(['', ''])
 
-const bothNamed = computed(() => playerNames.value[0].trim().length > 0 && playerNames.value[1].trim().length > 0)
+// The two names being typed ({ name, color }); playerNames is what the game was started with.
+const setupPlayers = reactive([])
+const bothNamed = computed(() => setupPlayers.length === 2 && setupPlayers.every(p => p.name.trim())
+  && setupPlayers[0].name.trim().toLowerCase() !== setupPlayers[1].name.trim().toLowerCase())
 
 onMounted(loadCategories)
 
@@ -331,7 +333,7 @@ async function randomCategory(excludeId = null) {
 }
 
 function startGame() {
-  playerNames.value = [playerNames.value[0].trim(), playerNames.value[1].trim()]
+  playerNames.value = setupPlayers.map(p => p.name.trim())
   passAndPlayState.save('501', { category: chosenCategory.value, players: playerNames.value })
   savedPassAndPlay.value = passAndPlayState.load('501')
   stage.value = 'game'

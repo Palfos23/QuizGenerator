@@ -63,41 +63,21 @@
         </div>
       </div>
 
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Spillere') }}
-            <select v-model.number="numPlayers">
-              <option v-for="n in [2,3,4,5]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Brett§ImposterViewT') }}
-            <select v-model.number="numBoards">
-              <option v-for="n in [1,2,3,4]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>{{ $t('Hvordan skal brettene velges?') }}</label>
-        <div class="language-row">
-          <button class="language-btn" :class="{ active: boardMode === 'random' }" @click="boardMode = 'random'">{{ $t('Tilfeldig') }}</button>
-          <button class="language-btn" :class="{ active: boardMode === 'manual' }" @click="boardMode = 'manual'">{{ $t('Velg selv') }}</button>
-        </div>
-      </div>
-
-      <label class="imp-count-option">
-        <input type="checkbox" v-model="showImposterCount" />
-        <span>
-          <strong>{{ $t('Vis hvor mange impostere hvert brett har') }}</strong>
-          <small>{{ $t('Antallet varierer fra brett til brett. Uten avhuking må dere gjette på hvor mange som gjemmer seg.') }}</small>
-        </span>
-      </label>
-
-      <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
-      <button class="btn btn-primary" style="margin-left:10px;" @click="goToSetup">{{ $t('Neste →') }}</button>
+      <PlayerSetup :players="setupPlayers" :min="2" :max="5" :colors="PLAYER_COLORS">
+        <ChoicePills v-model="numBoards" :label="$t('Antall brett')" :options="[1, 2, 3, 4]" />
+        <ChoicePills v-model="boardMode" :label="$t('Hvordan skal brettene velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <label class="imp-count-option is-plain">
+          <input type="checkbox" v-model="showImposterCount" />
+          <span>
+            <strong>{{ $t('Vis hvor mange impostere hvert brett har') }}</strong>
+            <small>{{ $t('Antallet varierer fra brett til brett. Uten avhuking må dere gjette på hvor mange som gjemmer seg.') }}</small>
+          </span>
+        </label>
+        <template #actions>
+          <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
+          <button class="btn btn-primary" :disabled="!allNamed || duplicateNames" @click="goToBoardChoice">{{ boardMode === 'manual' ? $t('Velg brett →') : $t('Start spillet') }}</button>
+        </template>
+      </PlayerSetup>
     </template>
 
     <template v-else-if="stage === 'onlineChoice'">
@@ -230,20 +210,6 @@
       @leave="leaveGame"
     />
 
-    <template v-else-if="stage === 'setup'">
-      <h1>{{ $t('Gi spillerne navn') }}</h1>
-      <p class="page-subtitle">{{ numPlayers }} {{ $t('spillere, der enheten sendes rundt mellom turene.') }}</p>
-      <div v-if="error" class="banner error">{{ error }}</div>
-
-      <div v-for="(name, i) in playerNames" :key="i" class="field">
-        <label>{{ $t('Spiller') }} {{ i + 1 }}<input type="text" v-model="playerNames[i]" :placeholder="$t('Spiller {0}', [i + 1])" /></label>
-      </div>
-
-      <div style="margin-top:20px; display:flex; gap:12px;">
-        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
-        <button class="btn btn-primary" :disabled="!allNamed" @click="goToBoardChoice">{{ $t('Neste →') }}</button>
-      </div>
-    </template>
 
     <template v-else-if="stage === 'pickBoards'">
       <h1>{{ $t('Velg') }} {{ numBoards }} {{ $t('brett§ImposterViewT') }}</h1>
@@ -269,7 +235,7 @@
       </div>
 
       <div class="board-picker-actions">
-        <button class="btn btn-secondary" @click="stage = 'setup'">{{ $t('← Tilbake') }}</button>
+        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
         <button
           class="btn btn-primary"
           :class="{ 'btn-ready-pulse': chosenBoards.length === numBoards }"
@@ -324,7 +290,7 @@ import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import { t as _t } from '../i18n'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { createRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
@@ -339,12 +305,14 @@ import GameAccessGate from '../components/GameAccessGate.vue'
 import RoomPlayersModal from '../components/RoomPlayersModal.vue'
 import ImposterPreview from '../components/previews/ImposterPreview.vue'
 import GameFinalResult from '../components/GameFinalResult.vue'
+import PlayerSetup from '../components/PlayerSetup.vue'
+import ChoicePills from '../components/ChoicePills.vue'
+import { PLAYER_COLORS } from '../composables/playerColor'
 
 const stage = ref('modeChoice')
 const error = ref('')
 const loading = ref(true)
 const allBoards = ref([])
-const numPlayers = ref(2)
 const numBoards = ref(1)
 const boardMode = ref('random')
 const playerNames = ref([])
@@ -357,7 +325,13 @@ const showImposterCount = ref(false)
 // [name, hits, colour?] best first - online games bring each player's own colour along.
 const finalRows = computed(() => finalScores.value.map(([name, value, color]) => ({ key: name, name, value, color })))
 
-const allNamed = computed(() => playerNames.value.every(n => n.trim().length > 0))
+// The names being typed on the setup page ({ name, color }); playerNames is what the game was started with.
+const setupPlayers = reactive([])
+const allNamed = computed(() => setupPlayers.every(p => p.name.trim().length > 0))
+const duplicateNames = computed(() => {
+  const names = setupPlayers.map(p => p.name.trim().toLowerCase()).filter(Boolean)
+  return names.some((n, i) => names.indexOf(n) !== i)
+})
 
 onMounted(loadBoards)
 
@@ -397,14 +371,9 @@ async function loadBoards() {
   }
 }
 
-function goToSetup() {
-  playerNames.value = Array.from({ length: numPlayers.value }, (_, i) => playerNames.value[i] || '')
-  error.value = ''
-  stage.value = 'setup'
-}
 
 function goToBoardChoice() {
-  playerNames.value = playerNames.value.map(n => n.trim())
+  playerNames.value = setupPlayers.map(p => p.name.trim())
   error.value = ''
   if (boardMode.value === 'random') {
     // Boards are picked one round at a time as the game is played (see
@@ -741,6 +710,8 @@ async function rejoinSavedRoom() {
   background: var(--ink-raised);
   cursor: pointer;
 }
+/* inside the player setup card it's one more setting, not a card of its own */
+.imp-count-option.is-plain { margin: 0; padding: 0; border: none; background: transparent; }
 .imp-count-option input { width: auto; margin-top: 3px; accent-color: var(--primary); }
 .imp-count-option span { display: flex; flex-direction: column; gap: 2px; }
 .imp-count-option small { color: var(--text-dim); font-size: 0.82rem; }

@@ -78,22 +78,9 @@
 
       <div v-if="error" class="banner error">{{ error }}</div>
 
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Spillere') }}
-            <select v-model.number="numPlayers">
-              <option v-for="n in 8" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Spørsmål§TensionViewT') }}
-            <select v-model.number="numQuestions">
-              <option v-for="n in 10" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-        <div style="flex:1; min-width:160px;">
+      <PlayerSetup :players="setupPlayers" :min="1" :max="8" :colors="colorHexes">
+        <ChoicePills v-model="numQuestions" :label="$t('Antall spørsmål')" :options="[3, 5, 7, 10]" />
+        <div class="field">
           <label>{{ $t('Kategori') }}
             <select v-model="category">
               <option value="">{{ $t('Alle kategorier') }}</option>
@@ -101,27 +88,28 @@
             </select>
           </label>
         </div>
-      </div>
-
-      <div v-if="!category && mainCategories.length" class="field">
-        <label style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:0.85rem;">
-          {{ $t('Utelat kategorier du helst ikke vil ha spørsmål fra') }}
-          <span class="picker-hint" v-if="excludeCategories.length">{{ excludeCategories.length }} {{ $t('utelatt') }}</span>
-        </label>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
-          <button
-            v-for="c in mainCategories"
-            :key="c"
-            type="button"
-            class="team-chip"
-            :class="{ active: excludeCategories.includes(c) }"
-            @click="toggleExcludeCategory(excludeCategories, c)"
-          >{{ c }}</button>
+        <div v-if="(!category ? mainCategories : []).length" class="field">
+          <label style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:0.85rem;">
+            {{ $t('Utelat kategorier du helst ikke vil ha spørsmål fra') }}
+            <span class="picker-hint" v-if="excludeCategories.length">{{ excludeCategories.length }} {{ $t('utelatt') }}</span>
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <button
+              v-for="c in (!category ? mainCategories : [])"
+              :key="c"
+              type="button"
+              class="team-chip"
+              :class="{ active: excludeCategories.includes(c) }"
+              @click="toggleExcludeCategory(excludeCategories, c)"
+            >{{ c }}</button>
+          </div>
         </div>
-      </div>
-
-      <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
-      <button class="btn btn-primary" style="margin-left:10px;" @click="goToSetup">{{ $t('Opprett spill') }}</button>
+        <template #actions>
+          <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
+          <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || starting" @click="startGame">{{ starting ? $t('Laster…') : $t('Start spillet') }}</button>
+        </template>
+      </PlayerSetup>
+      <LoadingState v-if="starting" full :message="$t('Stokker spørsmålene dine…')" :subtitle="$t('Første runde starter om et øyeblikk.')" />
     </template>
 
     <template v-else-if="stage === 'onlineChoice'">
@@ -247,23 +235,6 @@
       @leave="leaveGame"
     />
 
-    <template v-else-if="stage === 'setup'">
-      <h1>{{ $t('Hvem spiller?') }}</h1>
-      <p class="page-subtitle" v-if="duplicateNames">{{ $t('To spillere kan ikke ha samme navn.') }}</p>
-
-      <div v-for="(p, i) in setupPlayers" :key="i" class="field">
-        <input type="text" v-model="p.name" :placeholder="$t('Spiller {0}', [i + 1])" />
-      </div>
-
-      <div style="display:flex; gap:12px;">
-        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
-        <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || starting" @click="startGame">
-          {{ starting ? $t('Laster…') : $t('Start spillet') }}
-        </button>
-      </div>
-
-      <LoadingState v-if="starting" full :message="$t('Stokker spørsmålene dine…')" :subtitle="$t('Første runde starter om et øyeblikk.')" />
-    </template>
 
     <TensionGame
       v-else-if="stage === 'game'"
@@ -305,6 +276,8 @@
 </template>
 
 <script setup>
+import PlayerSetup from '../components/PlayerSetup.vue'
+import ChoicePills from '../components/ChoicePills.vue'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -335,11 +308,11 @@ const colorOptions = [
   { hex: '#f43f5e', name: _t('Rosa') },
   { hex: '#5D038A', name: _t('Lilla') }
 ]
+const colorHexes = colorOptions.map(c => c.hex)
 
 const stage = ref('modeChoice')
 const lastGameWasOnline = ref(false)
 const error = ref('')
-const numPlayers = ref(2)
 const numQuestions = ref(5)
 const category = ref('')
 const excludeCategories = ref([])
@@ -363,18 +336,7 @@ onMounted(async () => {
   }
 })
 
-function rebuildSetupPlayers() {
-  setupPlayers.length = 0
-  const shuffled = [...colorOptions].sort(() => Math.random() - 0.5)
-  for (let i = 0; i < numPlayers.value; i++) {
-    setupPlayers.push({ name: '', color: shuffled[i % shuffled.length].hex })
-  }
-}
 
-function goToSetup() {
-  rebuildSetupPlayers()
-  stage.value = 'setup'
-}
 
 const allNamed = computed(() => setupPlayers.every(p => p.name.trim().length > 0))
 const duplicateNames = computed(() => {

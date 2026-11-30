@@ -79,33 +79,15 @@
 
       <div v-if="error" class="banner error">{{ error }}</div>
 
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Spillere') }}
-            <select v-model.number="numPlayers">
-              <option v-for="n in [2,3,4,5]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Brett§StartingXiBattleViewT') }}
-            <select v-model.number="numLineups">
-              <option v-for="n in [2,3,4]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>{{ $t('Hvordan skal brettene velges?') }}</label>
-        <div class="language-row">
-          <button class="language-btn" :class="{ active: lineupMode === 'random' }" @click="lineupMode = 'random'">{{ $t('Tilfeldig') }}</button>
-          <button class="language-btn" :class="{ active: lineupMode === 'manual' }" @click="lineupMode = 'manual'">{{ $t('Velg selv') }}</button>
-        </div>
-      </div>
-
-      <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
-      <button class="btn btn-primary" style="margin-left:10px;" @click="goToSetup">{{ $t('Opprett spill') }}</button>
+      <PlayerSetup :players="setupPlayers" :min="2" :max="5" :colors="colorHexes">
+        <ChoicePills v-model="numLineups" :label="$t('Antall brett')" :options="[2, 3, 4]" />
+        <ChoicePills v-model="lineupMode" :label="$t('Hvordan skal brettene velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <template #actions>
+          <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
+          <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || checkingPool" @click="goToLineupChoice">{{ lineupMode === 'manual' ? $t('Velg brett →') : $t('Start spillet') }}</button>
+        </template>
+      </PlayerSetup>
+      <LoadingState v-if="checkingPool" full :message="$t('Stokker laguttakene dine…')" :subtitle="$t('Første runde starter om et øyeblikk.')" />
     </template>
 
     <template v-else-if="stage === 'onlineChoice'">
@@ -227,22 +209,6 @@
       @leave="leaveGame"
     />
 
-    <template v-else-if="stage === 'setup'">
-      <h1>{{ $t('Hvem spiller?') }}</h1>
-      <p class="page-subtitle" v-if="duplicateNames">{{ $t('To spillere kan ikke ha samme navn.') }}</p>
-
-      <div v-for="(p, i) in setupPlayers" :key="i" class="field">
-        <input type="text" v-model="p.name" :placeholder="$t('Spiller {0}', [i + 1])" />
-      </div>
-
-      <div style="display:flex; gap:12px;">
-        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
-        <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || checkingPool" @click="goToLineupChoice">
-          {{ $t('Neste →') }}
-        </button>
-      </div>
-      <LoadingState v-if="checkingPool" full :message="$t('Stokker laguttakene dine…')" :subtitle="$t('Første runde starter om et øyeblikk.')" />
-    </template>
 
     <template v-else-if="stage === 'pickLineups'">
       <h1>{{ $t('Velg') }} {{ numLineups }} {{ $t('brett§StartingXiBattleViewT') }}</h1>
@@ -267,7 +233,7 @@
       </div>
 
       <div class="board-picker-actions">
-        <button class="btn btn-secondary" @click="stage = 'setup'">{{ $t('← Tilbake') }}</button>
+        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
         <button
           class="btn btn-primary"
           :class="{ 'btn-ready-pulse': chosenLineups.length === numLineups }"
@@ -317,6 +283,8 @@
 </template>
 
 <script setup>
+import PlayerSetup from '../components/PlayerSetup.vue'
+import ChoicePills from '../components/ChoicePills.vue'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -339,10 +307,10 @@ import RoomPlayersModal from '../components/RoomPlayersModal.vue'
 import XiBattlePreview from '../components/previews/XiBattlePreview.vue'
 
 const colorOptions = ['#4f46e5', '#F22C05', '#F2BB05', '#032E8A', '#05D6F2', '#f43f5e', '#5D038A', '#22c55e']
+const colorHexes = colorOptions
 
 const stage = ref('modeChoice')
 const error = ref('')
-const numPlayers = ref(2)
 const numLineups = ref(2)
 const lineupMode = ref('random')
 
@@ -382,18 +350,7 @@ const gameMode = ref('manual')
 const gameNumLineups = ref(2)
 const finalScores = ref([])
 
-function rebuildSetupPlayers() {
-  setupPlayers.length = 0
-  const shuffled = [...colorOptions].sort(() => Math.random() - 0.5)
-  for (let i = 0; i < numPlayers.value; i++) {
-    setupPlayers.push({ name: '', color: shuffled[i % shuffled.length] })
-  }
-}
 
-function goToSetup() {
-  rebuildSetupPlayers()
-  stage.value = 'setup'
-}
 
 const allNamed = computed(() => setupPlayers.every(p => p.name.trim().length > 0))
 const duplicateNames = computed(() => {

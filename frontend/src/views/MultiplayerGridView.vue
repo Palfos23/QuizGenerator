@@ -79,33 +79,15 @@
 
       <div v-if="error" class="banner error">{{ error }}</div>
 
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Spillere') }}
-            <select v-model.number="numPlayers">
-              <option v-for="n in [2,3,4,5]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-        <div style="flex:1; min-width:160px;">
-          <label>Grids
-            <select v-model.number="numGrids">
-              <option v-for="n in [2,3,4]" :key="n" :value="n">{{ n }}</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>{{ $t('Hvordan skal gridene velges?') }}</label>
-        <div class="language-row">
-          <button class="language-btn" :class="{ active: gridMode === 'random' }" @click="gridMode = 'random'">{{ $t('Tilfeldig') }}</button>
-          <button class="language-btn" :class="{ active: gridMode === 'manual' }" @click="gridMode = 'manual'">{{ $t('Velg selv') }}</button>
-        </div>
-      </div>
-
-      <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
-      <button class="btn btn-primary" style="margin-left:10px;" @click="goToSetup">{{ $t('Opprett spill') }}</button>
+      <PlayerSetup :players="setupPlayers" :min="2" :max="5" :colors="colorHexes">
+        <ChoicePills v-model="numGrids" :label="$t('Antall grids')" :options="[2, 3, 4]" />
+        <ChoicePills v-model="gridMode" :label="$t('Hvordan skal gridene velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <template #actions>
+          <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
+          <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || checkingPool" @click="goToGridChoice">{{ gridMode === 'manual' ? $t('Velg grids →') : $t('Start spillet') }}</button>
+        </template>
+      </PlayerSetup>
+      <LoadingState v-if="checkingPool" full :message="$t('Stokker gridene dine…')" :subtitle="$t('Første runde starter om et øyeblikk.')" />
     </template>
 
     <template v-else-if="stage === 'onlineChoice'">
@@ -232,22 +214,6 @@
       @leave="leaveGame"
     />
 
-    <template v-else-if="stage === 'setup'">
-      <h1>{{ $t('Hvem spiller?') }}</h1>
-      <p class="page-subtitle" v-if="duplicateNames">{{ $t('To spillere kan ikke ha samme navn.') }}</p>
-
-      <div v-for="(p, i) in setupPlayers" :key="i" class="field">
-        <input type="text" v-model="p.name" :placeholder="$t('Spiller {0}', [i + 1])" />
-      </div>
-
-      <div style="display:flex; gap:12px;">
-        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
-        <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || checkingPool" @click="goToGridChoice">
-          {{ $t('Neste →') }}
-        </button>
-      </div>
-      <LoadingState v-if="checkingPool" full :message="$t('Stokker gridene dine…')" :subtitle="$t('Første runde starter om et øyeblikk.')" />
-    </template>
 
     <template v-else-if="stage === 'pickGrids'">
       <h1>{{ $t('Velg') }} {{ numGrids }} {{ $t('grid') }}</h1>
@@ -274,7 +240,7 @@
       </div>
 
       <div class="board-picker-actions">
-        <button class="btn btn-secondary" @click="stage = 'setup'">{{ $t('← Tilbake') }}</button>
+        <button class="btn btn-secondary" @click="stage = 'landing'">{{ $t('← Tilbake') }}</button>
         <button
           class="btn btn-primary"
           :class="{ 'btn-ready-pulse': chosenGrids.length === numGrids }"
@@ -324,6 +290,8 @@
 </template>
 
 <script setup>
+import PlayerSetup from '../components/PlayerSetup.vue'
+import ChoicePills from '../components/ChoicePills.vue'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -355,10 +323,10 @@ const colorOptions = [
   { hex: '#f43f5e', name: _t('Rosa') },
   { hex: '#5D038A', name: _t('Lilla') }
 ]
+const colorHexes = colorOptions.map(c => c.hex)
 
 const stage = ref('modeChoice')
 const error = ref('')
-const numPlayers = ref(2)
 const numGrids = ref(2)
 const gridMode = ref('random')
 
@@ -398,18 +366,7 @@ const gameMode = ref('manual')
 const gameNumGrids = ref(2)
 const finalScores = ref([])
 
-function rebuildSetupPlayers() {
-  setupPlayers.length = 0
-  const shuffled = [...colorOptions].sort(() => Math.random() - 0.5)
-  for (let i = 0; i < numPlayers.value; i++) {
-    setupPlayers.push({ name: '', color: shuffled[i % shuffled.length].hex })
-  }
-}
 
-function goToSetup() {
-  rebuildSetupPlayers()
-  stage.value = 'setup'
-}
 
 const allNamed = computed(() => setupPlayers.every(p => p.name.trim().length > 0))
 const duplicateNames = computed(() => {
