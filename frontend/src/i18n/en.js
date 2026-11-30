@@ -1,5 +1,16 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Delt seier": "Shared win",
+ "ruter§ImposterCount": "tiles",
+ "Vis hvor mange impostere hvert brett har": "Show how many imposters each board has",
+ "Antallet varierer fra brett til brett. Uten avhuking må dere gjette på hvor mange som gjemmer seg.": "The number varies from board to board. Leave it unticked and you have to guess how many are hiding.",
+ "Passet": "Fitted",
+ "Imposter": "Imposter",
+ "Ikke snudd": "Not turned",
+ "treff": "hits",
+ "Funnet av {0}": "Found by {0}",
+ "Ikke funnet": "Not found",
+ "Brettet": "The board",
  "Regler": "Rules",
  "Brett {0} av {1}": "Board {0} of {1}",
  "snudd": "turned",

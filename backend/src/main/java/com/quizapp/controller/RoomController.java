@@ -76,7 +76,8 @@ public class RoomController {
             tensionOnlineService.initializeQuestionSequence(room, request.getTensionNumQuestions(),
                     request.getTensionCategory(), request.getTensionExcludeCategories());
         } else if (request.getGameType() == RoomGameType.IMPOSTER) {
-            imposterOnlineService.initializeImposterSequence(room, request.getGridIds(), request.getRandomGridCount());
+            imposterOnlineService.initializeImposterSequence(room, request.getGridIds(), request.getRandomGridCount(),
+                    Boolean.TRUE.equals(request.getImposterShowCount()));
         } else if (request.getGameType() == RoomGameType.FIVE_O_ONE) {
             fiveOhOneOnlineService.initializeCategory(room, request.getFiveOhOneCategoryId());
         } else if (request.getGameType() == RoomGameType.STARTING_XI_BATTLE) {

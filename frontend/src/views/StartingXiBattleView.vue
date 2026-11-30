@@ -287,36 +287,20 @@
     />
 
     <template v-else-if="stage === 'done'">
-      <div class="modal-backdrop">
-        <div class="completion-popup podium-host">
-          <h2 style="margin-top:0;">{{ $t('Spillet er over!') }}</h2>
-          <div class="podium-row">
-            <div v-for="(entry, i) in sortedScores.slice(0, 3)" :key="entry[0]" class="podium-block" :class="`rank-${i + 1}`">
-              <div class="podium-rank-number">{{ i + 1 }}</div>
-              <div class="podium-name">{{ entry[0] }}</div>
-              <div class="podium-score">{{ entry[1] }}</div>
-            </div>
+      <GameFinalResult :rows="finalRows" :unit="$t('poeng')">
+        <template v-if="lastGameWasOnline && onlineRoom">
+          <p class="page-subtitle" style="margin:0 0 12px;">
+            {{ isHost ? $t('Rom {0} er fortsatt åpent - spill igjen med samme gruppe, eller forlat det.', [onlineRoom.roomCode]) : $t('Venter på at verten skal starte en ny runde, eller forlat rommet.') }}
+          </p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button v-if="isHost" class="btn btn-primary" :disabled="restartingRoom" @click="restartOnlineRoom">
+              {{ restartingRoom ? $t('Starter på nytt…') : $t('Spill igjen') }}
+            </button>
+            <button class="btn btn-secondary" @click="leaveLobby">{{ $t('← Forlat') }}</button>
           </div>
-          <div v-if="sortedScores.length > 3" style="max-width:420px; margin:0 auto;">
-            <div v-for="(entry, i) in sortedScores.slice(3)" :key="entry[0]" class="podium-rest-row">
-              <span>{{ i + 4 }}. {{ entry[0] }}</span>
-              <span style="color:var(--text-dim);">{{ entry[1] }}</span>
-            </div>
-          </div>
-          <template v-if="lastGameWasOnline && onlineRoom">
-            <p class="page-subtitle" style="margin:16px 0 0;">
-              {{ isHost ? $t('Rom {0} er fortsatt åpent - spill igjen med samme gruppe, eller forlat det.', [onlineRoom.roomCode]) : $t('Venter på at verten skal starte en ny runde, eller forlat rommet.') }}
-            </p>
-            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
-              <button v-if="isHost" class="btn btn-primary" :disabled="restartingRoom" @click="restartOnlineRoom">
-                {{ restartingRoom ? $t('Starter på nytt…') : $t('Spill igjen') }}
-              </button>
-              <button class="btn btn-secondary" @click="leaveLobby">{{ $t('← Forlat') }}</button>
-            </div>
-          </template>
-          <button v-else class="btn btn-primary" style="margin-top:16px; width:100%;" @click="resetGame">{{ $t('Spill igjen') }}</button>
-        </div>
-      </div>
+        </template>
+        <button v-else class="btn btn-primary" @click="resetGame">{{ $t('Spill igjen') }}</button>
+      </GameFinalResult>
     </template>
 
     <RoomPlayersModal
@@ -333,6 +317,7 @@
 </template>
 
 <script setup>
+import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
@@ -488,6 +473,8 @@ function startGame() {
 }
 
 const sortedScores = computed(() => [...finalScores.value].sort((a, b) => b[1] - a[1]))
+// [name, score, colour?] best first - online games bring each player's own colour; pass-and-play uses the seat's.
+const finalRows = computed(() => sortedScores.value.map(([name, value, color]) => ({ key: name, name, value, color: color || setupPlayers.find(p => p.name === name)?.color })))
 
 function onGameOver(scores) {
   api.recordGamePlayed('STARTING_XI_BATTLE')

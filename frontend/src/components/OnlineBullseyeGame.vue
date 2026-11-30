@@ -179,7 +179,7 @@ function applyState(fresh) {
   wasRevealed = fresh.roundRevealed
   if (fresh.finished) {
     stopPolling()
-    const scores = fresh.players.map(p => [p.name, p.eliminatedAtRound ?? fresh.players.length])
+    const scores = fresh.players.map(p => [p.name, p.eliminatedAtRound ?? fresh.players.length, p.color])
     emit('gameOver', scores)
   }
 }

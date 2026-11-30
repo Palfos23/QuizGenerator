@@ -74,6 +74,22 @@ class ImposterOnlineServiceTest {
     }
 
     @Test
+    void theImposterCountIsHiddenUnlessTheHostTicksItAndStaysThatWayOnReplay() {
+        assertThat(imposterOnlineService.getState(setUpTwoPlayerRandomRoom(2), HOST).isShowImposterCount()).isFalse();
+
+        GameRoom room = roomService.createRoomShell(RoomGameType.IMPOSTER, HOST, "Host", null);
+        imposterOnlineService.initializeImposterSequence(room, null, 2, true);
+        roomService.join(room.getRoomCode(), GUEST, "Guest", null);
+        GameRoom started = roomService.findByCode(room.getRoomCode());
+        imposterOnlineService.startGame(started, HOST);
+        assertThat(imposterOnlineService.getState(started, GUEST).isShowImposterCount()).isTrue();
+
+        imposterOnlineService.restartForReplay(started);
+        imposterOnlineService.startGame(roomService.findByCode(room.getRoomCode()), HOST);
+        assertThat(imposterOnlineService.getState(roomService.findByCode(room.getRoomCode()), HOST).isShowImposterCount()).isTrue();
+    }
+
+    @Test
     void randomRoomOffersThreeChoicesToTheFirstPicker() {
         GameRoom room = setUpTwoPlayerRandomRoom(2);
         ImposterOnlineStateDto state = imposterOnlineService.getState(room, HOST);

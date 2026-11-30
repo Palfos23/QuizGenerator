@@ -13,7 +13,7 @@
         <button v-for="g in roundChoices" :key="g.id" class="tension-choice-card" @click="chooseBoard(g)">
           <strong>{{ g.title }}</strong>
           <div style="color:var(--text-dim); font-size:0.85rem; margin-top:4px; font-weight:400;">
-            {{ g.tileCount }} {{ $t('ruter,') }} {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span><span v-if="g.description"> · {{ g.description }}</span>
+            {{ g.tileCount }} {{ $t('ruter§ImposterCount') }}<template v-if="showImposterCount">, {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span></template><span v-if="g.description"> · {{ g.description }}</span>
           </div>
         </button>
       </div>
@@ -34,7 +34,7 @@
         :flipped="flippedOnBoard"
         :tile-total="playState.tiles.length"
         :imposters-found="impostersFoundOnBoard"
-        :imposter-count="playState.imposterCount"
+        :imposter-count="showImposterCount ? playState.imposterCount : 0"
         :players="hudPlayers"
         :turn-text="boardFinished ? '' : $t('Din tur, {0} - snu en rute', [currentPlayer])"
       />
@@ -77,30 +77,19 @@
       <div class="imposter-overlay-text">{{ flipOverlay.imposter ? 'IMPOSTER!' : $t('Riktig§ImposterGameM') }}</div>
     </div>
 
-    <div v-if="boardRevealModal" class="modal-backdrop">
-      <div class="modal">
-        <h2 style="margin-top:0;">{{ $t('Brettet er ferdig!') }}</h2>
-
-        <div class="score-square-grid">
-          <div v-for="([name, points], i) in sortedScoresForModal" :key="name" class="score-square" :class="{ leader: i === 0 }">
-            <div class="score-square-name">{{ name }}</div>
-            <div class="score-square-number">{{ points }}</div>
-          </div>
-        </div>
-
-        <div v-if="!boardRevealModal.reveal.length" style="color:var(--text-dim);">{{ $t('Ingen imposters på dette brettet.') }}</div>
-        <div v-for="(r, i) in boardRevealModal.reveal" :key="i" class="imposter-reveal-entry">
-          <div>
-            <span class="imposter-reveal-entry-name">{{ r.imposterName }}</span>
-            <span v-if="r.replacedName" class="imposter-reveal-entry-replaced">{{ $t('erstattet') }} {{ r.replacedName }}</span>
-          </div>
-          <span v-if="r.flippedByPlayer" class="imposter-reveal-entry-foundby">{{ $t('Funnet av') }} {{ r.flippedByPlayer }}</span>
-        </div>
-        <button class="btn btn-primary" style="margin-top:16px; width:100%;" @click="continueAfterReveal">
-          {{ boardRevealModal.isLastBoard ? $t('Se sluttresultatet§ImposterGameM') : $t('Neste brett →') }}
-        </button>
-      </div>
-    </div>
+    <ImposterBoardEnd
+      v-if="boardRevealModal"
+      :title="playState?.title || ''"
+      :tiles="endTiles"
+      :rows="endRows"
+      :reveal="boardRevealModal.reveal.map(r => ({ imposterName: r.imposterName, replacedName: r.replacedName, foundBy: r.flippedByPlayer }))"
+      :imposters-found="boardRevealModal.reveal.filter(r => r.flippedByPlayer).length"
+      :imposter-count="boardRevealModal.reveal.length"
+    >
+      <button class="btn btn-primary" style="width:100%;" @click="continueAfterReveal">
+        {{ boardRevealModal.isLastBoard ? $t('Se sluttresultatet§ImposterGameM') : $t('Neste brett →') }}
+      </button>
+    </ImposterBoardEnd>
   </div>
 </template>
 
@@ -113,6 +102,8 @@ import passAndPlayState from '../services/passAndPlayState'
 import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
 import ImposterHud from './ImposterHud.vue'
+import ImposterBoardEnd from './ImposterBoardEnd.vue'
+import { colorsFor } from '../composables/playerColor'
 import { formatLastUpdated } from '../constants'
 import { preloadImage, preloadImages } from '../services/imagePreload'
 
@@ -120,7 +111,9 @@ const props = defineProps({
   mode: { type: String, default: 'manual' }, // 'manual' | 'random'
   gridIds: { type: Array, default: () => [] }, // fixed list, mode === 'manual' only
   numBoards: { type: Number, default: 0 }, // total rounds, mode === 'random' only
-  players: { type: Array, required: true }
+  players: { type: Array, required: true },
+  /** ticked before the game: tell the players how many imposters each board hides */
+  showImposterCount: { type: Boolean, default: false }
 })
 const emit = defineEmits(['game-over'])
 
@@ -165,18 +158,28 @@ function shuffledIds(ids) {
 
 const currentPlayer = computed(() => props.players[currentPlayerIdx.value])
 
-// Pass-and-play players have no colours of their own - give each seat one, in order.
-const SEAT_COLORS = ['#d9a066', '#3ddc97', '#8b7cff', '#ff6b8b', '#4fc3f7']
-const hudPlayers = computed(() => props.players.map((p, i) => ({
+const seatColors = computed(() => colorsFor(props.players))
+const hudPlayers = computed(() => props.players.map(p => ({
   key: p,
   name: p,
-  color: SEAT_COLORS[i % SEAT_COLORS.length],
+  color: seatColors.value[p],
   hits: scores[p] || 0,
   active: p === currentPlayer.value && !boardFinished.value
 })))
 const flippedOnBoard = computed(() => playState.value ? playState.value.tiles.filter(t => flippedTiles[t.id]).length : 0)
 const impostersFoundOnBoard = computed(() => playState.value ? playState.value.tiles.filter(t => flippedTiles[t.id]?.imposter).length : 0)
 const justFlippedId = ref(null)
+// The board in miniature for the end card: every imposter in red, the ones nobody turned toned down.
+const endTiles = computed(() => {
+  if (!playState.value || !boardRevealModal.value) return []
+  const imposters = new Set(boardRevealModal.value.reveal.map(r => r.tileId))
+  return playState.value.tiles.map(t => {
+    const f = flippedTiles[t.id]
+    const state = f ? (f.imposter ? 'imp' : 'ok') : (imposters.has(t.id) ? 'missed' : 'open')
+    return { id: t.id, name: t.athleteName, state }
+  })
+})
+const endRows = computed(() => sortedScoresForModal.value.map(([name, value]) => ({ key: name, name, value, color: seatColors.value[name] })))
 let justFlippedTimer = null
 
 const sortedScoresForModal = computed(() => {
@@ -334,7 +337,8 @@ function saveProgress() {
     scores: { ...scores },
     accumulatedReveal: accumulatedReveal.value,
     tileOrders: { ...tileOrders },
-    chosenGridIds: chosenGridIds.value
+    chosenGridIds: chosenGridIds.value,
+    showImposterCount: props.showImposterCount
   })
 }
 watch([currentGridIndex, currentPlayerIdx, flippedTiles, scores, accumulatedReveal, tileOrders, chosenGridIds], saveProgress, { deep: true })

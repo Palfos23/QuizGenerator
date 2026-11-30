@@ -88,6 +88,14 @@
         </div>
       </div>
 
+      <label class="imp-count-option">
+        <input type="checkbox" v-model="showImposterCount" />
+        <span>
+          <strong>{{ $t('Vis hvor mange impostere hvert brett har') }}</strong>
+          <small>{{ $t('Antallet varierer fra brett til brett. Uten avhuking må dere gjette på hvor mange som gjemmer seg.') }}</small>
+        </span>
+      </label>
+
       <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
       <button class="btn btn-primary" style="margin-left:10px;" @click="goToSetup">{{ $t('Neste →') }}</button>
     </template>
@@ -134,7 +142,7 @@
           <div v-for="g in allBoards" :key="g.id" class="saved-quiz-row">
             <div class="saved-quiz-info">
               <div class="saved-quiz-title">{{ g.title }}</div>
-              <div class="saved-quiz-meta">{{ g.tileCount }} {{ $t('ruter,') }} {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span></div>
+              <div class="saved-quiz-meta">{{ g.tileCount }} {{ $t('ruter§ImposterCount') }}<template v-if="onlineShowImposterCount">, {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span></template></div>
             </div>
             <button
               class="btn btn-sm"
@@ -144,6 +152,14 @@
           </div>
         </div>
       </div>
+
+      <label class="imp-count-option">
+        <input type="checkbox" v-model="onlineShowImposterCount" />
+        <span>
+          <strong>{{ $t('Vis hvor mange impostere hvert brett har') }}</strong>
+          <small>{{ $t('Antallet varierer fra brett til brett. Uten avhuking må dere gjette på hvor mange som gjemmer seg.') }}</small>
+        </span>
+      </label>
 
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
@@ -241,7 +257,7 @@
         <div v-for="g in allBoards" :key="g.id" class="saved-quiz-row">
           <div class="saved-quiz-info">
             <div class="saved-quiz-title">{{ g.title }}</div>
-            <div class="saved-quiz-meta">{{ g.tileCount }} {{ $t('ruter,') }} {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span><span v-if="g.description"> · {{ g.description }}</span></div>
+            <div class="saved-quiz-meta">{{ g.tileCount }} {{ $t('ruter§ImposterCount') }}<template v-if="showImposterCount">, {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span></template><span v-if="g.description"> · {{ g.description }}</span></div>
           </div>
           <button
             class="btn btn-sm"
@@ -269,28 +285,12 @@
       :grid-ids="gameGridIds"
       :num-boards="gameNumBoards"
       :players="playerNames"
+      :show-imposter-count="showImposterCount"
       @game-over="onGameOver"
     />
 
     <template v-else-if="stage === 'done'">
-      <h1 style="text-align:center;">{{ $t('Spillet er over!') }}</h1>
-
-      <div class="podium-row">
-        <div v-for="(entry, i) in finalScores.slice(0, 3)" :key="entry[0]" class="podium-block" :class="`rank-${i + 1}`">
-          <div class="podium-rank-number">{{ i + 1 }}</div>
-          <div class="podium-name">{{ entry[0] }}</div>
-          <div class="podium-score">{{ $t('{0} imposter-treff¦{0} imposter-treff', [entry[1]]) }}</div>
-        </div>
-      </div>
-
-      <div v-if="finalScores.length > 3" style="max-width:420px; margin:0 auto;">
-        <div v-for="(entry, i) in finalScores.slice(3)" :key="entry[0]" class="podium-rest-row">
-          <span>{{ i + 4 }}. {{ entry[0] }}</span>
-          <span style="color:var(--text-dim);">{{ entry[1] }}</span>
-        </div>
-      </div>
-
-      <div style="text-align:center; margin-top:20px;">
+      <GameFinalResult :rows="finalRows" lower-is-better :unit="$t('treff')">
         <template v-if="lastGameWasOnline && onlineRoom">
           <p class="page-subtitle" style="margin:0 0 12px;">
             {{ isHost ? $t('Rom {0} er fortsatt åpent - spill igjen med samme gruppe, eller forlat det.', [onlineRoom.roomCode]) : $t('Venter på at verten skal starte en ny runde, eller forlat rommet.') }}
@@ -303,7 +303,7 @@
           </div>
         </template>
         <button v-else class="btn btn-primary" @click="resetToStart">{{ $t('Spill igjen') }}</button>
-      </div>
+      </GameFinalResult>
     </template>
 
     <RoomPlayersModal
@@ -338,6 +338,7 @@ import OnlineImposterGame from '../components/OnlineImposterGame.vue'
 import GameAccessGate from '../components/GameAccessGate.vue'
 import RoomPlayersModal from '../components/RoomPlayersModal.vue'
 import ImposterPreview from '../components/previews/ImposterPreview.vue'
+import GameFinalResult from '../components/GameFinalResult.vue'
 
 const stage = ref('modeChoice')
 const error = ref('')
@@ -352,6 +353,9 @@ const gameGridIds = ref([])
 const gameMode = ref('manual')
 const gameNumBoards = ref(1)
 const finalScores = ref([])
+const showImposterCount = ref(false)
+// [name, hits, colour?] best first - online games bring each player's own colour along.
+const finalRows = computed(() => finalScores.value.map(([name, value, color]) => ({ key: name, name, value, color })))
 
 const allNamed = computed(() => playerNames.value.every(n => n.trim().length > 0))
 
@@ -372,6 +376,7 @@ function resumePassAndPlay() {
     gameGridIds.value = saved.gridIds
   }
   playerNames.value = saved.players
+  showImposterCount.value = !!saved.showImposterCount
   stage.value = 'game'
 }
 
@@ -407,7 +412,7 @@ function goToBoardChoice() {
     gameMode.value = 'random'
     gameNumBoards.value = numBoards.value
     gameGridIds.value = []
-    passAndPlayState.save('imposter', { mode: 'random', numBoards: numBoards.value, players: playerNames.value })
+    passAndPlayState.save('imposter', { mode: 'random', numBoards: numBoards.value, players: playerNames.value, showImposterCount: showImposterCount.value })
     savedPassAndPlay.value = passAndPlayState.load('imposter')
     stage.value = 'game'
   } else {
@@ -431,7 +436,7 @@ function toggleChosen(g) {
 function startGame() {
   gameMode.value = 'manual'
   gameGridIds.value = chosenBoards.value.map(b => b.id)
-  passAndPlayState.save('imposter', { mode: 'manual', gridIds: gameGridIds.value, players: playerNames.value })
+  passAndPlayState.save('imposter', { mode: 'manual', gridIds: gameGridIds.value, players: playerNames.value, showImposterCount: showImposterCount.value })
   savedPassAndPlay.value = passAndPlayState.load('imposter')
   stage.value = 'game'
 }
@@ -459,6 +464,7 @@ const onlineDisplayName = ref(auth.state.displayName || '')
 const lastGameWasOnline = ref(false)
 const onlineBoardMode = ref('random')
 const onlineChosenBoards = ref([])
+const onlineShowImposterCount = ref(false)
 const joinCode = ref('')
 const onlineRoom = ref(null)
 const creatingRoom = ref(false)
@@ -522,7 +528,8 @@ async function createOnlineRoom() {
     const payload = {
       gameType: 'IMPOSTER',
       displayName: onlineDisplayName.value.trim(),
-      color: pickUnusedColor()
+      color: pickUnusedColor(),
+      imposterShowCount: onlineShowImposterCount.value
     }
     if (onlineBoardMode.value === 'manual') {
       payload.gridIds = onlineChosenBoards.value
@@ -720,3 +727,21 @@ async function rejoinSavedRoom() {
   rejoining.value = false
 }
 </script>
+
+<style scoped>
+.imp-count-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 520px;
+  margin: 4px 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--ink-raised);
+  cursor: pointer;
+}
+.imp-count-option input { width: auto; margin-top: 3px; accent-color: var(--primary); }
+.imp-count-option span { display: flex; flex-direction: column; gap: 2px; }
+.imp-count-option small { color: var(--text-dim); font-size: 0.82rem; }
+</style>

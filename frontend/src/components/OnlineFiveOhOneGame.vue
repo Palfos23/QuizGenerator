@@ -77,12 +77,7 @@
       <div class="darts-win-label">{{ $t('Vinner') }}</div>
       <div class="darts-win-name">{{ winnerName }}</div>
 
-      <div class="score-square-grid">
-        <div v-for="p in state.players" :key="p.participantId" class="score-square" :class="{ leader: p.participantId === state.winnerParticipantId }">
-          <div class="score-square-name">{{ p.name }}</div>
-          <div class="score-square-number">{{ p.total }}</div>
-        </div>
-      </div>
+      <ScoreSquares :rows="state.players.map(p => ({ key: p.participantId, name: p.name, value: p.total, color: p.color, leader: p.participantId === state.winnerParticipantId }))" :ranked="false" />
 
       <button v-if="isHost" class="btn btn-primary" style="margin-top:8px; min-width:220px;" @click="finish">
         {{ $t('Spill igjen') }}
@@ -102,6 +97,7 @@
 </template>
 
 <script setup>
+import ScoreSquares from './ScoreSquares.vue'
 import LoadingSkeleton from './LoadingSkeleton.vue'
 import FiveOhOnePlayerCard from './FiveOhOnePlayerCard.vue'
 import FiveOhOneThrowList from './FiveOhOneThrowList.vue'

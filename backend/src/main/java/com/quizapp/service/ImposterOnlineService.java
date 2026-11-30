@@ -56,8 +56,13 @@ public class ImposterOnlineService {
      */
     @Transactional
     public void initializeImposterSequence(GameRoom room, List<Long> gridIds, Integer randomCount) {
+        initializeImposterSequence(room, gridIds, randomCount, false);
+    }
+
+    public void initializeImposterSequence(GameRoom room, List<Long> gridIds, Integer randomCount, boolean showImposterCount) {
         ImposterRoomState state = new ImposterRoomState();
         state.setRoom(room);
+        state.setShowImposterCount(showImposterCount);
         if (gridIds != null && !gridIds.isEmpty()) {
             if (gridIds.size() < 2 || gridIds.size() > 4) {
                 throw new IllegalArgumentException("Velg 2-4 brett å spille.");
@@ -78,6 +83,8 @@ public class ImposterOnlineService {
         Integer previousCount = roomStateRepository.findByRoom_Id(room.getId())
                 .map(s -> s.getGridIds().isEmpty() ? s.getRandomTotalCount() : s.getGridIds().size())
                 .orElse(null);
+        boolean previousShowCount = roomStateRepository.findByRoom_Id(room.getId())
+                .map(ImposterRoomState::isShowImposterCount).orElse(false);
         roomStateRepository.findByRoom_Id(room.getId()).ifPresent(state -> {
             flippedTileRepository.deleteByRoomState_Id(state.getId());
             participantStateRepository.deleteByRoomState_Id(state.getId());
@@ -87,7 +94,7 @@ public class ImposterOnlineService {
         // flush isn't optional - without it the insert below (same room_id,
         // unique-constrained) flushes before the delete above and fails.
         roomStateRepository.flush();
-        initializeImposterSequence(room, null, previousCount);
+        initializeImposterSequence(room, null, previousCount, previousShowCount);
     }
 
     // Host-only removal of a stuck/disconnected participant (see
@@ -142,6 +149,7 @@ public class ImposterOnlineService {
         dto.setTotalGrids(state.getRandomTotalCount() != null ? state.getRandomTotalCount() : state.getGridIds().size());
         dto.setCurrentGridIndex(state.getCurrentGridIndex());
         dto.setFinished(state.isFinished());
+        dto.setShowImposterCount(state.isShowImposterCount());
 
         List<GameRoomParticipant> connectedIds = room.getParticipants();
         dto.setPlayers(participantStates.stream()

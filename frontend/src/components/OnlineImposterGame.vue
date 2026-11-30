@@ -20,7 +20,7 @@
             >
               <strong>{{ g.title }}</strong>
               <div style="color:var(--text-dim); font-size:0.85rem; margin-top:4px; font-weight:400;">
-                {{ g.tileCount }} {{ $t('ruter,') }} {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span><span v-if="g.description"> · {{ g.description }}</span>
+                {{ g.tileCount }} {{ $t('ruter§ImposterCount') }}<template v-if="state.showImposterCount">, {{ g.imposterCount }} imposter<span v-if="g.imposterCount !== 1">s</span></template><span v-if="g.description"> · {{ g.description }}</span>
               </div>
             </button>
           </div>
@@ -43,7 +43,7 @@
         :flipped="state.tiles.filter(t => t.flipped).length"
         :tile-total="state.tiles.length"
         :imposters-found="state.tiles.filter(t => t.flipped && t.imposter).length"
-        :imposter-count="state.imposterCount || 0"
+        :imposter-count="state.showImposterCount ? (state.imposterCount || 0) : 0"
         :players="hudPlayers"
         :turn-text="state.boardComplete ? '' : (isYourTurn ? $t('Din tur - snu en rute') : $t('Venter på at {0} skal ta turen sin…', [currentTurnName]))"
         :turn-mine="isYourTurn"
@@ -77,32 +77,20 @@
         </div>
       </div>
 
-      <div v-if="state.boardComplete" class="modal-backdrop">
-        <div class="modal">
-          <h2 style="margin-top:0;">{{ $t('Brettet er ferdig!') }}</h2>
-
-          <div class="score-square-grid">
-            <div v-for="(p, i) in sortedPlayers" :key="p.participantId" class="score-square" :class="{ leader: i === 0 }">
-              <div class="score-square-name">{{ p.name }}</div>
-              <div class="score-square-number">{{ p.totalScore }}</div>
-            </div>
-          </div>
-
-          <div v-if="!revealList.length" style="color:var(--text-dim);">{{ $t('Ingen imposters på dette brettet.') }}</div>
-          <div v-for="(r, i) in revealList" :key="i" class="imposter-reveal-entry">
-            <div>
-              <span class="imposter-reveal-entry-name">{{ r.imposterName }}</span>
-              <span v-if="r.replacedName" class="imposter-reveal-entry-replaced">{{ $t('erstattet') }} {{ r.replacedName }}</span>
-            </div>
-            <span v-if="r.flippedByName" class="imposter-reveal-entry-foundby">{{ $t('Funnet av') }} {{ r.flippedByName }}</span>
-          </div>
-
-          <button v-if="isHost" class="btn btn-primary" style="margin-top:16px; width:100%;" :disabled="advancing" @click="nextBoard">
-            {{ advancing ? $t('Laster…') : (state.currentGridIndex + 1 < state.totalGrids ? $t('Neste brett') : $t('Se sluttresultatet§OnlineImposterGameM')) }}
-          </button>
-          <div v-else style="margin-top:8px; color:var(--text-dim);">{{ $t('Venter på at verten skal fortsette…') }}</div>
-        </div>
-      </div>
+      <ImposterBoardEnd
+        v-if="state.boardComplete"
+        :title="state.gridTitle || ''"
+        :tiles="endTiles"
+        :rows="sortedPlayers.map(p => ({ key: p.participantId, name: p.name, value: p.totalScore, color: p.color }))"
+        :reveal="revealList.map(r => ({ imposterName: r.imposterName, replacedName: r.replacedName, foundBy: r.flippedByName }))"
+        :imposters-found="revealList.filter(r => r.flippedByName).length"
+        :imposter-count="revealList.length"
+      >
+        <button v-if="isHost" class="btn btn-primary" style="width:100%;" :disabled="advancing" @click="nextBoard">
+          {{ advancing ? $t('Laster…') : (state.currentGridIndex + 1 < state.totalGrids ? $t('Neste brett') : $t('Se sluttresultatet§OnlineImposterGameM')) }}
+        </button>
+        <div v-else style="text-align:center; color:var(--text-dim);">{{ $t('Venter på at verten skal fortsette…') }}</div>
+      </ImposterBoardEnd>
       </template>
     </template>
 
@@ -125,6 +113,7 @@ import toast from '../services/toast'
 import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
 import ImposterHud from './ImposterHud.vue'
+import ImposterBoardEnd from './ImposterBoardEnd.vue'
 import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatLastUpdated } from '../constants'
@@ -176,6 +165,16 @@ const hudPlayers = computed(() => (state.value?.players || []).map(p => ({
   offline: p.connected === false && p.participantId !== props.yourParticipantId
 })))
 const justFlipped = ref([])
+// The board in miniature for the end card - see ImposterGame.vue's endTiles.
+const endTiles = computed(() => {
+  if (!state.value?.tiles) return []
+  const imposters = new Set(revealList.value.map(r => r.tileId))
+  return state.value.tiles.map(t => ({
+    id: t.id,
+    name: t.athleteName,
+    state: t.flipped ? (t.imposter ? 'imp' : 'ok') : (imposters.has(t.id) ? 'missed' : 'open')
+  }))
+})
 let justFlippedTimer = null
 const sortedPlayers = computed(() => {
   if (!state.value) return []
@@ -248,7 +247,7 @@ async function applyState(fresh) {
   }
   if (fresh.finished) {
     stopPolling()
-    const scores = fresh.players.map(p => [p.name, p.totalScore])
+    const scores = fresh.players.map(p => [p.name, p.totalScore, p.color])
     emit('gameOver', scores)
   }
 }

@@ -23,6 +23,7 @@ public class ImposterOnlineStateDto {
     private String displayMode;
     private boolean fitImages;
     private int imposterCount;
+    private boolean showImposterCount;
     private List<ImposterOnlineTileDto> tiles;
     private Long currentTurnParticipantId;
     private boolean boardComplete;
@@ -59,6 +60,8 @@ public class ImposterOnlineStateDto {
     public void setDisplayMode(String displayMode) { this.displayMode = displayMode; }
     public boolean isFitImages() { return fitImages; }
     public void setFitImages(boolean fitImages) { this.fitImages = fitImages; }
+    public boolean isShowImposterCount() { return showImposterCount; }
+    public void setShowImposterCount(boolean showImposterCount) { this.showImposterCount = showImposterCount; }
     public int getImposterCount() { return imposterCount; }
     public void setImposterCount(int imposterCount) { this.imposterCount = imposterCount; }
     public List<ImposterOnlineTileDto> getTiles() { return tiles; }

@@ -51,6 +51,10 @@ public class ImposterRoomState {
     @Column(name = "random_total_count")
     private Integer randomTotalCount;
 
+    // Chosen by the host when creating the room: whether players are told how many imposters each board hides.
+    @Column(name = "show_imposter_count", nullable = false, columnDefinition = "boolean default false")
+    private boolean showImposterCount = false;
+
     @ElementCollection
     @CollectionTable(name = "imposter_battle_pending_choices", joinColumns = @JoinColumn(name = "state_id"))
     @Column(name = "grid_id")
@@ -119,4 +123,7 @@ public class ImposterRoomState {
     public void setPendingChoiceIds(Set<Long> pendingChoiceIds) {
         this.pendingChoiceIds = pendingChoiceIds;
     }
+
+    public boolean isShowImposterCount() { return showImposterCount; }
+    public void setShowImposterCount(boolean showImposterCount) { this.showImposterCount = showImposterCount; }
 }

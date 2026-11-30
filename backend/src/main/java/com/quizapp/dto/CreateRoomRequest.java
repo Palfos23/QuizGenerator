@@ -37,6 +37,11 @@ public class CreateRoomRequest {
     // isn't known yet when the room is first created - see BullseyeOnlineService.
     private Integer flashbackNumRounds;
 
+    // Imposter only - tell the players how many imposters each board hides (off unless ticked).
+    private Boolean imposterShowCount;
+    public Boolean getImposterShowCount() { return imposterShowCount; }
+    public void setImposterShowCount(Boolean imposterShowCount) { this.imposterShowCount = imposterShowCount; }
+
     public Integer getFlashbackNumRounds() { return flashbackNumRounds; }
     public void setFlashbackNumRounds(Integer flashbackNumRounds) { this.flashbackNumRounds = flashbackNumRounds; }
 

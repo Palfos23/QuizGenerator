@@ -275,24 +275,7 @@
     />
 
     <template v-else-if="stage === 'done'">
-      <h1 style="text-align:center;">{{ $t('Spillet er over!') }}</h1>
-
-      <div class="podium-row">
-        <div v-for="(entry, i) in sortedScores.slice(0, 3)" :key="entry[0]" class="podium-block" :class="`rank-${i + 1}`">
-          <div class="podium-rank-number">{{ i + 1 }}</div>
-          <div class="podium-name">{{ entry[0] }}</div>
-          <div class="podium-score" :style="{ color: entry[1] > 0 ? 'var(--teal)' : entry[1] < 0 ? 'var(--coral)' : 'var(--text-dim)' }">{{ entry[1] }}</div>
-        </div>
-      </div>
-
-      <div v-if="sortedScores.length > 3" style="max-width:420px; margin:0 auto;">
-        <div v-for="(entry, i) in sortedScores.slice(3)" :key="entry[0]" class="podium-rest-row">
-          <span>{{ i + 4 }}. {{ entry[0] }}</span>
-          <span :style="{ color: entry[1] > 0 ? 'var(--teal)' : entry[1] < 0 ? 'var(--coral)' : 'var(--text-dim)' }">{{ entry[1] }}</span>
-        </div>
-      </div>
-
-      <div style="text-align:center; margin-top:20px;">
+      <GameFinalResult :rows="finalRows" :unit="$t('poeng')">
         <template v-if="lastGameWasOnline && onlineRoom">
           <p class="page-subtitle" style="margin:0 0 12px;">
             {{ isHost ? $t('Rom {0} er fortsatt åpent - spill igjen med samme gruppe, eller forlat det.', [onlineRoom.roomCode]) : $t('Venter på at verten skal starte en ny runde, eller forlat rommet.') }}
@@ -305,7 +288,7 @@
           </div>
         </template>
         <button v-else class="btn btn-primary" @click="resetGame">{{ $t('Spill igjen') }}</button>
-      </div>
+      </GameFinalResult>
     </template>
 
     <RoomPlayersModal
@@ -322,6 +305,7 @@
 </template>
 
 <script setup>
+import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
 import { t as _t } from '../i18n'
@@ -427,6 +411,8 @@ async function startGame() {
 }
 
 const sortedScores = computed(() => [...finalScores.value].sort((a, b) => b[1] - a[1]))
+// [name, score, colour?] best first - online games bring each player's own colour; pass-and-play uses the seat's.
+const finalRows = computed(() => sortedScores.value.map(([name, value, color]) => ({ key: name, name, value, color: color || setupPlayers.find(p => p.name === name)?.color })))
 
 function onGameOver(scores) {
   passAndPlayState.clear('tension')

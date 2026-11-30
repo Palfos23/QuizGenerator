@@ -104,29 +104,15 @@
     />
 
     <template v-else-if="stage === 'done'">
-      <div class="modal-backdrop">
-        <div class="completion-popup" :class="{ 'podium-host': setupPlayers.length > 1 }">
-          <h2 style="margin-top:0;">{{ setupPlayers.length > 1 ? $t('Spillet er over!') : $t('Bra jobba!') }}</h2>
-
-          <template v-if="setupPlayers.length > 1">
-            <div class="podium-row">
-              <div v-for="(entry, i) in sortedScores.slice(0, 3)" :key="entry[0]" class="podium-block" :class="`rank-${i + 1}`">
-                <div class="podium-rank-number">{{ i + 1 }}</div>
-                <div class="podium-name">{{ entry[0] }}</div>
-                <div class="podium-score">{{ entry[1] }}</div>
-              </div>
-            </div>
-            <div v-if="sortedScores.length > 3" style="max-width:420px; margin:0 auto;">
-              <div v-for="(entry, i) in sortedScores.slice(3)" :key="entry[0]" class="podium-rest-row">
-                <span>{{ i + 4 }}. {{ entry[0] }}</span>
-                <span style="color:var(--text-dim);">{{ entry[1] }}</span>
-              </div>
-            </div>
-          </template>
-          <p v-else class="page-subtitle" style="text-align:center;">
+      <GameFinalResult v-if="setupPlayers.length > 1" :rows="finalRows" :unit="$t('poeng')">
+        <button class="btn btn-primary" @click="resetGame">{{ $t('Spill igjen') }}</button>
+      </GameFinalResult>
+      <div v-else class="modal-backdrop">
+        <div class="completion-popup">
+          <h2 style="margin-top:0;">{{ $t('Bra jobba!') }}</h2>
+          <p class="page-subtitle" style="text-align:center;">
             {{ $t('Du fant {0} spark.¦Du fant {0} spark.', [sortedScores[0]?.[1] ?? 0]) }}
           </p>
-
           <button class="btn btn-primary" style="margin-top:16px; width:100%;" @click="resetGame">{{ $t('Spill igjen') }}</button>
         </div>
       </div>
@@ -136,6 +122,7 @@
 </template>
 
 <script setup>
+import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
 import { t as _t } from '../i18n'
@@ -289,6 +276,8 @@ function startGame(id) {
 }
 
 const sortedScores = computed(() => [...finalScores.value].sort((a, b) => b[1] - a[1]))
+// [name, score, colour?] best first - online games bring each player's own colour; pass-and-play uses the seat's.
+const finalRows = computed(() => sortedScores.value.map(([name, value, color]) => ({ key: name, name, value, color: color || setupPlayers.find(p => p.name === name)?.color })))
 
 function onGameOver(scores) {
   api.recordGamePlayed('PENALTY_SHOOTOUT')

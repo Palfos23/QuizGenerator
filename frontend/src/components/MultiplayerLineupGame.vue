@@ -101,13 +101,7 @@
       <div v-if="lineupComplete" class="modal-backdrop">
         <div class="completion-popup">
           <h2 style="margin-top:0;">{{ $t('Brettet er ferdig!') }}</h2>
-          <div class="score-square-grid">
-            <div v-for="(p, i) in leaderboardForLineup" :key="p.name" class="score-square" :class="{ leader: i === 0 }">
-              <div class="score-square-name">{{ p.name }}</div>
-              <div class="score-square-number">{{ p.total }}</div>
-              <div v-if="p.roundDelta > 0" class="score-square-delta">+{{ p.roundDelta }}</div>
-            </div>
-          </div>
+          <ScoreSquares :rows="leaderboardForLineup.map(p => ({ key: p.name, name: p.name, value: p.total, delta: p.roundDelta, color: p.color }))" />
 
           <template v-if="recapSlots.length && recapFoundCount < recapSlots.length">
             <div class="grid-recap-label">
@@ -163,6 +157,7 @@
 </template>
 
 <script setup>
+import ScoreSquares from './ScoreSquares.vue'
 import { t as _t } from '../i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import api from '../services/api'
