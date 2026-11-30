@@ -1,5 +1,9 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Alle funnet": "All found",
+ "Fullført": "Completed",
+ "Ny grid i morgen": "New grid tomorrow",
+ "Ny grid om {0} dager": "New grid in {0} days",
  "Inviter": "Invite",
  "Mine kamper": "My matches",
  "Alle kamper": "All matches",
