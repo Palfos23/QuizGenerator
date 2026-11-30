@@ -18,12 +18,8 @@
       </section>
 
       <div class="dashboard-side">
-        <section class="dashboard-join-card" :style="{ '--card-accent': 'var(--primary)', '--card-ink': 'var(--primary)' }">
-          <span class="dash-icon" aria-hidden="true"><AppIcon name="layers" /></span>
-          <h2>{{ $t('Lag en quiz') }}</h2>
-          <p class="page-subtitle">{{ $t('Lag en egen quiz for venner, kolleger eller quizkvelden på lokalpuben.') }}</p>
-          <router-link to="/generate" class="btn btn-secondary">{{ $t('Lag en quiz →') }}</router-link>
-        </section>
+        <!-- This week's grid, as a mini board (Lag en quiz lives in the Mine quizer menu) -->
+        <WeeklyGridCard />
         <section class="dashboard-join-card" :style="{ '--card-accent': 'var(--violet)', '--card-ink': 'var(--violet-ink)' }">
           <span class="dash-icon" aria-hidden="true"><AppIcon name="swap" /></span>
           <h2>{{ $t('Bli med i et spill') }}</h2>
@@ -132,6 +128,7 @@ import auth from '../services/auth'
 import api from '../services/api'
 import AppIcon from '../components/AppIcon.vue'
 import DailyQuizHeroPages from '../components/DailyQuizHeroPages.vue'
+import WeeklyGridCard from '../components/WeeklyGridCard.vue'
 import LeagueCardItem from '../components/league/LeagueCardItem.vue'
 import reveal from '../directives/reveal'
 
@@ -144,20 +141,10 @@ import reveal from '../directives/reveal'
 const vReveal = reveal // cards fade up as they scroll into view (see directives/reveal.js)
 
 // Each section has its own colour from the palette (primary, secondary, accent); [fill, readable ink for icons and text]
-const WEEKLY_QUIZ_ACCENT = ['var(--primary)', 'var(--primary)']
 const GAME_ACCENT = ['var(--violet)', 'var(--violet-ink)']
 const QUIZ_MANAGEMENT_ACCENT = ['var(--gold)', 'var(--gold-ink)']
 
 const dashboardSectionDefs = [
-  {
-    title: _t('Ukentlige quizer'),
-    accent: WEEKLY_QUIZ_ACCENT[0],
-    cards: [
-      // Dagens quiz is the hero at the top of the page - not repeated as a card here.
-      { to: '/weekly-grid', icon: 'layers', title: _t('Ukens grid§DashboardViewJ'), description: _t('Gjett alle svarene som passer ukens tema før du går tom for liv.'), accent: WEEKLY_QUIZ_ACCENT[0], ink: WEEKLY_QUIZ_ACCENT[1] },
-      { to: '/starting-xi', icon: 'star', title: 'Starting XI', description: _t('Gjett en hel startellever, posisjon for posisjon, før ukens brett går tom for liv.'), accent: WEEKLY_QUIZ_ACCENT[0], ink: WEEKLY_QUIZ_ACCENT[1] }
-    ]
-  },
   {
     title: _t('Spill§DashboardViewJ'),
     accent: GAME_ACCENT[0],

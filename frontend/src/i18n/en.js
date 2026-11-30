@@ -1,5 +1,9 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Også denne uka: Starting XI": "Also this week: Starting XI",
+ "Se ukens grid": "See this week's grid",
+ "Se brettet": "See the board",
+ "Fortsett": "Continue",
  "{0} av {1} spilte": "{0} of {1} played",
  "Ikke spilt ennå": "Not played yet",
  "Spilte ikke": "Didn't play",

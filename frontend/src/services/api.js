@@ -235,6 +235,10 @@ export default {
     ;(excludeIds || []).forEach(id => params.append('excludeIds', String(id)))
     return client.get(`/grids/battle-round-choices?${params.toString()}`).then(r => r.data)
   },
+  // Read-only peek for the dashboard - doesn't start the grid
+  getGridPreview(id) {
+    return client.get(`/grids/${id}/preview`).then(r => r.data)
+  },
   getGridPlayState(id) {
     return client.get(`/grids/${id}/play`).then(r => r.data)
   },

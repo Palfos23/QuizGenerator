@@ -236,6 +236,20 @@ public class GridPlayService {
     }
 
     /**
+     * The dashboard's peek at a grid: your board as it stands if you've started it, the untouched board if you
+     * haven't - without starting an attempt (unlike getPlayState), so just looking at the dashboard never marks a
+     * grid as begun.
+     */
+    @Transactional(readOnly = true)
+    public GridPlayStateDto getPreview(Long gridId, String userEmail) {
+        Grid grid = gridRepository.findById(gridId)
+                .orElseThrow(() -> new ResourceNotFoundException("Fant ikke grid med id " + gridId));
+        return gridAttemptRepository.findByGrid_IdAndUser_Email(gridId, userEmail)
+                .map(attempt -> toPlayStateDto(grid, attempt))
+                .orElseGet(() -> getMultiplayerStartState(gridId));
+    }
+
+    /**
      * Search within just this grid's candidate pool - the point of the pool is to
      * keep guessing scoped and relevant. When the grid is in "entire category"
      * mode there's no stored pool to search at all - every Athlete tagged with

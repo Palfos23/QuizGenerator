@@ -94,6 +94,12 @@ public class GridController {
         return gridPlayService.getPlayState(id, authentication.getName());
     }
 
+    /** Read-only: your board if you've started it, the fresh board if not - for the dashboard. */
+    @GetMapping("/{id}/preview")
+    public GridPlayStateDto preview(@PathVariable Long id, Authentication authentication) {
+        return gridPlayService.getPreview(id, authentication.getName());
+    }
+
     @GetMapping("/{id}/candidates")
     public List<AthleteDto> candidates(@PathVariable Long id, @RequestParam(required = false) String search) {
         return gridPlayService.searchCandidates(id, search);
