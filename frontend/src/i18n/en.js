@@ -1,5 +1,6 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Inviter": "Invite",
  "Mine kamper": "My matches",
  "Alle kamper": "All matches",
  "Du har ingen kamper i denne sesongen.": "You have no matches this season.",

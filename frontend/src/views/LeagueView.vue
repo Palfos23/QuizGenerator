@@ -10,6 +10,20 @@
 
     <template v-if="league">
       <header class="dq-hero lg-head">
+        <!-- The invite code as a small chip at the top right: tap to copy the link, the arrow to share -->
+        <div v-if="!justCreated" class="lg-code-chip-wrap">
+          <span class="lg-code-chip-label">{{ adminView ? $t('Ligakode') : $t('Inviter') }}</span>
+          <div class="lg-code-chip">
+            <button v-if="!adminView" type="button" class="lg-code-copy" :title="$t('Kopier lenke')" :aria-label="$t('Kopier lenke') + ' (' + league.code + ')'" @click="copyLink">
+              <span class="lg-code-text">{{ league.code }}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 012-2h10" /></svg>
+            </button>
+            <span v-else class="lg-code-text lg-code-copy">{{ league.code }}</span>
+            <button v-if="!adminView && canShare" type="button" class="lg-code-share" :title="$t('Del')" :aria-label="$t('Del')" @click="share">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
+            </button>
+          </div>
+        </div>
         <span class="dq-eyebrow"><template v-if="adminView">{{ $t('Admin - bare lesing') }} · </template>{{ formatName(season.format) }} · {{ $t('Sesong {0}', [season.number]) }} · {{ stateName(season.state) }}</span>
         <h1 class="dq-title">{{ league.name }}</h1>
         <p class="dq-sub">
@@ -24,8 +38,8 @@
         </label>
       </header>
 
-      <!-- Inviting: the code and a link to share -->
-      <section class="lg-invite" :class="{ 'is-new': justCreated }">
+      <!-- A league that was just made: the code big, to get friends in - after that it's the chip by the title -->
+      <section v-if="justCreated" class="lg-invite is-new">
         <div>
           <div class="lg-invite-label">{{ adminView ? $t('Ligakode') : justCreated ? $t('Ligaen er klar! Inviter vennene dine') : $t('Inviter venner') }}</div>
           <div class="lg-invite-code">{{ league.code }}</div>
@@ -42,14 +56,17 @@
 
       <!-- Today: my matchup (head-to-head) or how many have played (points) -->
       <section v-if="season.today" class="dq-card lg-today">
-        <div class="lg-today-head">
-          <span class="dq-eyebrow">{{ $t('I dag') }}</span>
-          <span class="lg-today-count">{{ $t('{0} av {1} har spilt', [season.today.playedCount, season.today.participantCount]) }}</span>
+        <!-- One row: today, how many have played, and the button (or "you've played") on the right -->
+        <div class="lg-today-row">
+          <span class="lg-today-info">
+            <span class="dq-eyebrow">{{ $t('I dag') }}</span>
+            <span class="lg-today-count">{{ $t('{0} av {1} har spilt', [season.today.playedCount, season.today.participantCount]) }}</span>
+          </span>
+          <router-link v-if="!adminView && !season.today.iPlayed && inSeason" to="/daily-quiz" class="btn btn-primary btn-sm">{{ $t('Spill dagens quiz') }} →</router-link>
+          <span v-else-if="!adminView && season.today.iPlayed" class="lg-today-done">✓ {{ $t('Du har spilt i dag.') }}</span>
         </div>
         <LeagueMatchRow v-if="season.today.myMatch" :match="season.today.myMatch" />
         <p v-else-if="!adminView && season.format === 'HEAD_TO_HEAD' && inSeason" class="lg-today-text">{{ $t('Fri runde i dag - dagens quiz teller likevel på snittet ditt.') }}</p>
-        <router-link v-if="!adminView && !season.today.iPlayed && inSeason" to="/daily-quiz" class="btn btn-primary">{{ $t('Spill dagens quiz') }} →</router-link>
-        <p v-else-if="!adminView && season.today.iPlayed" class="lg-today-text">{{ $t('Du har spilt i dag.') }}</p>
       </section>
 
       <nav class="lg-tabs" role="tablist">
@@ -435,7 +452,19 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.lg-head { margin-top: 12px; }
+.lg-head { margin-top: 12px; position: relative; }
+.lg-code-chip-wrap { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.lg-code-chip-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.lg-code-chip { display: inline-flex; align-items: stretch; border: 1px solid var(--rule); border-radius: 999px; background: var(--ink-raised); overflow: hidden; }
+.lg-code-copy, .lg-code-share { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: none; border: none; color: var(--text); font: inherit; cursor: pointer; }
+.lg-code-copy:hover, .lg-code-share:hover { background: rgb(var(--gold-rgb) / 0.1); }
+.lg-code-share { padding: 6px 10px; border-left: 1px solid var(--rule); color: var(--text-dim); }
+.lg-code-copy svg, .lg-code-share svg { width: 15px; height: 15px; color: var(--text-dim); }
+.lg-code-text { font-family: var(--font-mono, monospace); font-weight: 700; letter-spacing: 0.14em; font-size: 0.95rem; }
+.lg-head .dq-eyebrow, .lg-head .dq-title { padding-right: 170px; }
+.lg-today-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.lg-today-info { display: inline-flex; align-items: baseline; gap: 10px; }
+.lg-today-done { color: var(--teal); font-weight: 600; font-size: 0.9rem; }
 .lg-season-pick { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.88rem; color: var(--text-dim); }
 .lg-season-pick select { width: auto; }
 .lg-invite { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding: 14px 18px; border: 1px dashed var(--rule); border-radius: var(--radius-lg); }
@@ -444,9 +473,7 @@ onMounted(async () => {
 .lg-invite-code { font-family: var(--font-mono, monospace); font-size: 1.5rem; font-weight: 700; letter-spacing: 0.18em; }
 .lg-invite-actions { display: flex; gap: 8px; }
 .lg-notice { margin: 0 0 18px; padding: 12px 14px; border: 1px solid rgb(var(--primary-rgb) / 0.3); border-radius: var(--radius-md); background: rgb(var(--primary-rgb) / 0.06); }
-.lg-today { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-bottom: 20px; }
-.lg-today .btn { align-self: flex-start; }
-.lg-today-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.lg-today { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-bottom: 20px; padding: 12px 16px; }
 .lg-today-count { color: var(--text-dim); font-size: 0.88rem; }
 .lg-today-text { margin: 0; color: var(--text-dim); }
 .lg-tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--rule); overflow-x: auto; }
@@ -539,5 +566,9 @@ onMounted(async () => {
 @media (max-width: 560px) {
   .lg-hide-sm { display: none; }
   .lg-invite-code { font-size: 1.3rem; }
+  /* phones: the chip goes under the title instead of beside it */
+  .lg-code-chip-wrap { position: static; align-items: flex-start; flex-direction: row; align-items: center; gap: 8px; margin-top: 10px; order: 10; }
+  .lg-head { display: flex; flex-direction: column; }
+  .lg-head .dq-eyebrow, .lg-head .dq-title { padding-right: 0; }
 }
 </style>
