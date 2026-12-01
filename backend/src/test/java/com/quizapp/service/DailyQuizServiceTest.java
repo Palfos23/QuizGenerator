@@ -374,7 +374,7 @@ class DailyQuizServiceTest {
     }
 
     @Test
-    void theExpertIsLeftOutOfTheDailyRankingAndAverageButShownApart() {
+    void theExpertIsLeftOutOfTheDailyRankingAndAverage() {
         seedQuestions(20);
         AppUser expert = newUser();
         AppUser player = newUser();
@@ -400,14 +400,6 @@ class DailyQuizServiceTest {
             assertThat(board.getEntries()).extracting(com.quizapp.dto.DailyQuizScoreboardEntryDto::getUserName)
                     .contains(player.getName()).doesNotContain(expert.getName());
             assertThat(board.getAverageScore()).as("the expert doesn't skew the average").isLessThan(14);
-            assertThat(board.getExpert()).isNotNull();
-            assertThat(board.getExpert().getScore()).isEqualTo(14);
-            assertThat(board.getExpert().getMaxScore()).isPositive();
-
-            // The player's own results view carries the expert's score for the "beat the expert" comparison;
-            // the expert's own view doesn't compare them with themselves.
-            assertThat(dailyQuizService.getPlayState(setId, player.getEmail()).getResult().getExpert().getScore()).isEqualTo(14);
-            assertThat(dailyQuizService.getPlayState(setId, expert.getEmail()).getResult().getExpert()).isNull();
         } finally {
             expertConfig.setExpertUserId(before);
         }

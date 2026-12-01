@@ -67,7 +67,7 @@ public final class LeagueDtos {
     /**
      * kind: BEST_DAY (value = score, date), BEST_AVERAGE (average, value = days played), MOST_PLAYED (value = days,
      * otherValue = days in the season), MOST_WINS (value), LONGEST_WIN_STREAK (value), BIGGEST_WIN (value - otherValue,
-     * other = the loser, date), BEAT_EXPERT (value = days).
+     * other = the loser, date).
      */
     public record Highlight(String kind, PlayerRef player, PlayerRef other, Integer value, Integer otherValue,
                             Double average, LocalDate date) {

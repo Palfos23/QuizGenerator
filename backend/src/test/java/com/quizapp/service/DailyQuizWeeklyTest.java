@@ -183,15 +183,15 @@ class DailyQuizWeeklyTest {
         assertThat(standingFor(weeklyService.getWeekly(shy.getEmail(), TODAY), shy)).as("but they see their own row").isNotNull();
     }
 
-    // ---- the expert ("beat the expert") ----
+    // ---- the expert (the question author) ----
 
     @Test
-    void theExpertIsKeptOutOfTheStandingsAndCantWinButTheirWeekIsShownApart() {
+    void theExpertIsKeptOutOfTheStandingsAndCantWin() {
         AppUser expert = newUser("Expert");
         AppUser anna = newUser("Anna");
         expertConfig.setExpertUserId(expert.getId());
         result(expert, monday(), 15, true);
-        result(expert, monday().plusDays(1), 14, false); // even an opted-out expert still counts as the benchmark
+        result(expert, monday().plusDays(1), 14, false);
         result(anna, monday(), 9, true);
         LocalDate lastMonday = monday().minusWeeks(1);
         result(expert, lastMonday, 16, true);
@@ -201,9 +201,6 @@ class DailyQuizWeeklyTest {
 
         assertThat(standingFor(dto, expert)).as("not ranked").isNull();
         assertThat(standingFor(dto, anna).getTotal()).isEqualTo(9);
-        assertThat(dto.getExpert()).isNotNull();
-        assertThat(dto.getExpert().getTotal()).isEqualTo(29);
-        assertThat(dto.getExpert().getDaysPlayed()).isEqualTo(2);
         // Last week's winner is the best player, not the expert who scored higher.
         assertThat(dto.getPastWeeks().get(0).getWinners()).containsExactly(anna.getName());
         assertThat(dto.getPastWeeks().get(0).getWinningScore()).isEqualTo(8);
@@ -217,7 +214,6 @@ class DailyQuizWeeklyTest {
 
         DailyQuizWeeklyDto dto = weeklyService.getWeekly(anna.getEmail(), TODAY);
 
-        assertThat(dto.getExpert()).isNull();
         assertThat(standingFor(dto, anna)).isNotNull();
     }
 

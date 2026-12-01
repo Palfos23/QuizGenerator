@@ -149,8 +149,7 @@ a { text-underline-offset: 3px; }
 .stats-panel,
 .filter-bar,
 .table-scroll,
-.empty-state,
-.expert-card {
+.empty-state {
   background: var(--ink-raised);
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
@@ -868,23 +867,6 @@ button.user-avatar { appearance: none; }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-advent-icon svg { animation: none; }
 }
-
-/* The expert in a leaderboard: not a row but a line across the list, with a small label on it.  everyone above it beat the expert, everyone below did not. */
-.dq-expert-line { display: flex; align-items: center; gap: 12px; margin: 8px 0; color: var(--gold-ink); }
-.dq-expert-line::before, .dq-expert-line::after { content: ''; flex: 1; height: 1px; }
-.dq-expert-line::before { background: rgb(var(--gold-rgb) / 0.5); transform-origin: right; animation: expert-line 700ms var(--ease-in-out) 200ms backwards; }
-.dq-expert-line::after { background: rgb(var(--gold-rgb) / 0.5); transform-origin: left; animation: expert-line 700ms var(--ease-in-out) 200ms backwards; }
-@keyframes expert-line { from { scale: 0 1; } }
-.dq-expert-tag {
-  display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 10px;
-  border: 1px solid rgb(var(--gold-rgb) / 0.4); border-radius: 999px; background: rgb(var(--gold-rgb) / 0.09);
-  font-size: 0.78rem; animation: pv-pop 360ms var(--ease-out) 120ms backwards;
-}
-.dq-expert-tag svg { width: 9px; height: 9px; fill: var(--gold); flex-shrink: 0; }
-.dq-expert-tag b { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em; }
-.dq-expert-score { font-weight: 700; font-variant-numeric: tabular-nums; }
-.dq-expert-score small { font-weight: 500; opacity: 0.75; margin-left: 2px; }
-.dq-expert-line + .dq-led { border-top: none; }
 
 /* ---------- Phones: the bottom bar is icon-over-label tabs, its menus are sheets ---------- */
 .nav-sheet-backdrop, .lang-toggle--footer { display: none; }

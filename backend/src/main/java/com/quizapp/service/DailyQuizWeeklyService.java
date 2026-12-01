@@ -67,10 +67,8 @@ public class DailyQuizWeeklyService {
         LocalDate from = thisMonday.minusWeeks(PAST_WEEKS);
         LocalDate to = thisMonday.plusDays(6);
         List<DailyQuizResult> everyone = resultRepository.findByQuizDateBetween(from, to);
-        // The expert is the benchmark, not a competitor: out of the standings and the winners, shown on their own.
+        // The expert (the question author) isn't a competitor: out of the standings and the winners.
         List<DailyQuizResult> all = everyone.stream().filter(r -> !expertConfig.isExpert(r.getUserId())).collect(Collectors.toList());
-        List<DailyQuizResult> expertThisWeek = inWeek(everyone, thisMonday).stream()
-                .filter(r -> expertConfig.isExpert(r.getUserId())).collect(Collectors.toList());
 
         // Days that still have an attempt waiting on an admin - a week containing one isn't settled.
         Set<LocalDate> daysStillBeingReviewed = attemptRepository
@@ -94,12 +92,7 @@ public class DailyQuizWeeklyService {
             boolean provisional = daysStillBeingReviewed.stream().anyMatch(d -> !d.isBefore(start) && !d.isAfter(end));
             past.add(new DailyQuizWeeklyDto.PastWeekDto(start, end, winners, top, provisional));
         }
-        DailyQuizWeeklyDto dto = new DailyQuizWeeklyDto(current, past);
-        if (!expertThisWeek.isEmpty()) {
-            dto.setExpert(new DailyQuizWeeklyDto.ExpertWeek(
-                    expertThisWeek.stream().mapToInt(DailyQuizResult::getScore).sum(), expertThisWeek.size()));
-        }
-        return dto;
+        return new DailyQuizWeeklyDto(current, past);
     }
 
     static LocalDate weekStart(LocalDate date) {

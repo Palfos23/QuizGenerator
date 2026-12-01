@@ -15,17 +15,8 @@
 
       <div v-if="!standings.length" class="dq-row-meta" style="padding:6px 0 2px;">{{ $t('Ingen resultater denne uken ennå - vær den første.') }}</div>
       <div v-else class="dq-ledger">
-        <template v-for="row in rows" :key="row.kind === 'expert' ? 'expert' : 'p' + row.index">
-          <!-- The expert is not a player: a line across the list at their real total. Everyone above it beat them. -->
-          <div v-if="row.kind === 'expert'" class="dq-expert-line" role="separator" :title="daysNote(row.daysPlayed)" :aria-label="$t('Eksperten') + ' ' + row.total">
-            <span class="dq-expert-tag">
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1l5 5-5 5-5-5z" /></svg>
-              <b>{{ $t('Eksperten') }}</b>
-              <span class="dq-expert-score">{{ row.total }}<small>{{ $t('poeng§DailyQuizWeeklyPanelPts') }}</small></span>
-            </span>
-          </div>
-
-          <div v-else class="dq-led" :class="{ 'is-winner': row.rank === 1, 'is-you': row.entry.isYou }">
+        <template v-for="row in rows" :key="'p' + row.index">
+          <div class="dq-led" :class="{ 'is-winner': row.rank === 1, 'is-you': row.entry.isYou }">
             <span class="dq-led-rank">{{ pad(row.rank) }}</span>
             <span class="dq-led-name">
               {{ firstName(row.entry.playerName) }}<span v-if="row.entry.isYou" class="dq-you-tag" :title="$t('Det er deg')">{{ $t('DU') }}</span>
@@ -133,18 +124,7 @@ const topFive = computed(() => standings.value.slice(0, TOP_N))
 // Equal totals share a place (13, 12, 12, 11 -> 1, 2, 2, 4).
 const ranks = computed(() => sharedRanks(standings.value, s => s.total))
 
-// The top players with the expert slotted in at their real total (after everyone who has at least as
-// many points, before the first with fewer) - listed, but not ranked.
-const rows = computed(() => {
-  const list = topFive.value.map((entry, i) => ({ kind: 'player', entry, rank: ranks.value[i], index: i }))
-  const expert = weekly.value?.expert
-  if (!expert) return list
-  const expertRow = { kind: 'expert', total: expert.total, daysPlayed: expert.daysPlayed }
-  const at = list.findIndex(r => r.entry.total < expert.total)
-  if (at === -1) list.push(expertRow)
-  else list.splice(at, 0, expertRow)
-  return list
-})
+const rows = computed(() => topFive.value.map((entry, i) => ({ entry, rank: ranks.value[i], index: i })))
 const yourRank = computed(() => {
   const idx = standings.value.findIndex(s => s.isYou)
   return idx === -1 ? null : { rank: ranks.value[idx], index: idx, entry: standings.value[idx] }

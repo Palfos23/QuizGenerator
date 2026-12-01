@@ -507,22 +507,7 @@ public class DailyQuizService {
             rows.add(row);
         }
         result.setAnswers(rows);
-        if (graded && !expertConfig.isExpert(attempt.getUser().getId())) {
-            result.setExpert(expertScoreFor(attempt.getSet().getId()));
-        }
         return result;
-    }
-
-    // The expert's finished score for a day (their name, points and the most points available), or null if
-    // there is no expert or they haven't been graded for it.
-    private DailyQuizScoreboardDto.ExpertScore expertScoreFor(Long setId) {
-        return attemptRepository.findBySet_Id(setId).stream()
-                .filter(a -> a.getStatus() == DailyQuizAttemptStatus.GRADED && expertConfig.isExpert(a.getUser().getId()))
-                .findFirst()
-                .map(a -> new DailyQuizScoreboardDto.ExpertScore(a.getScore(),
-                        answerRepository.findByAttempt_IdOrderByIdAsc(a.getId()).stream()
-                                .mapToInt(ans -> DailyQuizScoring.maxPoints(ans.getQuestion())).sum()))
-                .orElse(null);
     }
 
     @Transactional
@@ -667,9 +652,7 @@ public class DailyQuizService {
         List<DailyQuizAttempt> allGraded = attemptRepository.findBySet_Id(setId).stream()
                 .filter(a -> a.getStatus() == DailyQuizAttemptStatus.GRADED)
                 .collect(Collectors.toList());
-        // The expert is the benchmark, not a competitor: kept out of the ranking and the average, shown on their own.
-        DailyQuizAttempt expertAttempt = allGraded.stream()
-                .filter(a -> expertConfig.isExpert(a.getUser().getId())).findFirst().orElse(null);
+        // The expert (the question author) isn't a competitor: kept out of the ranking and the average.
         List<DailyQuizAttempt> gradedAttempts = allGraded.stream()
                 .filter(a -> !expertConfig.isExpert(a.getUser().getId()))
                 .collect(Collectors.toList());
@@ -701,10 +684,6 @@ public class DailyQuizService {
                 : maxByAttemptId.getOrDefault(allGraded.get(0).getId(), QUESTIONS_PER_DAY);
 
         DailyQuizScoreboardDto dto = new DailyQuizScoreboardDto(entries, averageScore, maxScore);
-        if (expertAttempt != null) {
-            dto.setExpert(new DailyQuizScoreboardDto.ExpertScore(expertAttempt.getScore(),
-                    maxByAttemptId.getOrDefault(expertAttempt.getId(), QUESTIONS_PER_DAY)));
-        }
         gradedAttempts.stream()
                 .filter(a -> a.getUser().getEmail().equals(requestingUserEmail))
                 .findFirst()

@@ -12,30 +12,9 @@ public class DailyQuizWeeklyDto {
     private WeekDto current;
     private List<PastWeekDto> pastWeeks;
 
-    // The expert's total for the current week (shown apart from the ranking), or null when there's no
-    // expert or they haven't played this week. Always null for the weekly games' standings.
-    private ExpertWeek expert;
-
     public DailyQuizWeeklyDto(WeekDto current, List<PastWeekDto> pastWeeks) {
         this.current = current;
         this.pastWeeks = pastWeeks;
-    }
-
-    public ExpertWeek getExpert() { return expert; }
-    public void setExpert(ExpertWeek expert) { this.expert = expert; }
-
-    // Nameless on purpose: players only ever see "The Expert".
-    public static class ExpertWeek {
-        private final int total;
-        private final int daysPlayed;
-
-        public ExpertWeek(int total, int daysPlayed) {
-            this.total = total;
-            this.daysPlayed = daysPlayed;
-        }
-
-        public int getTotal() { return total; }
-        public int getDaysPlayed() { return daysPlayed; }
     }
 
     public WeekDto getCurrent() { return current; }

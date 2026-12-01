@@ -524,10 +524,6 @@ public final class LeagueStandings {
                     hl.add(new Highlight("BIGGEST_WIN", ref(aWon ? biggest.a : biggest.b), loser, wv, lv, null, biggest.date));
                 }
             }
-            if (in.expertId != null) {
-                acc.values().stream().max(Comparator.comparingInt(a -> a.beatExpert)).filter(a -> a.beatExpert > 0)
-                        .ifPresent(a -> hl.add(new Highlight("BEAT_EXPERT", ref(a.id), null, a.beatExpert, null, null, null)));
-            }
 
             TableRow myRow = table.stream().filter(r -> r.player().me()).findFirst().orElse(null);
             StatRow myStats = statRows().stream().filter(r -> r.player().me()).findFirst().orElse(null);

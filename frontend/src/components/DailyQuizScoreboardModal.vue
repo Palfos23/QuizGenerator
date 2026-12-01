@@ -19,17 +19,8 @@
 
         <!-- A results ledger: rank, name, a dotted leader, the score. The winner's row is inverted. -->
         <div class="dq-ledger">
-          <template v-for="row in rows" :key="row.kind === 'expert' ? 'expert' : 'p' + row.index">
-            <!-- The expert is not a player: a line across the list at their real score. Everyone above it beat them. -->
-            <div v-if="row.kind === 'expert'" class="dq-expert-line" role="separator" :aria-label="$t('Eksperten') + ' ' + row.score + '/' + row.maxScore">
-              <span class="dq-expert-tag">
-                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1l5 5-5 5-5-5z" /></svg>
-                <b>{{ $t('Eksperten') }}</b>
-                <span class="dq-expert-score">{{ row.score }}<small>/{{ row.maxScore }}</small></span>
-              </span>
-            </div>
-
-            <div v-else class="dq-led" :class="{ 'is-winner': row.rank === 1, 'is-you': row.entry.isYou }">
+          <template v-for="row in rows" :key="'p' + row.index">
+            <div class="dq-led" :class="{ 'is-winner': row.rank === 1, 'is-you': row.entry.isYou }">
               <span class="dq-led-rank">{{ pad(row.rank) }}</span>
               <span class="dq-led-name">{{ displayName(row.entry.userName) }}<span v-if="row.entry.isYou" class="dq-you-tag" :title="$t('Det er deg')">{{ $t('DU') }}</span></span>
               <span class="dq-led-dots"></span>
@@ -99,19 +90,8 @@ const shownPlayers = computed(() => (props.compact ? entries.value.slice(0, COMP
 // Equal scores share a place (13, 12, 12, 11 -> 1, 2, 2, 4).
 const ranks = computed(() => sharedRanks(entries.value, e => e.score))
 
-// What the list shows: the players in rank order, with the expert slotted in at their real score (after
-// everyone who scored at least as much, before the first who scored less). Not numbered or counted - just
-// there, so you can see exactly who is above and below them.
-const rows = computed(() => {
-  const list = shownPlayers.value.map((entry, i) => ({ kind: 'player', entry, rank: ranks.value[i], index: i }))
-  const expert = props.data?.expert
-  if (!expert) return list
-  const expertRow = { kind: 'expert', score: expert.score, maxScore: expert.maxScore }
-  const at = list.findIndex(r => r.entry.score < expert.score)
-  if (at === -1) list.push(expertRow)
-  else list.splice(at, 0, expertRow)
-  return list
-})
+// What the list shows: the players in rank order.
+const rows = computed(() => shownPlayers.value.map((entry, i) => ({ entry, rank: ranks.value[i], index: i })))
 const yourRank = computed(() => {
   if (!props.compact) return null
   const idx = entries.value.findIndex(s => s.isYou)

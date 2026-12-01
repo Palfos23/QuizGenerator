@@ -486,10 +486,10 @@ public class LeagueService {
             season.setPlayoffs(false);
             season.recalculateEndDate();
         }
-        Long expert = expertConfig.getExpertUserId() > 0 ? expertConfig.getExpertUserId() : null;
-        boolean withExpert = expert != null && !players.contains(expert);
+        // With an odd number of players one of them sits the day out. (Seasons drawn before December 2026 had them
+        // meet the Expert instead - those matches are kept and still shown as such until the season ends.)
         int days = season.getRegularWeeks() * 7;
-        List<List<long[]>> draw = LeagueStandings.roundRobin(players, days, withExpert);
+        List<List<long[]>> draw = LeagueStandings.roundRobin(players, days, false);
         List<LeagueMatch> matches = new ArrayList<>();
         for (int d = 0; d < draw.size(); d++) {
             LocalDate date = season.getStartDate().plusDays(d);

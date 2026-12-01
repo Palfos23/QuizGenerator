@@ -131,13 +131,6 @@
           </div>
         </div>
 
-        <ExpertCard
-          v-if="state.result.expert && state.result.score !== null"
-          :expert-value="state.result.expert.score"
-          :max="state.result.expert.maxScore"
-          :your-value="state.result.score"
-        />
-
         <p v-if="!underReview && state.result.complaintsLeft > 0 && hasWrongAnswer" class="dq-complaint-hint">
           {{ $t('Mener du at et av svarene dine ble rettet feil? Du kan be om ny vurdering av {0} svar til.¦Mener du at et av svarene dine ble rettet feil? Du kan be om ny vurdering av {0} svar til.', [state.result.complaintsLeft]) }}
         </p>
@@ -254,7 +247,6 @@ import toast from '../services/toast'
 import LoadingState from '../components/LoadingState.vue'
 import DailyQuizScoreboardModal from '../components/DailyQuizScoreboardModal.vue'
 import DailyQuizEasyMeter from '../components/DailyQuizEasyMeter.vue'
-import ExpertCard from '../components/ExpertCard.vue'
 import { useEscapeKey } from '../composables/useEscapeKey'
 
 const route = useRoute()

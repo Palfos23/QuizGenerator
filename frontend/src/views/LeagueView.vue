@@ -172,14 +172,13 @@
           <div class="lg-scroll">
             <table class="lg-table">
               <thead>
-                <tr><th class="lg-left">{{ $t('Spiller') }}</th><th>{{ $t('Spilt') }}</th><th>{{ $t('Snitt') }}</th><th class="lg-hide-sm">{{ $t('Beste') }}</th><th :title="$t('Dager på rad nå / lengste')">{{ $t('Rekke') }}</th><th v-if="showExpert" class="lg-hide-sm">{{ $t('Slo eksperten') }}</th></tr>
+                <tr><th class="lg-left">{{ $t('Spiller') }}</th><th>{{ $t('Spilt') }}</th><th>{{ $t('Snitt') }}</th><th class="lg-hide-sm">{{ $t('Beste') }}</th><th :title="$t('Dager på rad nå / lengste')">{{ $t('Rekke') }}</th></tr>
               </thead>
               <tbody>
                 <tr v-for="r in season.stats" :key="r.player.id" :class="{ 'is-me': r.player.me }">
                   <td class="lg-left lg-name">{{ playerName(r.player) }}<span v-if="r.player.me" class="lg-you">{{ $t('DU') }}</span></td>
                   <td>{{ r.played }}</td><td>{{ num(r.average) }}</td><td class="lg-hide-sm">{{ r.best ?? '–' }}</td>
                   <td>{{ r.currentStreak }} / {{ r.longestStreak }}</td>
-                  <td v-if="showExpert" class="lg-hide-sm">{{ r.beatExpert }}</td>
                 </tr>
               </tbody>
             </table>
@@ -287,10 +286,6 @@ const awards = computed(() => {
   if (streak.best > 1) {
     out.push({ key: 'streak', label: _t('Lengste rekke'), names: names(streak.holders), value: _t('{0} dag¦{0} dager', [streak.best]), me: streak.holders.some(r => r.player.me) })
   }
-  if (showExpert.value) {
-    const t = top(rows, r => r.beatExpert || 0)
-    if (t.best > 0) out.push({ key: 'expert', label: _t('Slo eksperten'), names: names(t.holders), value: _t('{0} gang¦{0} ganger', [t.best]), me: t.holders.some(r => r.player.me) })
-  }
   return out
 })
 
@@ -315,7 +310,6 @@ const podiumNote = computed(() => {
   if (firsts.length < 2) return ''
   return _t('Delt 1.-plass · {0}', [_t('{0} poeng¦{0} poeng', [tableValue(firsts[0])])])
 })
-const showExpert = computed(() => season.value?.stats.some(r => r.beatExpert > 0))
 const openEndedRunning = computed(() => season.value?.format === 'POINTS' && !season.value?.endDate && season.value?.state === 'ACTIVE')
 
 const tabs = computed(() => [

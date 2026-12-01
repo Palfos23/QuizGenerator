@@ -51,8 +51,7 @@ function label(h) {
     MOST_PLAYED: _t('Mest trofast'),
     MOST_WINS: _t('Flest seire'),
     LONGEST_WIN_STREAK: _t('Lengste seiersrekke'),
-    BIGGEST_WIN: _t('Største seier'),
-    BEAT_EXPERT: _t('Slo eksperten oftest')
+    BIGGEST_WIN: _t('Største seier')
   }[h.kind] || ''
 }
 
@@ -64,7 +63,6 @@ function detail(h) {
     case 'MOST_WINS': return _t('{0} seire', [h.value])
     case 'LONGEST_WIN_STREAK': return _t('{0} på rad', [h.value])
     case 'BIGGEST_WIN': return _t('{0}–{1} mot {2}', [h.value, h.otherValue, playerName(h.other)])
-    case 'BEAT_EXPERT': return _t('{0} dag¦{0} dager', [h.value])
     default: return ''
   }
 }
