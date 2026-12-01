@@ -246,6 +246,13 @@ class AdventServiceTest {
         assertThat(bergenBy.count()).isEqualTo(2);
         assertThat(bergenBy.matchedIndex()).isEqualTo(-1);
         assertThat(bergenBy.decision()).isNull();
+        // ...and who wrote what, with how each answer is read and the points it gives.
+        assertThat(review.players()).hasSize(2);
+        ReviewPlayerDto anna = review.players().stream().filter(p -> p.name().equals(a.getName())).findFirst().orElseThrow();
+        assertThat(anna.answers()).containsExactly("Oslo", "Bergen by", "Kristiansand", "Stavanger");
+        assertThat(anna.matches().get(0)).isEqualTo(0);
+        assertThat(anna.matches().get(1)).isEqualTo(-1);
+        assertThat(anna.points()).isEqualTo(closed(a, 5).result().points());
         assertThat(admin.approve(5, true, d(6)).approved()).isTrue();
         assertThat(closed(a, 5).provisional()).isFalse();
     }

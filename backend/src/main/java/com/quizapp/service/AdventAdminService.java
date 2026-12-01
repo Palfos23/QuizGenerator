@@ -9,6 +9,8 @@ import com.quizapp.model.AdventType;
 import com.quizapp.repository.AdventAliasRepository;
 import com.quizapp.repository.AdventDayRepository;
 import com.quizapp.repository.AdventEntryRepository;
+import com.quizapp.repository.AppUserRepository;
+import com.quizapp.model.AppUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +31,13 @@ public class AdventAdminService {
     private final AdventEntryRepository entryRepository;
     private final AdventAliasRepository aliasRepository;
     private final AdventClock clock;
+    private final AppUserRepository userRepository;
     static final int MAX_VALID_ANSWERS = 80;
 
     public AdventAdminService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
-                              AdventAliasRepository aliasRepository, AdventClock clock) {
+                              AdventAliasRepository aliasRepository, AdventClock clock, AppUserRepository userRepository) {
         this.clock = clock;
+        this.userRepository = userRepository;
         this.dayRepository = dayRepository;
         this.entryRepository = entryRepository;
         this.aliasRepository = aliasRepository;
@@ -197,8 +201,26 @@ public class AdventAdminService {
                 })
                 .sorted(Comparator.comparingInt(ReviewAnswerDto::count).reversed().thenComparing(ReviewAnswerDto::normalized))
                 .collect(Collectors.toList());
-        int gm = d.isReady() ? AdventScoring.DayResult.compute(d, entries, corrections).gamemasterPoints : 0;
-        return new ReviewDto(n, d.getCategory(), d.getType().name(), hidden, entries.size(), d.isApproved(), closed, gm, items);
+        AdventScoring.DayResult result = d.isReady() ? AdventScoring.DayResult.compute(d, entries, corrections) : null;
+        int gm = result != null ? result.gamemasterPoints : 0;
+        return new ReviewDto(n, d.getCategory(), d.getType().name(), hidden, entries.size(), d.isApproved(), closed, gm, items,
+                players(entries, result));
+    }
+
+    // Who answered what, earliest first - the per-answer list above says how each spelling is read, this says by whom.
+    private List<ReviewPlayerDto> players(List<AdventEntry> entries, AdventScoring.DayResult result) {
+        Map<Long, String> names = userRepository.findAllById(entries.stream().map(AdventEntry::getUserId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(AppUser::getId, u -> u.getName() != null && !u.getName().isBlank() ? u.getName() : u.getEmail()));
+        return entries.stream()
+                .sorted(Comparator.comparing(AdventEntry::getSubmittedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(e -> {
+                    AdventScoring.EntryResult er = result == null ? null : result.byUser.get(e.getUserId());
+                    List<Integer> matches = er == null ? e.getAnswers().stream().map(a -> -1).collect(Collectors.toList())
+                            : Arrays.stream(er.answerMatches()).boxed().collect(Collectors.toList());
+                    return new ReviewPlayerDto(names.getOrDefault(e.getUserId(), "?"), e.getSubmittedAt(), e.getAnswers(), matches,
+                            e.isRisky(), e.isJokerUsed(), er == null ? 0 : er.points());
+                })
+                .collect(Collectors.toList());
     }
 
     /** Read this text as hidden answer answerIndex, as no match (-1), or - null - the automatic way again. */

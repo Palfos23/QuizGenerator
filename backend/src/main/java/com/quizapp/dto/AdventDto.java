@@ -84,7 +84,14 @@ public final class AdventDto {
     public record ReviewAnswerDto(String text, String normalized, int count, int matchedIndex, boolean fits, Integer decision) {}
 
     public record ReviewDto(int day, String category, String type, List<String> hidden, int entrants, boolean approved,
-                            boolean closed, int gamemasterPoints, List<ReviewAnswerDto> answers) {}
+                            boolean closed, int gamemasterPoints, List<ReviewAnswerDto> answers, List<ReviewPlayerDto> players) {}
+
+    /**
+     * One player's entry, for the game master: who, when, the four answers and which hidden answer each was read as
+     * (-1 = none), and the points it gives now.
+     */
+    public record ReviewPlayerDto(String name, java.time.Instant submittedAt, List<String> answers, List<Integer> matches,
+                                  boolean risky, boolean jokerUsed, int points) {}
 
     /**
      * Read this text as hidden answer answerIndex (0-3), as no match (-1), on upside-down doors as "fits the category" (-2),

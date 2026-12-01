@@ -10,32 +10,6 @@
     <LoadingSkeleton v-if="loading" />
 
     <template v-else-if="season">
-      <!-- try it out before December -->
-      <section class="dq-card adm-test">
-        <h2 class="adm-h"><AppIcon name="flask" /> {{ $t('Testmodus') }}</h2>
-        <p class="picker-hint" style="margin:0 0 10px;">
-          {{ $t('Late som om det er en annen dato, så du kan prøve julekalenderen før 1. desember. Gjelder alle som åpner siden, og slår seg av av seg selv etter 3 timer. Du må være logget inn som en vanlig spiller (ikke admin) for å spille lukene.') }}
-        </p>
-        <div class="adm-test-row">
-          <input type="date" class="adv-input" v-model="testDate" :min="testMin" :max="testMax" />
-          <button class="btn btn-secondary btn-sm" :disabled="!testDate || testBusy" @click="setTest(testDate)">{{ $t('Sett dato') }}</button>
-          <button v-if="test?.active" class="btn btn-secondary btn-sm" :disabled="testBusy" @click="setTest(null)">{{ $t('Slå av') }}</button>
-          <button v-if="test?.canReset" class="btn btn-danger btn-sm" :disabled="testBusy" @click="confirmReset = true">{{ $t('Nullstill testdata') }}</button>
-        </div>
-        <p v-if="test?.active" class="adm-test-status">
-          ✓ {{ $t('Testmodus er på: kalenderen tror det er {0}. Slås av automatisk {1}.', [dateLabel(test.date), untilLabel]) }}
-        </p>
-        <p v-else class="adm-test-status adm-test-status--off">{{ $t('Testmodus er av - kalenderen følger den ekte datoen.') }}</p>
-      </section>
-      <ConfirmModal
-        v-if="confirmReset"
-        :title="$t('Nullstille testdata?')"
-        :message="$t('Alle svar fra spillere, dine rettelser og «gjennomgått»-markeringene slettes. Lukene du har fylt ut blir stående. Dette kan bare gjøres før julekalenderen har startet.')"
-        :confirm-text="$t('Nullstill')"
-        @confirm="doReset"
-        @cancel="confirmReset = false"
-      />
-
       <!-- the 24 doors -->
       <div class="adm-grid">
         <button
@@ -104,7 +78,16 @@
           </p>
           <p class="adm-gm"><AppIcon name="crown" /> {{ $t('Spillmesteren har {0} poeng på denne luka akkurat nå.', [review.gamemasterPoints]) }}</p>
 
-          <div class="adm-table">
+          <div class="adm-tabs" role="tablist">
+            <button type="button" role="tab" class="adm-tab" :class="{ 'is-on': reviewTab === 'answers' }" :aria-selected="reviewTab === 'answers'" @click="reviewTab = 'answers'">
+              {{ $t('Per svar') }} <span>{{ review.answers.length }}</span>
+            </button>
+            <button type="button" role="tab" class="adm-tab" :class="{ 'is-on': reviewTab === 'players' }" :aria-selected="reviewTab === 'players'" @click="reviewTab = 'players'">
+              {{ $t('Per spiller') }} <span>{{ review.players.length }}</span>
+            </button>
+          </div>
+
+          <div v-if="reviewTab === 'answers'" class="adm-table">
             <div v-for="a in sortedAnswers" :key="a.normalized" class="adm-row" :class="{ 'is-miss': review.type === 'OPPOSITE' ? !a.fits : a.matchedIndex < 0 }">
               <div class="adm-row-text">
                 <strong>{{ a.text }}</strong>
@@ -119,11 +102,44 @@
             </div>
           </div>
 
-          <div class="adm-approve">
-            <button class="btn btn-secondary btn-sm" @click="approve(!review.approved)">
-              {{ review.approved ? $t('Merk som ikke gjennomgått') : $t('Marker som gjennomgått') }}
+          <template v-else>
+            <input v-if="review.players.length > 6" v-model="playerFilter" type="search" class="adv-input adm-filter" :placeholder="$t('Søk etter spiller')" />
+            <p class="picker-hint" style="margin:0 0 6px;">
+              {{ review.closed ? $t('Poengene er slik de står nå, med rettelsene dine.') : $t('Poengene er slik de ville stått hvis luka stengte nå.') }}
+            </p>
+            <div class="adm-players">
+              <div v-for="p in filteredPlayers" :key="p.name + p.submittedAt" class="adm-player">
+                <div class="adm-player-who">
+                  <strong>{{ p.name }}</strong>
+                  <span v-if="p.jokerUsed" class="adm-flag">{{ $t('Joker') }}</span>
+                  <span v-if="p.risky" class="adm-flag adm-flag--risk">{{ $t('Risiko') }}</span>
+                  <small>{{ timeLabel(p.submittedAt) }}</small>
+                </div>
+                <div class="adm-player-answers">
+                  <span
+                    v-for="(ans, i) in p.answers"
+                    :key="i"
+                    class="adm-chip"
+                    :class="{ 'is-hit': p.matches[i] >= 0, 'is-opposite': review.type === 'OPPOSITE' }"
+                    :title="p.matches[i] >= 0 ? '= ' + review.hidden[p.matches[i]] : $t('ikke treff')"
+                  >{{ ans }}</span>
+                </div>
+                <div class="adm-player-points" :class="{ 'is-neg': p.points < 0 }">{{ $t('{0} p', [p.points]) }}</div>
+              </div>
+              <p v-if="!filteredPlayers.length" class="picker-hint">{{ $t('Ingen spillere med det navnet.') }}</p>
+            </div>
+          </template>
+
+          <div class="adm-status" :class="'is-' + reviewStage">
+            <ol class="adm-steps">
+              <li :class="{ 'is-on': reviewStage === 'open' }">{{ $t('Åpen') }}</li>
+              <li :class="{ 'is-on': reviewStage === 'closed' }">{{ $t('Stengt - gjennomgås') }}</li>
+              <li :class="{ 'is-on': reviewStage === 'approved' }">{{ $t('Godkjent') }}</li>
+            </ol>
+            <p class="adm-status-text">{{ statusText }}</p>
+            <button class="btn btn-sm" :class="review.approved ? 'btn-secondary' : 'btn-primary'" @click="approve(!review.approved)">
+              {{ review.approved ? $t('Angre godkjenning') : $t('Godkjenn resultatet') }}
             </button>
-            <span class="picker-hint">{{ review.approved ? $t('Spillerne ser resultatet som endelig.') : $t('Spillerne ser resultatet som «foreløpig» til du markerer det som gjennomgått.') }}</span>
           </div>
         </template>
       </section>
@@ -138,7 +154,6 @@ import { t as _t, locale } from '../i18n'
 import api from '../services/api'
 import { TYPES, typeInfo } from '../services/advent'
 import AppIcon from './AppIcon.vue'
-import ConfirmModal from './ConfirmModal.vue'
 
 const season = ref(null)
 const selected = ref(null)
@@ -149,10 +164,8 @@ const reviewLoading = ref(false)
 const saving = ref(false)
 const saved = ref(false)
 const error = ref('')
-const test = ref(null)
-const testDate = ref('')
-const testBusy = ref(false)
-const confirmReset = ref(false)
+const reviewTab = ref('answers')
+const playerFilter = ref('')
 const form = reactive({ category: '', type: 'NORMAL', answers: ['', '', '', ''], wildcardIndex: null, validAnswers: '' })
 
 const sortedAnswers = computed(() => {
@@ -169,51 +182,42 @@ const dayState = computed(() => {
   return day.value.date === season.value.today ? _t('åpen i dag') : _t('åpner senere')
 })
 
-// the pretend date can be anywhere from 1 November to 31 January of the season
-const testMin = computed(() => (season.value ? `${season.value.year}-11-01` : ''))
-const testMax = computed(() => (season.value ? `${season.value.year + 1}-01-31` : ''))
-const untilLabel = computed(() => (test.value?.until
-  ? new Date(test.value.until).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-  : ''))
+const filteredPlayers = computed(() => {
+  const q = playerFilter.value.trim().toLowerCase()
+  const list = review.value?.players || []
+  return q ? list.filter(p => p.name.toLowerCase().includes(q)) : list
+})
 
-async function loadTest() {
-  test.value = await api.adminGetAdventTest()
-  if (!testDate.value) testDate.value = test.value.date || `${season.value.year}-12-05`
+// Where the door is: open today, closed and waiting for you, or approved - and what the players see because of it.
+const reviewStage = computed(() => (!review.value ? 'open' : review.value.approved && review.value.closed ? 'approved' : review.value.closed ? 'closed' : 'open'))
+const statusText = computed(() => {
+  if (!review.value || !day.value) return ''
+  const shows = dateLabel(nextDay(day.value.date))
+  if (!review.value.closed) {
+    return review.value.approved
+      ? _t('Luka er åpen. Spillerne ser resultatet fra {0}, som endelig - du har allerede godkjent det.', [shows])
+      : _t('Luka er åpen. Spillerne ser resultatet fra {0}, merket «foreløpig» til du godkjenner det.', [shows])
+  }
+  return review.value.approved
+    ? _t('Spillerne ser resultatet som endelig. Retter du noe nå, endres poengene likevel.')
+    : _t('Luka er stengt. Spillerne ser resultatet nå, merket «foreløpig» til du godkjenner det.')
+})
+
+function nextDay(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  const n = new Date(y, m - 1, d + 1)
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`
 }
 
-async function setTest(date) {
-  testBusy.value = true
-  error.value = ''
-  try {
-    test.value = await api.adminSetAdventTestDate(date)
-    season.value = await api.adminGetAdventSeason()
-    await select(selected.value)
-  } catch (e) {
-    error.value = e.response?.data?.message || _t('Kunne ikke endre testmodus.')
-  } finally {
-    testBusy.value = false
-  }
-}
-
-async function doReset() {
-  confirmReset.value = false
-  testBusy.value = true
-  error.value = ''
-  try {
-    test.value = await api.adminResetAdventTest()
-    season.value = await api.adminGetAdventSeason()
-    await select(selected.value)
-  } catch (e) {
-    error.value = e.response?.data?.message || _t('Kunne ikke nullstille testdata.')
-  } finally {
-    testBusy.value = false
-  }
+function timeLabel(iso) {
+  if (!iso) return ''
+  const t = new Date(iso)
+  return t.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 onMounted(async () => {
   try {
     season.value = await api.adminGetAdventSeason()
-    await loadTest()
     const today = season.value.days.find(d => d.date === season.value.today)
     await select(today ? today.day : 1)
   } catch (e) {
@@ -257,6 +261,7 @@ async function select(n) {
   saved.value = false
   error.value = ''
   review.value = null
+  playerFilter.value = ''
   try {
     day.value = await api.adminGetAdventDay(n)
     fillForm(day.value)
@@ -330,10 +335,6 @@ async function approve(approved) {
 </script>
 
 <style scoped>
-.adm-test { margin-bottom: 16px; }
-.adm-test-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.adm-test-status { margin: 10px 0 0; font-size: 0.9rem; color: var(--teal-ink, var(--teal)); }
-.adm-test-status--off { color: var(--text-dim); }
 .adm-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .adm-door { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; background: var(--ink-raised); border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); cursor: pointer; }
 .adm-door-n { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
@@ -363,6 +364,35 @@ async function approve(approved) {
 .adm-row-text { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
 .adm-count { margin-left: 8px; font-size: 0.8rem; color: var(--text-dim); }
 .adm-row select { max-width: 300px; flex: 1 1 220px; }
-.adm-approve { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-@media (max-width: 560px) { .adm-grid { grid-template-columns: repeat(6, 1fr); } }
+.adm-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.adm-tab { padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--text-dim); font-weight: 600; cursor: pointer; }
+.adm-tab span { margin-left: 4px; font-size: 0.8rem; opacity: 0.75; }
+.adm-tab.is-on { border-color: var(--primary); background: rgb(var(--primary-rgb) / 0.14); color: var(--primary); }
+.adm-filter { max-width: 280px; margin-bottom: 10px; }
+.adm-players { display: grid; }
+.adm-player { display: grid; grid-template-columns: minmax(130px, 200px) 1fr auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.adm-player:first-child { border-top: none; }
+.adm-player-who { min-width: 0; overflow-wrap: anywhere; }
+.adm-player-who small { display: block; color: var(--text-dim); font-size: 0.78rem; }
+.adm-flag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: rgb(var(--gold-rgb) / 0.18); color: var(--gold); }
+.adm-flag--risk { background: rgb(var(--coral-rgb) / 0.16); color: var(--coral); }
+.adm-player-answers { display: flex; flex-wrap: wrap; gap: 5px; }
+.adm-chip { padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; background: rgb(var(--fg-rgb) / 0.06); color: var(--text-dim); }
+.adm-chip.is-hit { background: rgb(var(--teal-rgb) / 0.16); color: var(--teal); font-weight: 600; }
+.adm-chip.is-hit.is-opposite { background: rgb(var(--coral-rgb) / 0.16); color: var(--coral); }
+.adm-player-points { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-player-points.is-neg { color: var(--coral); }
+.adm-status { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; margin-top: 18px; padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--rule); background: rgb(var(--fg-rgb) / 0.04); }
+.adm-status.is-approved { border-color: rgb(var(--teal-rgb) / 0.5); background: rgb(var(--teal-rgb) / 0.07); }
+.adm-status.is-closed { border-color: rgb(var(--gold-rgb) / 0.5); background: rgb(var(--gold-rgb) / 0.08); }
+.adm-steps { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.adm-steps li { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--rule); font-size: 0.75rem; color: var(--text-dim); }
+.adm-steps li.is-on { border-color: var(--text); color: var(--text); font-weight: 700; }
+.adm-status-text { margin: 0; font-size: 0.9rem; }
+@media (max-width: 560px) {
+  .adm-grid { grid-template-columns: repeat(6, 1fr); }
+  .adm-player { grid-template-columns: 1fr auto; }
+  .adm-player-answers { grid-column: 1 / -1; grid-row: 2; }
+  .adm-status { grid-template-columns: 1fr; }
+}
 </style>
