@@ -31,6 +31,11 @@ public class AdventController {
         return adventService.submit(authentication.getName(), day, request);
     }
 
+    @PostMapping("/days/{day}/complaint")
+    public DayDetailDto complain(@PathVariable int day, @RequestBody ComplaintRequest request, Authentication authentication) {
+        return adventService.complain(authentication.getName(), day, request);
+    }
+
     @PutMapping("/profile")
     public void profile(@RequestBody ProfileRequest request, Authentication authentication) {
         adventService.setShowName(authentication.getName(), request.showName());

@@ -55,6 +55,21 @@ public class AdminAdventController {
         return adminService.decide(day, request);
     }
 
+    @PostMapping("/complaints/{id}/accept")
+    public ReviewDto acceptComplaint(@PathVariable long id, @RequestBody(required = false) ComplaintAcceptRequest request) {
+        return adminService.acceptComplaint(id, request == null ? null : request.answerIndex());
+    }
+
+    @PostMapping("/complaints/{id}/reject")
+    public ReviewDto rejectComplaint(@PathVariable long id, @RequestBody(required = false) ComplaintRejectRequest request) {
+        return adminService.rejectComplaint(id, request == null ? null : request.note());
+    }
+
+    @PostMapping("/complaints/{id}/reopen")
+    public ReviewDto reopenComplaint(@PathVariable long id) {
+        return adminService.reopenComplaint(id);
+    }
+
     @PostMapping("/days/{day}/approve")
     public ReviewDto approve(@PathVariable int day, @RequestBody ApproveRequest request) {
         return adminService.approve(day, request.approved());

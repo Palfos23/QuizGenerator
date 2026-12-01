@@ -42,7 +42,17 @@ public final class AdventDto {
     public record DayDetailDto(int day, LocalDate date, String status, String category, String type, boolean finale,
                                EntryDto entry, int jokersLeft, boolean jokerAllowed,
                                ResultDto result, List<HiddenAnswerDto> hidden, int entrants, int gamemasterPoints,
-                               boolean provisional, List<CrowdAnswerDto> crowd) {}
+                               boolean provisional, List<CrowdAnswerDto> crowd,
+                               ComplaintDto complaint, boolean canComplain) {}
+
+    /**
+     * A player's complaint about how one of their answers was read. answerIndex: which of their four answers.
+     * suggestedIndex: the hidden answer it should count as, -2 = "fits the category" (upside-down doors), null = see the
+     * comment. status: OPEN | ACCEPTED | REJECTED; adminNote is the game master's reply when turned down.
+     */
+    public record ComplaintDto(int answerIndex, String text, Integer suggestedIndex, String comment, String status, String adminNote) {}
+
+    public record ComplaintRequest(int answerIndex, Integer suggestedIndex, String comment) {}
 
     public record EntryRequest(List<String> answers, boolean risky, boolean useJoker) {}
 
@@ -65,7 +75,7 @@ public final class AdventDto {
     // ---------------------------------------------------------------- admin
 
     public record AdminDayRowDto(int day, LocalDate date, boolean ready, String category, String type, long entries,
-                                 boolean approved, boolean closed) {}
+                                 boolean approved, boolean closed, long openComplaints) {}
 
     public record AdminSeasonDto(int year, LocalDate today, List<AdminDayRowDto> days) {}
 
@@ -84,7 +94,17 @@ public final class AdventDto {
     public record ReviewAnswerDto(String text, String normalized, int count, int matchedIndex, boolean fits, Integer decision) {}
 
     public record ReviewDto(int day, String category, String type, List<String> hidden, int entrants, boolean approved,
-                            boolean closed, int gamemasterPoints, List<ReviewAnswerDto> answers, List<ReviewPlayerDto> players) {}
+                            boolean closed, int gamemasterPoints, List<ReviewAnswerDto> answers, List<ReviewPlayerDto> players,
+                            List<AdminComplaintDto> complaints) {}
+
+    /** A player's complaint, for the game master. normalized ties it to the spelling in the per-answer list. */
+    public record AdminComplaintDto(long id, String player, String text, String normalized, Integer suggestedIndex, String comment,
+                                    String status, String adminNote, java.time.Instant createdAt) {}
+
+    /** answerIndex: what to count the spelling as (null = what the player suggested). */
+    public record ComplaintAcceptRequest(Integer answerIndex) {}
+
+    public record ComplaintRejectRequest(String note) {}
 
     /**
      * One player's entry, for the game master: who, when, the four answers and which hidden answer each was read as

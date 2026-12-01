@@ -42,11 +42,14 @@ public class AdventService {
     private final AdventAliasRepository aliasRepository;
     private final AdventProfileRepository profileRepository;
     private final AppUserRepository appUserRepository;
+    private final AdventComplaintRepository complaintRepository;
     private final AdventClock clock;
+    static final int MAX_COMPLAINT_COMMENT = 300;
 
     public AdventService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
                          AdventAliasRepository aliasRepository, AdventProfileRepository profileRepository,
-                         AppUserRepository appUserRepository, AdventClock clock) {
+                         AppUserRepository appUserRepository, AdventComplaintRepository complaintRepository, AdventClock clock) {
+        this.complaintRepository = complaintRepository;
         this.dayRepository = dayRepository;
         this.entryRepository = entryRepository;
         this.aliasRepository = aliasRepository;
@@ -315,7 +318,7 @@ public class AdventService {
 
         if ("OPEN".equals(status)) {
             return new DayDetailDto(n, s.date(n), status, day.getCategory(), day.getType().name(), finale, entry, jokersLeft, !finale,
-                    null, null, 0, 0, false, null);
+                    null, null, 0, 0, false, null, null, false);
         }
 
         DayResult result = s.results.get(n);
@@ -331,9 +334,78 @@ public class AdventService {
         ResultDto resultDto = er == null ? null : new ResultDto(Arrays.stream(er.answerMatches()).boxed().collect(Collectors.toList()),
                 day.getType() == AdventType.OPPOSITE ? fitsList(er.answerFits()) : null,
                 er.matches(), er.wildcardHit(), er.basePoints(), er.jokerBonus(), er.points());
+        AdventComplaint complaint = myId == null ? null : complaintRepository.findByDayIdAndUserId(day.getId(), myId).orElse(null);
+        boolean canComplain = er != null && complaint == null && !day.isApproved()
+                && java.util.stream.IntStream.range(0, er.answerMatches().length).anyMatch(i -> complainable(day.getType(), er, i));
         return new DayDetailDto(n, s.date(n), status, day.getCategory(), day.getType().name(), finale, entry, jokersLeft, false,
                 resultDto, hiddenDtos, result.entrants, result.gamemasterPoints, !day.isApproved(),
-                crowd(entries, hidden, corrections, result.entrants));
+                crowd(entries, hidden, corrections, result.entrants), complaintDto(complaint), canComplain);
+    }
+
+    private static ComplaintDto complaintDto(AdventComplaint c) {
+        return c == null ? null : new ComplaintDto(c.getAnswerPosition(), c.getText(), c.getSuggestedIndex(), c.getComment(),
+                c.getStatus().name(), c.getAdminNote());
+    }
+
+    /**
+     * Whether a player may complain about one of their answers: it didn't count. On the upside-down door that means it
+     * was judged not to fit the category (hitting the game master there is the bad outcome, and no spelling fixes that).
+     */
+    static boolean complainable(AdventType type, EntryResult er, int pos) {
+        if (er.answerMatches()[pos] >= 0) return false;
+        return type != AdventType.OPPOSITE || (er.answerFits() != null && !er.answerFits()[pos]);
+    }
+
+    // ------------------------------------------------------------------ complaining about the grading
+
+    @Transactional
+    public DayDetailDto complain(String email, int day, ComplaintRequest request) {
+        return complain(email, day, request, clock.today());
+    }
+
+    /**
+     * "Burde dette telle?" - one complaint per player per door, about one of their answers that didn't count, while the
+     * door is closed and the game master hasn't approved it yet.
+     */
+    @Transactional
+    DayDetailDto complain(String email, int day, ComplaintRequest request, LocalDate today) {
+        AppUser user = findPlayer(email).orElseThrow(() -> new IllegalStateException("Bare spillere kan klage på rettingen."));
+        Season s = openSeason(day, today);
+        if (!"CLOSED".equals(s.status(day))) throw new IllegalStateException("Du kan klage når luka har stengt og resultatet er klart.");
+        AdventDay d = s.days.get(day);
+        if (d.isApproved()) throw new IllegalStateException("Spillmesteren har allerede godkjent resultatet for denne luka.");
+        EntryResult er = s.results.get(day).byUser.get(user.getId());
+        if (er == null) throw new IllegalStateException("Du var ikke med på denne luka.");
+        if (complaintRepository.findByDayIdAndUserId(d.getId(), user.getId()).isPresent()) {
+            throw new IllegalStateException("Du har allerede klaget på denne luka.");
+        }
+        int pos = request.answerIndex();
+        List<String> answers = er.entry().getAnswers();
+        if (pos < 0 || pos >= answers.size()) throw new IllegalArgumentException("Velg et av svarene dine.");
+        if (!complainable(d.getType(), er, pos)) throw new IllegalArgumentException("Dette svaret teller allerede.");
+
+        Integer suggested = request.suggestedIndex();
+        if (d.getType() == AdventType.OPPOSITE) {
+            suggested = AdventScoring.FITS_CATEGORY;
+        } else if (suggested != null && (suggested < 0 || suggested >= d.getAnswers().size())) {
+            throw new IllegalArgumentException("Velg hvilket av spillmesterens svar det burde telle som.");
+        }
+        String comment = request.comment() == null ? "" : request.comment().replaceAll("\\s+", " ").trim();
+        if (comment.length() > MAX_COMPLAINT_COMMENT) {
+            throw new IllegalArgumentException("Kommentaren kan ikke være lengre enn " + MAX_COMPLAINT_COMMENT + " tegn.");
+        }
+        if (suggested == null && comment.isEmpty()) throw new IllegalArgumentException("Skriv kort hvorfor svaret burde telle.");
+
+        AdventComplaint c = new AdventComplaint();
+        c.setDayId(d.getId());
+        c.setUserId(user.getId());
+        c.setAnswerPosition(pos);
+        c.setText(answers.get(pos));
+        c.setNormalizedText(AdventScoring.normalize(answers.get(pos)));
+        c.setSuggestedIndex(suggested);
+        c.setComment(comment.isEmpty() ? null : comment);
+        complaintRepository.save(c);
+        return detail(s, day, user.getId());
     }
 
     private static List<Boolean> fitsList(boolean[] fits) {

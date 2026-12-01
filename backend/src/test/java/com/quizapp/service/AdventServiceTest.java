@@ -32,6 +32,7 @@ class AdventServiceTest {
     @Autowired private AppUserRepository appUserRepository;
     @Autowired private AccountService accountService;
     @Autowired private AdventClock adventClock;
+    @Autowired private AdventComplaintRepository complaintRepository;
 
     private static final int YEAR = 2031;
     private final List<AppUser> users = new ArrayList<>();
@@ -47,11 +48,13 @@ class AdventServiceTest {
         if (!dayIds.isEmpty()) {
             entryRepository.deleteByDayIdIn(dayIds);
             aliasRepository.deleteByDayIdIn(dayIds);
+            complaintRepository.deleteByDayIdIn(dayIds);
             dayRepository.deleteAllById(dayIds);
         }
         for (AppUser u : users) {
             profileRepository.deleteById(u.getId());
             entryRepository.deleteByUserId(u.getId());
+            complaintRepository.deleteByUserId(u.getId());
             if (appUserRepository.existsById(u.getId())) appUserRepository.deleteById(u.getId());
         }
         users.clear();
@@ -579,11 +582,123 @@ class AdventServiceTest {
         assertThat(export.getAdventEntries().get(0).getDay()).isEqualTo(5);
         assertThat(export.getAdventEntries().get(0).getAnswers()).containsExactly("Oslo", "Bergen", "Tromsø", "Ålesund");
 
+        admin.saveDay(5, new AdminDayRequest("Norske byer", "NORMAL", List.of("Oslo", "Bergen", "Tromsø", "Ålesund"), null, null), d(5));
+        service.complain(b.getEmail(), 5, new ComplaintRequest(1, 1, null), d(6));
+        accountService.deleteAccount(b.getEmail(), null);
+        assertThat(complaintRepository.findAll()).noneMatch(c -> c.getUserId().equals(b.getId()));
+
         accountService.deleteAccount(a.getEmail(), null);
 
         assertThat(entryRepository.findByUserId(a.getId())).isEmpty();
         assertThat(profileRepository.findById(a.getId())).isEmpty();
-        assertThat(entryRepository.findByUserId(b.getId())).hasSize(1);
+        assertThat(entryRepository.findByUserId(b.getId())).isEmpty();
+    }
+
+    // ------------------------------------------------------------------ complaints
+
+    private ComplaintRequest complaint(int answer, Integer suggested, String comment) {
+        return new ComplaintRequest(answer, suggested, comment);
+    }
+
+    @Test
+    void aPlayerCanComplainOnceAboutAnAnswerThatDidNotCountAndAcceptingItFixesItForEveryone() {
+        normalDoor(5);
+        AppUser a = user("Anna");
+        AppUser b = user("Bo");
+        AppUser c = user("Cato");
+        play(a, 5, "Oslo", "Bergen by", "Kristiansand", "Stavanger");
+        play(b, 5, "Oslo", "bergen by", "Narvik", "Bodø");
+        play(c, 5, "Oslo", "Bergen", "Narvik", "Bodø");
+        assertThat(closed(a, 5).canComplain()).isTrue();
+        assertThat(closed(a, 5).complaint()).isNull();
+
+        // not while the door is open, and not about an answer that already counts
+        assertThatThrownBy(() -> service.complain(a.getEmail(), 5, complaint(1, 1, null), d(5))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.complain(a.getEmail(), 5, complaint(0, 0, null), d(6))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.complain(a.getEmail(), 5, complaint(1, null, "  "), d(6))).isInstanceOf(IllegalArgumentException.class);
+
+        DayDetailDto after = service.complain(a.getEmail(), 5, complaint(1, 1, "Det er jo Bergen"), d(6));
+        assertThat(after.complaint().status()).isEqualTo("OPEN");
+        assertThat(after.complaint().text()).isEqualTo("Bergen by");
+        assertThat(after.canComplain()).isFalse();
+        assertThatThrownBy(() -> service.complain(a.getEmail(), 5, complaint(2, null, "Også denne"), d(6))).isInstanceOf(IllegalStateException.class);
+        service.complain(b.getEmail(), 5, complaint(1, 1, null), d(6));
+
+        ReviewDto review = admin.review(5, d(6));
+        assertThat(review.complaints()).hasSize(2).allMatch(x -> x.normalized().equals("bergen by") && x.status().equals("OPEN"));
+        assertThat(admin.season(d(6)).days().get(4).openComplaints()).isEqualTo(2);
+
+        // accepting one stores the correction and answers both complaints about that spelling
+        long id = review.complaints().get(0).id();
+        ReviewDto accepted = admin.acceptComplaint(id, null, d(6));
+        assertThat(accepted.complaints()).allMatch(x -> x.status().equals("ACCEPTED"));
+        assertThat(closed(a, 5).result().points()).isEqualTo(2);
+        assertThat(closed(b, 5).result().points()).isEqualTo(2);
+        assertThat(closed(b, 5).complaint().status()).isEqualTo("ACCEPTED");
+        assertThat(admin.season(d(6)).days().get(4).openComplaints()).isZero();
+    }
+
+    @Test
+    void turningAComplaintDownSendsTheNoteToEveryoneWhoComplainedAboutTheSameSpelling() {
+        normalDoor(5);
+        AppUser a = user("Anna");
+        AppUser b = user("Bo");
+        play(a, 5, "Oslo", "Drammen", "Kristiansand", "Stavanger");
+        play(b, 5, "Oslo", "drammen", "Narvik", "Bodø");
+        service.complain(a.getEmail(), 5, complaint(1, 1, null), d(6));
+        service.complain(b.getEmail(), 5, complaint(1, null, "Drammen er nesten Bergen"), d(6));
+
+        long id = admin.review(5, d(6)).complaints().get(0).id();
+        ReviewDto rejected = admin.rejectComplaint(id, "Drammen er ikke Bergen", d(6));
+
+        assertThat(rejected.complaints()).allMatch(x -> x.status().equals("REJECTED") && x.adminNote().equals("Drammen er ikke Bergen"));
+        assertThat(closed(a, 5).complaint().adminNote()).isEqualTo("Drammen er ikke Bergen");
+        assertThat(closed(a, 5).result().points()).isEqualTo(1);
+
+        // and it can be opened again
+        assertThat(admin.reopenComplaint(id, d(6)).complaints().stream().filter(x -> x.id() == id).findFirst().orElseThrow().status())
+                .isEqualTo("OPEN");
+    }
+
+    @Test
+    void aCorrectionMadeInTheReviewAnswersTheComplaintsItSettles() {
+        normalDoor(5);
+        AppUser a = user("Anna");
+        play(a, 5, "Oslo", "Bergen by", "Kristiansand", "Stavanger");
+        service.complain(a.getEmail(), 5, complaint(1, 1, null), d(6));
+
+        admin.decide(5, new DecisionRequest("Bergen by", -1), d(6));
+        assertThat(closed(a, 5).complaint().status()).as("a no is not an answer to it").isEqualTo("OPEN");
+        admin.decide(5, new DecisionRequest("BERGEN BY", 1), d(6));
+        assertThat(closed(a, 5).complaint().status()).isEqualTo("ACCEPTED");
+    }
+
+    @Test
+    void complaintsCloseOnceTheGamemasterHasApprovedTheDoor() {
+        normalDoor(5);
+        AppUser a = user("Anna");
+        play(a, 5, "Oslo", "Bergen by", "Kristiansand", "Stavanger");
+        admin.approve(5, true, d(6));
+
+        assertThat(closed(a, 5).canComplain()).isFalse();
+        assertThatThrownBy(() -> service.complain(a.getEmail(), 5, complaint(1, 1, null), d(6))).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void onTheUpsideDownDoorYouComplainThatAnAnswerFitsTheCategory() {
+        door(12, "OPPOSITE", "Norske byer", CITIES, null, OTHER_CITIES);
+        AppUser a = user("Anna");
+        play(a, 12, "Stavanger", "Bodø", "Hamar", "Hammerfest");
+        assertThat(closed(a, 12).canComplain()).isTrue();
+        assertThatThrownBy(() -> service.complain(a.getEmail(), 12, complaint(0, null, "x"), d(13)))
+                .as("Stavanger already fits").isInstanceOf(IllegalArgumentException.class);
+
+        DayDetailDto after = service.complain(a.getEmail(), 12, complaint(3, 2, "Hammerfest er en by"), d(13));
+        assertThat(after.complaint().suggestedIndex()).isEqualTo(AdventScoring.FITS_CATEGORY);
+
+        admin.acceptComplaint(admin.review(12, d(13)).complaints().get(0).id(), null, d(13));
+        assertThat(closed(a, 12).result().points()).isEqualTo(5);
+        assertThat(closed(a, 12).complaint().status()).isEqualTo("ACCEPTED");
     }
 
     // ------------------------------------------------------------------ test mode

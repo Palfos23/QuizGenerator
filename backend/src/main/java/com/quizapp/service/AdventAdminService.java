@@ -3,10 +3,12 @@ package com.quizapp.service;
 import com.quizapp.dto.AdventDto.*;
 import com.quizapp.exception.ResourceNotFoundException;
 import com.quizapp.model.AdventAlias;
+import com.quizapp.model.AdventComplaint;
 import com.quizapp.model.AdventDay;
 import com.quizapp.model.AdventEntry;
 import com.quizapp.model.AdventType;
 import com.quizapp.repository.AdventAliasRepository;
+import com.quizapp.repository.AdventComplaintRepository;
 import com.quizapp.repository.AdventDayRepository;
 import com.quizapp.repository.AdventEntryRepository;
 import com.quizapp.repository.AppUserRepository;
@@ -32,10 +34,14 @@ public class AdventAdminService {
     private final AdventAliasRepository aliasRepository;
     private final AdventClock clock;
     private final AppUserRepository userRepository;
+    private final AdventComplaintRepository complaintRepository;
     static final int MAX_VALID_ANSWERS = 80;
+    static final int MAX_NOTE = 300;
 
     public AdventAdminService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
-                              AdventAliasRepository aliasRepository, AdventClock clock, AppUserRepository userRepository) {
+                              AdventAliasRepository aliasRepository, AdventClock clock, AppUserRepository userRepository,
+                              AdventComplaintRepository complaintRepository) {
+        this.complaintRepository = complaintRepository;
         this.clock = clock;
         this.userRepository = userRepository;
         this.dayRepository = dayRepository;
@@ -62,13 +68,17 @@ public class AdventAdminService {
         Map<Long, Long> entryCounts = days.isEmpty() ? Map.of() : entryRepository
                 .findByDayIdIn(days.values().stream().map(AdventDay::getId).collect(Collectors.toList())).stream()
                 .collect(Collectors.groupingBy(AdventEntry::getDayId, Collectors.counting()));
+        Map<Long, Long> openComplaints = days.isEmpty() ? Map.of() : complaintRepository
+                .findByDayIdIn(days.values().stream().map(AdventDay::getId).collect(Collectors.toList())).stream()
+                .filter(c -> c.getStatus() == AdventComplaint.Status.OPEN)
+                .collect(Collectors.groupingBy(AdventComplaint::getDayId, Collectors.counting()));
         List<AdminDayRowDto> rows = new ArrayList<>();
         for (int n = 1; n <= AdventService.DOORS; n++) {
             LocalDate date = AdventService.doorDate(year, n);
             AdventDay d = days.get(n);
             rows.add(new AdminDayRowDto(n, date, d != null && d.isReady(), d == null ? null : d.getCategory(),
                     d == null ? null : d.getType().name(), d == null ? 0 : entryCounts.getOrDefault(d.getId(), 0L),
-                    d != null && d.isApproved(), date.isBefore(today)));
+                    d != null && d.isApproved(), date.isBefore(today), d == null ? 0 : openComplaints.getOrDefault(d.getId(), 0L)));
         }
         return new AdminSeasonDto(year, today, rows);
     }
@@ -204,13 +214,30 @@ public class AdventAdminService {
         AdventScoring.DayResult result = d.isReady() ? AdventScoring.DayResult.compute(d, entries, corrections) : null;
         int gm = result != null ? result.gamemasterPoints : 0;
         return new ReviewDto(n, d.getCategory(), d.getType().name(), hidden, entries.size(), d.isApproved(), closed, gm, items,
-                players(entries, result));
+                players(entries, result), complaints(d.getId()));
+    }
+
+    private String displayName(AppUser u) {
+        return u.getName() != null && !u.getName().isBlank() ? u.getName() : u.getEmail();
+    }
+
+    // The players' complaints on this door: open ones first (oldest first), then the answered ones.
+    private List<AdminComplaintDto> complaints(Long dayId) {
+        List<AdventComplaint> all = complaintRepository.findByDayId(dayId);
+        Map<Long, String> names = userRepository.findAllById(all.stream().map(AdventComplaint::getUserId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(AppUser::getId, this::displayName));
+        return all.stream()
+                .sorted(Comparator.comparing((AdventComplaint c) -> c.getStatus() != AdventComplaint.Status.OPEN)
+                        .thenComparing(AdventComplaint::getCreatedAt))
+                .map(c -> new AdminComplaintDto(c.getId(), names.getOrDefault(c.getUserId(), "?"), c.getText(), c.getNormalizedText(),
+                        c.getSuggestedIndex(), c.getComment(), c.getStatus().name(), c.getAdminNote(), c.getCreatedAt()))
+                .collect(Collectors.toList());
     }
 
     // Who answered what, earliest first - the per-answer list above says how each spelling is read, this says by whom.
     private List<ReviewPlayerDto> players(List<AdventEntry> entries, AdventScoring.DayResult result) {
         Map<Long, String> names = userRepository.findAllById(entries.stream().map(AdventEntry::getUserId).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(AppUser::getId, u -> u.getName() != null && !u.getName().isBlank() ? u.getName() : u.getEmail()));
+                .stream().collect(Collectors.toMap(AppUser::getId, this::displayName));
         return entries.stream()
                 .sorted(Comparator.comparing(AdventEntry::getSubmittedAt, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(e -> {
@@ -235,6 +262,11 @@ public class AdventAdminService {
         int year = AdventService.seasonYear(today);
         AdventDay d = dayRepository.findBySeasonYearAndDayNumber(year, n)
                 .orElseThrow(() -> new ResourceNotFoundException("Denne luka er ikke fylt ut ennå."));
+        applyDecision(d, request);
+        return review(n, today);
+    }
+
+    private void applyDecision(AdventDay d, DecisionRequest request) {
         String norm = AdventScoring.normalize(request.text());
         if (norm.isEmpty()) throw new IllegalArgumentException("Mangler svaret.");
         Optional<AdventAlias> existing = aliasRepository.findByDayIdAndNormalizedText(d.getId(), norm);
@@ -252,7 +284,89 @@ public class AdventAdminService {
             alias.setAnswerIndex(idx);
             aliasRepository.save(alias);
         }
-        return review(n, today);
+        acceptSettled(d, norm);
+    }
+
+    /** Complaints about a spelling that now counts are answered: the player got what they asked for. */
+    private void acceptSettled(AdventDay d, String norm) {
+        List<AdventComplaint> open = complaintRepository.findByDayIdAndNormalizedTextAndStatus(d.getId(), norm, AdventComplaint.Status.OPEN);
+        if (open.isEmpty()) return;
+        Map<String, Integer> corrections = corrections(d.getId());
+        boolean counts = d.getType() == AdventType.OPPOSITE
+                ? AdventScoring.matchIndex(norm, d.getAnswers(), corrections) < 0
+                        && AdventScoring.fits(norm, d.getAnswers(), d.getValidAnswers(), corrections)
+                : AdventScoring.matchIndex(norm, d.getAnswers(), corrections) >= 0;
+        if (!counts) return;
+        open.forEach(c -> resolve(c, AdventComplaint.Status.ACCEPTED, null));
+        complaintRepository.saveAll(open);
+    }
+
+    private static void resolve(AdventComplaint c, AdventComplaint.Status status, String note) {
+        c.setStatus(status);
+        c.setAdminNote(note);
+        c.setResolvedAt(java.time.Instant.now());
+    }
+
+    // ------------------------------------------------------------------ complaints
+
+    private AdventComplaint complaint(long id) {
+        return complaintRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Fant ikke klagen."));
+    }
+
+    /**
+     * Agrees with a complaint: the spelling is read as answerIndex (or what the player suggested) for everyone who wrote
+     * it, and every open complaint about it is accepted.
+     */
+    @Transactional
+    public ReviewDto acceptComplaint(long id, Integer answerIndex) {
+        return acceptComplaint(id, answerIndex, clock.today());
+    }
+
+    @Transactional
+    ReviewDto acceptComplaint(long id, Integer answerIndex, LocalDate today) {
+        AdventComplaint c = complaint(id);
+        AdventDay d = dayRepository.findById(c.getDayId()).orElseThrow(() -> new ResourceNotFoundException("Fant ikke luka."));
+        Integer idx = answerIndex != null ? answerIndex : c.getSuggestedIndex();
+        if (idx == null || idx == AdventScoring.NOT_A_MATCH) throw new IllegalArgumentException("Velg hva svaret skal telle som.");
+        applyDecision(d, new DecisionRequest(c.getText(), idx));
+        return review(d.getDayNumber(), today);
+    }
+
+    /** Turns down every open complaint about the same spelling, with a short note the players see. */
+    @Transactional
+    public ReviewDto rejectComplaint(long id, String note) {
+        return rejectComplaint(id, note, clock.today());
+    }
+
+    @Transactional
+    ReviewDto rejectComplaint(long id, String note, LocalDate today) {
+        AdventComplaint c = complaint(id);
+        String clean = note == null ? "" : note.replaceAll("\\s+", " ").trim();
+        if (clean.length() > MAX_NOTE) throw new IllegalArgumentException("Begrunnelsen kan ikke være lengre enn " + MAX_NOTE + " tegn.");
+        List<AdventComplaint> same = new ArrayList<>(complaintRepository
+                .findByDayIdAndNormalizedTextAndStatus(c.getDayId(), c.getNormalizedText(), AdventComplaint.Status.OPEN));
+        if (same.stream().noneMatch(x -> x.getId().equals(c.getId()))) same.add(c);
+        same.forEach(x -> resolve(x, AdventComplaint.Status.REJECTED, clean.isEmpty() ? null : clean));
+        complaintRepository.saveAll(same);
+        AdventDay d = dayRepository.findById(c.getDayId()).orElseThrow(() -> new ResourceNotFoundException("Fant ikke luka."));
+        return review(d.getDayNumber(), today);
+    }
+
+    /** Opens a complaint again (an answer given by mistake). */
+    @Transactional
+    public ReviewDto reopenComplaint(long id) {
+        return reopenComplaint(id, clock.today());
+    }
+
+    @Transactional
+    ReviewDto reopenComplaint(long id, LocalDate today) {
+        AdventComplaint c = complaint(id);
+        c.setStatus(AdventComplaint.Status.OPEN);
+        c.setAdminNote(null);
+        c.setResolvedAt(null);
+        complaintRepository.save(c);
+        AdventDay d = dayRepository.findById(c.getDayId()).orElseThrow(() -> new ResourceNotFoundException("Fant ikke luka."));
+        return review(d.getDayNumber(), today);
     }
 
     /** Marks the door as gone through - players stop seeing its results as preliminary. */
@@ -324,6 +438,7 @@ public class AdventAdminService {
         if (!ids.isEmpty()) {
             entryRepository.deleteByDayIdIn(ids);
             aliasRepository.deleteByDayIdIn(ids);
+            complaintRepository.deleteByDayIdIn(ids);
             days.forEach(d -> d.setApproved(false));
             dayRepository.saveAll(days);
         }

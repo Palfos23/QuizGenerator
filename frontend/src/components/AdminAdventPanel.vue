@@ -22,11 +22,13 @@
         >
           <span class="adm-door-n">{{ d.day }}</span>
           <span class="adm-door-sub">{{ doorSub(d) }}</span>
+          <span v-if="d.openComplaints > 0" class="adm-door-badge" :title="$t('{0} åpne klager', [d.openComplaints])">{{ d.openComplaints }}</span>
         </button>
       </div>
       <p class="adm-legend">
         <span class="adm-dot is-ready"></span> {{ $t('ferdig utfylt') }}
         <span class="adm-dot is-review"></span> {{ $t('over - svarene må gjennomgås') }}
+        <span class="adm-dot adm-dot--badge">1</span> {{ $t('åpne klager fra spillere') }}
       </p>
 
       <!-- the selected door -->
@@ -78,6 +80,50 @@
           </p>
           <p class="adm-gm"><AppIcon name="crown" /> {{ $t('Spillmesteren har {0} poeng på denne luka akkurat nå.', [review.gamemasterPoints]) }}</p>
 
+          <!-- the players' complaints: "Burde dette telle?" -->
+          <div v-if="review.complaints.length" class="adm-complaints">
+            <h3 class="adm-h3">{{ $t('Klager') }} <small>{{ $t('{0} åpne', [openComplaints.length]) }}</small></h3>
+            <div v-for="c in openComplaints" :key="c.id" class="adm-complaint">
+              <div class="adm-complaint-head">
+                <strong>{{ c.player }}</strong>
+                <small>{{ timeLabel(c.createdAt) }}</small>
+              </div>
+              <p class="adm-complaint-claim">
+                «{{ c.text }}» {{ $t('burde') }}
+                <template v-if="c.suggestedIndex === -2">{{ $t('passe i kategorien') }}</template>
+                <template v-else-if="c.suggestedIndex !== null">{{ $t('telle som') }} <strong>{{ review.hidden[c.suggestedIndex] }}</strong></template>
+                <template v-else>{{ $t('telle') }}</template>
+                <span v-if="sameSpelling(c) > 1" class="adm-count">{{ $t('{0} klager på samme svar', [sameSpelling(c)]) }}</span>
+              </p>
+              <p v-if="c.comment" class="adm-complaint-comment">«{{ c.comment }}»</p>
+              <div v-if="rejecting === c.id" class="adm-complaint-actions">
+                <input v-model="rejectNote" type="text" class="adv-input" maxlength="300" :placeholder="$t('Begrunnelse til spilleren (valgfritt)')" @keydown.enter.prevent="reject(c)" />
+                <button class="btn btn-sm btn-primary" :disabled="busy" @click="reject(c)">{{ $t('Avvis klagen') }}</button>
+                <button class="btn btn-sm btn-secondary" :disabled="busy" @click="rejecting = null">{{ $t('Avbryt') }}</button>
+              </div>
+              <div v-else class="adm-complaint-actions">
+                <select v-if="c.suggestedIndex === null" v-model="acceptAs[c.id]" class="adv-input adm-accept-as">
+                  <option :value="undefined" disabled>{{ $t('Tell som…') }}</option>
+                  <option v-if="review.type === 'OPPOSITE'" :value="-2">{{ $t('Passer kategorien') }}</option>
+                  <option v-for="(h, i) in review.hidden" :key="i" :value="i">= {{ h }}</option>
+                </select>
+                <button class="btn btn-sm btn-primary" :disabled="busy || (c.suggestedIndex === null && acceptAs[c.id] === undefined)" @click="accept(c)">{{ $t('Godta') }}</button>
+                <button class="btn btn-sm btn-secondary" :disabled="busy" @click="startReject(c)">{{ $t('Avvis') }}</button>
+              </div>
+            </div>
+            <p v-if="!openComplaints.length" class="picker-hint" style="margin:0;">{{ $t('Alle klagene er behandlet.') }}</p>
+            <p class="picker-hint" style="margin:8px 0 0;">{{ $t('Godtar du en klage, teller svaret for alle som skrev det samme, og alle klager på det svaret blir godtatt. Retter du svaret i «Per svar», blir klagen godtatt automatisk.') }}</p>
+
+            <details v-if="handledComplaints.length" class="adm-handled">
+              <summary>{{ $t('Behandlede klager ({0})', [handledComplaints.length]) }}</summary>
+              <div v-for="c in handledComplaints" :key="c.id" class="adm-handled-row">
+                <span class="adm-cstatus" :class="'is-' + c.status.toLowerCase()">{{ c.status === 'ACCEPTED' ? $t('Godtatt') : $t('Avvist') }}</span>
+                <span class="adm-handled-text"><strong>{{ c.player }}</strong>: «{{ c.text }}»<small v-if="c.adminNote"> – {{ c.adminNote }}</small></span>
+                <button type="button" class="adm-link" :disabled="busy" @click="reopen(c)">{{ $t('Åpne igjen') }}</button>
+              </div>
+            </details>
+          </div>
+
           <div class="adm-tabs" role="tablist">
             <button type="button" role="tab" class="adm-tab" :class="{ 'is-on': reviewTab === 'answers' }" :aria-selected="reviewTab === 'answers'" @click="reviewTab = 'answers'">
               {{ $t('Per svar') }} <span>{{ review.answers.length }}</span>
@@ -92,6 +138,7 @@
               <div class="adm-row-text">
                 <strong>{{ a.text }}</strong>
                 <span class="adm-count">{{ a.count }}×</span>
+                <span v-if="complaintsFor(a) > 0" class="adm-flag adm-flag--complaint">{{ $t('{0} klage¦{0} klager', [complaintsFor(a)]) }}</span>
               </div>
               <select class="adv-input" :value="selectValue(a)" @change="decide(a, $event.target.value)">
                 <option value="auto">{{ $t('Automatisk') }} ({{ a.decision !== null ? '…' : readLabel(a) }})</option>
@@ -136,7 +183,10 @@
               <li :class="{ 'is-on': reviewStage === 'closed' }">{{ $t('Stengt - gjennomgås') }}</li>
               <li :class="{ 'is-on': reviewStage === 'approved' }">{{ $t('Godkjent') }}</li>
             </ol>
-            <p class="adm-status-text">{{ statusText }}</p>
+            <p class="adm-status-text">
+              {{ statusText }}
+              <strong v-if="openComplaints.length && !review.approved" class="adm-status-warn">{{ $t('{0} klage er ikke behandlet.¦{0} klager er ikke behandlet.', [openComplaints.length]) }}</strong>
+            </p>
             <button class="btn btn-sm" :class="review.approved ? 'btn-secondary' : 'btn-primary'" @click="approve(!review.approved)">
               {{ review.approved ? $t('Angre godkjenning') : $t('Godkjenn resultatet') }}
             </button>
@@ -165,6 +215,10 @@ const saving = ref(false)
 const saved = ref(false)
 const error = ref('')
 const reviewTab = ref('answers')
+const busy = ref(false)
+const rejecting = ref(null)
+const rejectNote = ref('')
+const acceptAs = reactive({})
 const playerFilter = ref('')
 const form = reactive({ category: '', type: 'NORMAL', answers: ['', '', '', ''], wildcardIndex: null, validAnswers: '' })
 
@@ -175,6 +229,44 @@ const sortedAnswers = computed(() => {
   const needsLook = a => (opposite ? !a.fits : a.matchedIndex < 0)
   return [...review.value.answers].sort((a, b) => needsLook(b) - needsLook(a) || b.count - a.count)
 })
+
+const openComplaints = computed(() => (review.value?.complaints || []).filter(c => c.status === 'OPEN'))
+const handledComplaints = computed(() => (review.value?.complaints || []).filter(c => c.status !== 'OPEN'))
+function complaintsFor(a) {
+  return openComplaints.value.filter(c => c.normalized === a.normalized).length
+}
+function sameSpelling(c) {
+  return openComplaints.value.filter(x => x.normalized === c.normalized).length
+}
+
+// Every complaint call answers with the fresh review; the door grid's badges follow.
+async function complaintCall(fn, failMsg) {
+  busy.value = true
+  error.value = ''
+  try {
+    review.value = await fn()
+    season.value = await api.adminGetAdventSeason()
+  } catch (e) {
+    error.value = e.response?.data?.message || failMsg
+  } finally {
+    busy.value = false
+  }
+}
+function accept(c) {
+  const as = c.suggestedIndex === null ? acceptAs[c.id] : null
+  return complaintCall(() => api.adminAcceptAdventComplaint(c.id, as), _t('Kunne ikke godta klagen.'))
+}
+function startReject(c) {
+  rejecting.value = c.id
+  rejectNote.value = ''
+}
+async function reject(c) {
+  await complaintCall(() => api.adminRejectAdventComplaint(c.id, rejectNote.value.trim()), _t('Kunne ikke avvise klagen.'))
+  rejecting.value = null
+}
+function reopen(c) {
+  return complaintCall(() => api.adminReopenAdventComplaint(c.id), _t('Kunne ikke åpne klagen igjen.'))
+}
 
 const dayState = computed(() => {
   if (!day.value) return ''
@@ -262,6 +354,7 @@ async function select(n) {
   error.value = ''
   review.value = null
   playerFilter.value = ''
+  rejecting.value = null
   try {
     day.value = await api.adminGetAdventDay(n)
     fillForm(day.value)
@@ -318,6 +411,7 @@ async function decide(a, value) {
   error.value = ''
   try {
     review.value = await api.adminDecideAdventAnswer(selected.value, a.text, value === 'auto' ? null : Number(value))
+    if (review.value.complaints.length) season.value = await api.adminGetAdventSeason()
   } catch (e) {
     error.value = e.response?.data?.message || _t('Kunne ikke lagre valget.')
   }
@@ -336,11 +430,13 @@ async function approve(approved) {
 
 <style scoped>
 .adm-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
-.adm-door { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; background: var(--ink-raised); border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); cursor: pointer; }
+.adm-door { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 2px; background: var(--ink-raised); border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); cursor: pointer; }
 .adm-door-n { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
 .adm-door-sub { font-size: 0.72rem; color: var(--text-dim); }
 .adm-door.is-ready { background: rgb(var(--teal-rgb) / 0.1); }
 .adm-door.is-review { border-color: var(--gold); background: rgb(var(--gold-rgb) / 0.12); }
+.adm-door-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; background: var(--coral); color: #fff; font-size: 0.68rem; font-weight: 800; }
+.adm-dot--badge { width: auto; min-width: 14px; height: 14px; padding: 0 3px; border: none; border-radius: 999px; background: var(--coral); color: #fff; font-size: 0.6rem; font-weight: 800; text-align: center; line-height: 14px; }
 .adm-door.is-selected { outline: 3px solid var(--text); outline-offset: 1px; }
 .adm-legend { font-size: 0.8rem; color: var(--text-dim); margin: 8px 0 18px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .adm-dot { display: inline-block; width: 12px; height: 12px; border-radius: var(--radius-sm); border: 1px solid var(--rule); margin-left: 8px; }
@@ -389,6 +485,30 @@ async function approve(approved) {
 .adm-steps li { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--rule); font-size: 0.75rem; color: var(--text-dim); }
 .adm-steps li.is-on { border-color: var(--text); color: var(--text); font-weight: 700; }
 .adm-status-text { margin: 0; font-size: 0.9rem; }
+.adm-status-warn { display: block; margin-top: 4px; color: var(--coral-ink, var(--coral)); }
+.adm-flag--complaint { background: rgb(var(--coral-rgb) / 0.16); color: var(--coral); }
+.adm-complaints { margin: 4px 0 18px; padding: 14px; border: 1px solid rgb(var(--coral-rgb) / 0.45); border-radius: var(--radius-md); background: rgb(var(--coral-rgb) / 0.05); }
+.adm-h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.adm-h3 small { font-size: 0.8rem; color: var(--text-dim); font-weight: 400; margin-left: 6px; }
+.adm-complaint { padding: 10px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.adm-complaint:first-of-type { border-top: none; padding-top: 0; }
+.adm-complaint-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.adm-complaint-head small { color: var(--text-dim); font-size: 0.78rem; }
+.adm-complaint-claim { margin: 0; overflow-wrap: anywhere; }
+.adm-complaint-comment { margin: 0; color: var(--text-dim); font-style: italic; overflow-wrap: anywhere; }
+.adm-complaint-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.adm-complaint-actions input { flex: 1 1 220px; min-width: 0; }
+.adm-accept-as { max-width: 240px; }
+.adm-handled { margin-top: 12px; font-size: 0.9rem; }
+.adm-handled summary { cursor: pointer; color: var(--text-dim); font-weight: 600; }
+.adm-handled-row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); }
+.adm-handled-row:first-of-type { border-top: none; }
+.adm-handled-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adm-handled-text small { color: var(--text-dim); }
+.adm-cstatus { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+.adm-cstatus.is-accepted { background: rgb(var(--teal-rgb) / 0.16); color: var(--teal); }
+.adm-cstatus.is-rejected { background: rgb(var(--coral-rgb) / 0.14); color: var(--coral); }
+.adm-link { border: none; background: none; padding: 0; color: var(--primary); font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
 @media (max-width: 560px) {
   .adm-grid { grid-template-columns: repeat(6, 1fr); }
   .adm-player { grid-template-columns: 1fr auto; }

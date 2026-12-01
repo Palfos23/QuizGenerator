@@ -115,7 +115,47 @@
             <div v-for="(a, i) in detail.entry.answers" :key="i" class="adv-line">
               <span class="adv-mark" :class="mark(i).cls">{{ mark(i).sym }}</span>
               <span class="adv-line-main">{{ a }}<small v-if="matchOf(i) >= 0 && differs(a, detail.hidden[matchOf(i)].text)">= {{ detail.hidden[matchOf(i)].text }}</small><small v-if="mark(i).note">{{ mark(i).note }}</small></span>
+              <span v-if="detail.complaint && detail.complaint.answerIndex === i" class="adv-cstatus" :class="'is-' + detail.complaint.status.toLowerCase()">{{ complaintLabel }}</span>
+              <button v-else-if="detail.canComplain && complainable(i) && complainAt !== i" type="button" class="adv-complain-btn" @click="startComplaint(i)">{{ $t('Burde telle?') }}</button>
             </div>
+
+            <!-- "Burde dette telle?": one complaint per door, about an answer that didn't count -->
+            <div v-if="complainAt !== null" class="adv-complain">
+              <p class="adv-complain-q">
+                <template v-if="detail.type === 'OPPOSITE'">{{ $t('Mener du at «{0}» passer i kategorien?', [detail.entry.answers[complainAt]]) }}</template>
+                <template v-else>{{ $t('Hva burde «{0}» telle som?', [detail.entry.answers[complainAt]]) }}</template>
+              </p>
+              <div v-if="detail.type !== 'OPPOSITE'" class="adv-complain-pills" role="radiogroup">
+                <button
+                  v-for="(h, hi) in detail.hidden"
+                  :key="hi"
+                  type="button"
+                  role="radio"
+                  class="adv-pill"
+                  :class="{ 'is-on': suggest === hi }"
+                  :aria-checked="suggest === hi"
+                  @click="suggest = hi"
+                >= {{ h.text }}</button>
+                <button type="button" role="radio" class="adv-pill" :class="{ 'is-on': suggest === null }" :aria-checked="suggest === null" @click="suggest = null">{{ $t('Annet') }}</button>
+              </div>
+              <textarea
+                v-model="complaintComment"
+                class="adv-input"
+                rows="2"
+                maxlength="300"
+                :placeholder="suggest === null && detail.type !== 'OPPOSITE' ? $t('Forklar kort hvorfor svaret burde telle') : $t('Kommentar (valgfritt)')"
+              ></textarea>
+              <div class="adv-complain-actions">
+                <button class="btn btn-primary btn-sm" :disabled="complaining || !complaintReady" @click="sendComplaint">{{ complaining ? $t('Sender…') : $t('Send klage') }}</button>
+                <button class="btn btn-secondary btn-sm" :disabled="complaining" @click="complainAt = null">{{ $t('Avbryt') }}</button>
+              </div>
+              <p class="adv-hint" style="margin:8px 0 0;">{{ $t('Du kan klage på ett svar per luke. Godtar spillmesteren det, teller svaret for alle som skrev det samme.') }}</p>
+            </div>
+
+            <p v-if="detail.complaint" class="adv-complain-note" :class="'is-' + detail.complaint.status.toLowerCase()">
+              {{ complaintText }}
+              <template v-if="detail.complaint.adminNote"><br /><em>«{{ detail.complaint.adminNote }}»</em></template>
+            </p>
           </div>
         </template>
 
@@ -200,6 +240,46 @@ function matchOf(i) {
   return detail.value?.result?.answerMatches?.[i] ?? -1
 }
 
+// ---- complaints
+const complainAt = ref(null)
+const suggest = ref(null)
+const complaintComment = ref('')
+const complaining = ref(false)
+
+// an answer that didn't count: no hit, or on the upside-down door judged not to fit the category
+function complainable(i) {
+  if (matchOf(i) >= 0) return false
+  return detail.value?.type !== 'OPPOSITE' || detail.value.result?.answerFits?.[i] === false
+}
+function startComplaint(i) {
+  complainAt.value = i
+  suggest.value = detail.value.type === 'OPPOSITE' || detail.value.hidden.length !== 1 ? null : 0
+  complaintComment.value = ''
+}
+const complaintReady = computed(() => detail.value?.type === 'OPPOSITE' || suggest.value !== null || complaintComment.value.trim().length > 0)
+async function sendComplaint() {
+  complaining.value = true
+  error.value = ''
+  try {
+    apply(await api.complainAdvent(day.value, complainAt.value, suggest.value, complaintComment.value.trim()))
+    complainAt.value = null
+  } catch (e) {
+    error.value = e.response?.data?.message || _t('Kunne ikke sende klagen.')
+  } finally {
+    complaining.value = false
+  }
+}
+const complaintLabel = computed(() => ({
+  OPEN: _t('Klage sendt'),
+  ACCEPTED: _t('Godtatt'),
+  REJECTED: _t('Avvist')
+})[detail.value?.complaint?.status] || '')
+const complaintText = computed(() => ({
+  OPEN: _t('Du har klaget på «{0}». Spillmesteren ser på det før resultatet godkjennes.', [detail.value?.complaint?.text]),
+  ACCEPTED: _t('Spillmesteren godtok klagen din på «{0}» - svaret teller nå, og poengene er oppdatert.', [detail.value?.complaint?.text]),
+  REJECTED: _t('Spillmesteren avviste klagen din på «{0}».', [detail.value?.complaint?.text])
+})[detail.value?.complaint?.status] || '')
+
 function apply(d) {
   detail.value = d
   year.value = Number(d.date.split('-')[0])
@@ -219,6 +299,7 @@ async function load() {
   risky.value = false
   useJoker.value = false
   reviewing.value = false
+  complainAt.value = null
   try {
     apply(await api.getAdventDay(day.value))
   } catch (e) {
@@ -317,4 +398,21 @@ async function share() {
 .adv-bar { height: 6px; background: var(--line); border-radius: var(--radius-sm); margin-top: 5px; overflow: hidden; }
 .adv-bar span { display: block; height: 100%; background: var(--text); opacity: 0.45; border-radius: var(--radius-sm); }
 .adv-bar span.is-hit { background: var(--teal); opacity: 1; }
+
+.adv-complain-btn { flex-shrink: 0; padding: 2px 10px; border: 1px dashed var(--rule); border-radius: 999px; background: transparent; color: var(--text-dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.adv-complain-btn:hover { border-color: var(--gold); color: var(--text); }
+.adv-cstatus { flex-shrink: 0; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: rgb(var(--gold-rgb) / 0.16); color: var(--gold); }
+.adv-cstatus.is-accepted { background: rgb(var(--teal-rgb) / 0.16); color: var(--teal-ink, var(--teal)); }
+.adv-cstatus.is-rejected { background: rgb(var(--coral-rgb) / 0.14); color: var(--coral-ink, var(--coral)); }
+.adv-complain { margin: 6px 0 8px; padding: 12px; border: 1px solid var(--gold); border-radius: var(--radius-sm); background: rgb(var(--gold-rgb) / 0.06); display: grid; gap: 10px; }
+.adv-complain-q { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.adv-complain-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.adv-pill { padding: 6px 12px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--text); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.adv-pill.is-on { border-color: var(--primary); background: rgb(var(--primary-rgb) / 0.16); color: var(--primary); }
+.adv-complain textarea { width: 100%; resize: vertical; }
+.adv-complain-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.adv-complain-note { margin: 6px 0 8px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.9rem; background: rgb(var(--gold-rgb) / 0.08); border: 1px solid rgb(var(--gold-rgb) / 0.5); }
+.adv-complain-note.is-accepted { background: rgb(var(--teal-rgb) / 0.08); border-color: rgb(var(--teal-rgb) / 0.5); }
+.adv-complain-note.is-rejected { background: rgb(var(--coral-rgb) / 0.06); border-color: rgb(var(--coral-rgb) / 0.4); }
+.adv-complain-note em { color: var(--text-dim); }
 </style>

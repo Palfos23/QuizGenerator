@@ -52,6 +52,7 @@ public class AccountService {
     private final DailyQuizComplaintRepository dailyQuizComplaintRepository;
     private final AdventEntryRepository adventEntryRepository;
     private final AdventProfileRepository adventProfileRepository;
+    private final com.quizapp.repository.AdventComplaintRepository adventComplaintRepository;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter loginRateLimiter;
     private final JwtService jwtService;
@@ -72,6 +73,7 @@ public class AccountService {
                            DailyQuizComplaintRepository dailyQuizComplaintRepository,
                            AdventEntryRepository adventEntryRepository,
                            AdventProfileRepository adventProfileRepository,
+                           com.quizapp.repository.AdventComplaintRepository adventComplaintRepository,
                            PasswordEncoder passwordEncoder,
                            LoginRateLimiter loginRateLimiter,
                            JwtService jwtService,
@@ -95,6 +97,7 @@ public class AccountService {
         this.dailyQuizComplaintRepository = dailyQuizComplaintRepository;
         this.adventEntryRepository = adventEntryRepository;
         this.adventProfileRepository = adventProfileRepository;
+        this.adventComplaintRepository = adventComplaintRepository;
         this.passwordEncoder = passwordEncoder;
         this.loginRateLimiter = loginRateLimiter;
     }
@@ -274,6 +277,7 @@ public class AccountService {
         dailyQuizResultRepository.deleteByUserId(user.getId());
         // Same for the advent calendar: entries and the one setting are keyed by user id only.
         adventEntryRepository.deleteByUserId(user.getId());
+        adventComplaintRepository.deleteByUserId(user.getId());
         adventProfileRepository.deleteById(user.getId());
         // Leagues: out of every league (one they ran passes to the next member), and their league scores go too
         leagueService.removeUser(user.getId());
