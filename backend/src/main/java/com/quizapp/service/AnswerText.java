@@ -41,6 +41,35 @@ public final class AnswerText {
         return distance(a, b) <= allowed;
     }
 
+    /**
+     * Looks like the same answer written another way: a typo of it ("Bjørn Dæhlie" / "Bjørn Dæhli"), or a shorter form
+     * whose every word is in the longer one ("Dæhlie" / "Bjørn Dæhlie"). Only used to put spellings side by side for a
+     * game master to judge together - nothing is graded from it.
+     */
+    public static boolean likelySame(String x, String y) {
+        String a = normalize(x);
+        String b = normalize(y);
+        if (a.isEmpty() || b.isEmpty()) return false;
+        if (a.equals(b) || likelyTypo(a, b)) return true;
+        String[] wa = a.split(" ");
+        String[] wb = b.split(" ");
+        if (wa.length == wb.length) return false;
+        String[] shorter = wa.length < wb.length ? wa : wb;
+        String[] longer = wa.length < wb.length ? wb : wa;
+        // "fc", "by", "de" alone say nothing: the shorter form needs a real word in it
+        boolean hasRealWord = false;
+        for (String w : shorter) hasRealWord |= w.length() >= 4;
+        if (!hasRealWord) return false;
+        for (String w : shorter) {
+            boolean found = false;
+            for (String v : longer) {
+                if (v.equals(w) || likelyTypo(w, v)) { found = true; break; }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
     /** Edit distance where swapping two neighbouring letters counts as one change (the commonest typo). */
     static int distance(String a, String b) {
         int[][] d = new int[a.length() + 1][b.length() + 1];

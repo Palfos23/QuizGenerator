@@ -90,8 +90,12 @@ public final class AdventDto {
      * One distinct thing players wrote on a door and how it is currently read. matchedIndex: the hidden answer it counts as
      * (or -1). fits: whether it fits the category (only means something on upside-down doors). decision: the game master's
      * stored correction (-1 not a match, -2 fits the category, 0-3 a hidden answer), null when read automatically.
+     * group: the normalised text of the answer it looks like the same answer as (itself when it leads a group or stands
+     * alone) - so "Dæhlie" and "Bjørn Dæhli" are listed under "Bjørn Dæhlie". looksLike: the hidden answer it looks like
+     * a misspelling of when it isn't counted as one (null otherwise).
      */
-    public record ReviewAnswerDto(String text, String normalized, int count, int matchedIndex, boolean fits, Integer decision) {}
+    public record ReviewAnswerDto(String text, String normalized, int count, int matchedIndex, boolean fits, Integer decision,
+                                  String group, Integer looksLike) {}
 
     public record ReviewDto(int day, String category, String type, List<String> hidden, int entrants, boolean approved,
                             boolean closed, int gamemasterPoints, List<ReviewAnswerDto> answers, List<ReviewPlayerDto> players,

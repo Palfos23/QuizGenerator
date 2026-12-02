@@ -134,18 +134,44 @@
           </div>
 
           <div v-if="reviewTab === 'answers'" class="adm-table">
-            <div v-for="a in sortedAnswers" :key="a.normalized" class="adm-row" :class="{ 'is-miss': review.type === 'OPPOSITE' ? !a.fits : a.matchedIndex < 0 }">
-              <div class="adm-row-text">
-                <strong>{{ a.text }}</strong>
-                <span class="adm-count">{{ a.count }}×</span>
-                <span v-if="complaintsFor(a) > 0" class="adm-flag adm-flag--complaint">{{ $t('{0} klage¦{0} klager', [complaintsFor(a)]) }}</span>
+            <label v-if="hasGroups" class="adm-group-toggle"><input v-model="groupSimilar" type="checkbox" /> {{ $t('Samle like stavemåter') }}</label>
+            <!-- Spellings that look like the same answer ("Dæhlie", "Bjørn Dæhli") sit together under the most common one,
+                 with one choice for all of them; each keeps its own choice underneath. -->
+            <div v-for="g in answerGroups" :key="g.key" :class="{ 'adm-group': g.members.length > 1 }">
+              <div v-if="g.members.length > 1" class="adm-group-head">
+                <div class="adm-row-text">
+                  <strong>{{ g.members[0].text }}</strong>
+                  <span class="adm-count">{{ $t('{0} svar', [g.total]) }} · {{ $t('{0} stavemåter', [g.members.length]) }}</span>
+                </div>
+                <select class="adv-input" :value="groupValue(g)" :disabled="busy" @change="decideGroup(g, $event.target.value)">
+                  <option value="mixed" disabled>{{ $t('Ulike valg - sett alle til…') }}</option>
+                  <option value="auto">{{ $t('Alle automatisk') }}</option>
+                  <option value="-1">{{ $t('Ingen teller som treff') }}</option>
+                  <option v-if="review.type === 'OPPOSITE'" value="-2">{{ $t('Alle passer kategorien') }}</option>
+                  <option v-for="(h, i) in review.hidden" :key="i" :value="String(i)">{{ $t('Alle = {0}', [h]) }}</option>
+                </select>
+                <div v-if="g.suggest !== null" class="adm-suggest-row">
+                  <button type="button" class="adm-suggest" :disabled="busy" @click="decideGroup(g, String(g.suggest))">
+                    {{ $t('Tell alle som «{0}»', [review.hidden[g.suggest]]) }}
+                  </button>
+                </div>
               </div>
-              <select class="adv-input" :value="selectValue(a)" @change="decide(a, $event.target.value)">
-                <option value="auto">{{ $t('Automatisk') }} ({{ a.decision !== null ? '…' : readLabel(a) }})</option>
-                <option value="-1">{{ $t('Teller IKKE som treff') }}</option>
-                <option v-if="review.type === 'OPPOSITE'" value="-2">{{ $t('Passer kategorien (ikke treff)') }}</option>
-                <option v-for="(h, i) in review.hidden" :key="i" :value="String(i)">= {{ h }}</option>
-              </select>
+              <div v-for="a in g.members" :key="a.normalized" class="adm-row" :class="{ 'is-miss': isMiss(a), 'is-member': g.members.length > 1 }">
+                <div class="adm-row-text">
+                  <strong>{{ a.text }}</strong>
+                  <span class="adm-count">{{ a.count }}×</span>
+                  <span v-if="complaintsFor(a) > 0" class="adm-flag adm-flag--complaint">{{ $t('{0} klage¦{0} klager', [complaintsFor(a)]) }}</span>
+                  <button v-if="g.members.length === 1 && a.looksLike !== null && a.looksLike !== undefined && a.decision === null" type="button" class="adm-suggest adm-suggest--inline" :disabled="busy" @click="decide(a, String(a.looksLike))">
+                    {{ $t('Ligner på «{0}» - tell som det', [review.hidden[a.looksLike]]) }}
+                  </button>
+                </div>
+                <select class="adv-input" :value="selectValue(a)" @change="decide(a, $event.target.value)">
+                  <option value="auto">{{ $t('Automatisk') }} ({{ a.decision !== null ? '…' : readLabel(a) }})</option>
+                  <option value="-1">{{ $t('Teller IKKE som treff') }}</option>
+                  <option v-if="review.type === 'OPPOSITE'" value="-2">{{ $t('Passer kategorien (ikke treff)') }}</option>
+                  <option v-for="(h, i) in review.hidden" :key="i" :value="String(i)">= {{ h }}</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -221,6 +247,65 @@ const rejectNote = ref('')
 const acceptAs = reactive({})
 const playerFilter = ref('')
 const form = reactive({ category: '', type: 'NORMAL', answers: ['', '', '', ''], wildcardIndex: null, validAnswers: '' })
+
+const groupSimilar = ref(true)
+function isMiss(a) {
+  return review.value.type === 'OPPOSITE' ? !a.fits : a.matchedIndex < 0
+}
+const hasGroups = computed(() => (review.value?.answers || []).some(a => a.group && a.group !== a.normalized))
+// The per-answer list as groups: answers that look alike together (the most common first), the groups with something
+// to decide first. With grouping off, every spelling is its own group.
+const answerGroups = computed(() => {
+  if (!review.value) return []
+  const byKey = new Map()
+  for (const a of sortedAnswers.value) {
+    const key = groupSimilar.value && a.group ? a.group : a.normalized
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key).push(a)
+  }
+  const groups = [...byKey.entries()].map(([key, members]) => {
+    members.sort((x, y) => (x.normalized === key ? -1 : y.normalized === key ? 1 : y.count - x.count))
+    const total = members.reduce((n, m) => n + m.count, 0)
+    // what the whole group most likely is: the hidden answer its leader counts as, or the one its misses look like
+    let suggest = members[0].matchedIndex >= 0 ? members[0].matchedIndex : null
+    if (suggest === null) {
+      const likes = [...new Set(members.map(m => m.looksLike).filter(v => v !== null && v !== undefined))]
+      if (likes.length === 1) suggest = likes[0]
+    }
+    if (suggest !== null && review.value.type !== 'OPPOSITE' && members.every(m => m.matchedIndex === suggest)) suggest = null
+    if (members.length === 1 || review.value.type === 'OPPOSITE') suggest = null
+    return { key, members, total, suggest, needsLook: members.some(isMiss) }
+  })
+  return groups.sort((x, y) => y.needsLook - x.needsLook || y.total - x.total)
+})
+function groupValue(g) {
+  const values = new Set(g.members.map(selectValue))
+  return values.size === 1 ? [...values][0] : 'mixed'
+}
+// One choice for every spelling in the group: the same decision, saved for each of them in turn.
+async function decideGroup(g, value) {
+  if (value === 'mixed') return
+  busy.value = true
+  error.value = ''
+  try {
+    let last = null
+    for (const a of g.members) {
+      if (selectValue(a) === value) continue
+      // already read as that answer automatically: nothing to store
+      if (a.decision === null && value !== 'auto' && Number(value) >= 0 && a.matchedIndex === Number(value)) continue
+      last = await api.adminDecideAdventAnswer(selected.value, a.text, value === 'auto' ? null : Number(value))
+    }
+    if (last) {
+      review.value = last
+      if (last.complaints.length) season.value = await api.adminGetAdventSeason()
+    }
+  } catch (e) {
+    error.value = e.response?.data?.message || _t('Kunne ikke lagre valget.')
+    await loadReview()
+  } finally {
+    busy.value = false
+  }
+}
 
 const sortedAnswers = computed(() => {
   if (!review.value) return []
@@ -460,6 +545,16 @@ async function approve(approved) {
 .adm-row-text { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
 .adm-count { margin-left: 8px; font-size: 0.8rem; color: var(--text-dim); }
 .adm-row select { max-width: 300px; flex: 1 1 220px; }
+.adm-group-toggle { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.85rem; color: var(--text-dim); text-transform: none; letter-spacing: normal; font-weight: 500; }
+.adm-group-toggle input { width: 16px; height: 16px; }
+.adm-group { margin: 8px 0; padding: 4px 12px 6px; border: 1px solid var(--rule); border-radius: var(--radius-md); background: rgb(var(--fg-rgb) / 0.03); }
+.adm-group-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; }
+.adm-group-head select { max-width: 300px; flex: 1 1 220px; font-weight: 600; }
+.adm-row.is-member { padding-left: 14px; border-top: 1px dashed var(--line); }
+.adm-row.is-member .adm-row-text strong { font-weight: 500; }
+.adm-suggest-row { flex-basis: 100%; }
+.adm-suggest { padding: 4px 12px; border: 1px solid rgb(var(--teal-rgb) / 0.5); border-radius: 999px; background: rgb(var(--teal-rgb) / 0.1); color: var(--teal); font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+.adm-suggest--inline { flex-basis: auto; margin-left: 8px; padding: 2px 10px; font-size: 0.76rem; }
 .adm-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
 .adm-tab { padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--text-dim); font-weight: 600; cursor: pointer; }
 .adm-tab span { margin-left: 4px; font-size: 0.8rem; opacity: 0.75; }

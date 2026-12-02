@@ -261,6 +261,42 @@ class AdventServiceTest {
     }
 
     @Test
+    void spellingsThatLookLikeTheSameAnswerAreGroupedForTheGamemaster() {
+        door(7, "NORMAL", "Norske skiløpere", List.of("Bjørn Dæhlie", "Petter Northug", "Marit Bjørgen", "Therese Johaug"), null);
+        play(user("A"), 7, "Bjørn Dæhlie", "Northug", "Bjørgen", "Klæbo");
+        play(user("B"), 7, "Dæhlie", "Petter Northug", "Marit Bjørgen", "Klæbo");
+        play(user("C"), 7, "Dæhlie", "Petter Nortug", "Marit Bjorgen", "Johannes Høsflot Klæbo");
+        play(user("D"), 7, "Bjørn Dæhli", "Oddvar Brå", "Marit Bjørgen", "Klæbo");
+
+        java.util.Map<String, ReviewAnswerDto> byText = new java.util.HashMap<>();
+        admin.review(7, d(8)).answers().forEach(x -> byText.put(x.normalized(), x));
+
+        assertThat(byText.get("daehlie").group()).isEqualTo("bjorn daehlie");
+        assertThat(byText.get("bjorn daehli").group()).isEqualTo("bjorn daehlie");
+        assertThat(byText.get("bjorn daehlie").group()).as("the leader is its own group").isEqualTo("bjorn daehlie");
+        assertThat(byText.get("petter nortug").group()).isEqualTo("petter northug");
+        assertThat(byText.get("northug").group()).isEqualTo("petter northug");
+        assertThat(byText.get("johannes hosflot klaebo").group()).as("unmatched answers group too").isEqualTo("klaebo");
+        assertThat(byText.get("oddvar bra").group()).isEqualTo("oddvar bra");
+        // what a miss looks like among the game master's answers
+        assertThat(byText.get("daehlie").looksLike()).isEqualTo(0);
+        assertThat(byText.get("klaebo").looksLike()).isNull();
+        assertThat(byText.get("bjorn daehlie").looksLike()).as("already counted").isNull();
+    }
+
+    @Test
+    void anAnswerThatLooksLikeTwoDifferentAnswersStaysOnItsOwn() {
+        assertThat(AnswerText.likelySame("United", "Manchester United")).isTrue();
+        assertThat(AnswerText.likelySame("Iran", "Irak")).as("short answers differ by one letter too easily").isFalse();
+        assertThat(AnswerText.likelySame("FC", "FC Barcelona")).isFalse();
+        List<ReviewAnswerDto> grouped = AdventAdminService.grouped(List.of(
+                new ReviewAnswerDto("Manchester United", "manchester united", 3, -1, false, null, null, null),
+                new ReviewAnswerDto("Newcastle United", "newcastle united", 2, -1, false, null, null, null),
+                new ReviewAnswerDto("United", "united", 1, -1, false, null, null, null)), List.of("Arsenal"));
+        assertThat(grouped.get(2).group()).isEqualTo("united");
+    }
+
+    @Test
     void onceThereAreAnswersTheRulesOfTheDoorCannotBeChangedButTheCategoryCan() {
         normalDoor(5);
         play(user("Anna"), 5, "Oslo", "Bergen", "Tromsø", "Ålesund");

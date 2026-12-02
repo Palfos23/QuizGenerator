@@ -207,14 +207,52 @@ public class AdventAdminService {
                             .orElseThrow().getKey();
                     return new ReviewAnswerDto(shown, c.getKey(), c.getValue(),
                             AdventScoring.matchIndex(shown, hidden, corrections),
-                            AdventScoring.fits(shown, hidden, pool, corrections), corrections.get(c.getKey()));
+                            AdventScoring.fits(shown, hidden, pool, corrections), corrections.get(c.getKey()), null, null);
                 })
                 .sorted(Comparator.comparingInt(ReviewAnswerDto::count).reversed().thenComparing(ReviewAnswerDto::normalized))
                 .collect(Collectors.toList());
+        items = grouped(items, hidden);
         AdventScoring.DayResult result = d.isReady() ? AdventScoring.DayResult.compute(d, entries, corrections) : null;
         int gm = result != null ? result.gamemasterPoints : 0;
         return new ReviewDto(n, d.getCategory(), d.getType().name(), hidden, entries.size(), d.isApproved(), closed, gm, items,
                 players(entries, result), complaints(d.getId()));
+    }
+
+    /**
+     * Puts spellings that look like the same answer together, so the game master can judge "Dæhlie", "Bjørn Dæhlie" and
+     * "Bjørn Dæhli" in one go. Answers already counted as a hit lead (then the most common): each other answer joins the
+     * one leader it looks like - never one counted as a different hidden answer, and not at all when it looks like two
+     * leaders ("United" next to both "Manchester United" and "Newcastle United" stays on its own).
+     */
+    static List<ReviewAnswerDto> grouped(List<ReviewAnswerDto> items, List<String> hidden) {
+        List<ReviewAnswerDto> order = new ArrayList<>(items);
+        order.sort(Comparator.comparing((ReviewAnswerDto a) -> a.matchedIndex() < 0)
+                .thenComparing(Comparator.comparingInt(ReviewAnswerDto::count).reversed())
+                .thenComparing(ReviewAnswerDto::normalized));
+        List<ReviewAnswerDto> leaders = new ArrayList<>();
+        Map<String, String> groupOf = new HashMap<>();
+        for (ReviewAnswerDto a : order) {
+            List<ReviewAnswerDto> like = leaders.stream()
+                    .filter(l -> a.matchedIndex() < 0 || l.matchedIndex() == a.matchedIndex())
+                    .filter(l -> AnswerText.likelySame(a.normalized(), l.normalized()))
+                    .collect(Collectors.toList());
+            if (like.size() == 1) {
+                groupOf.put(a.normalized(), like.get(0).normalized());
+            } else {
+                leaders.add(a);
+                groupOf.put(a.normalized(), a.normalized());
+            }
+        }
+        return items.stream().map(a -> {
+            Integer looksLike = null;
+            if (a.matchedIndex() < 0) {
+                List<Integer> near = new ArrayList<>();
+                for (int i = 0; i < hidden.size(); i++) if (AnswerText.likelySame(a.normalized(), hidden.get(i))) near.add(i);
+                if (near.size() == 1) looksLike = near.get(0);
+            }
+            return new ReviewAnswerDto(a.text(), a.normalized(), a.count(), a.matchedIndex(), a.fits(), a.decision(),
+                    groupOf.get(a.normalized()), looksLike);
+        }).collect(Collectors.toList());
     }
 
     private String displayName(AppUser u) {

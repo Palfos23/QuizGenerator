@@ -1,5 +1,14 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Alle = {0}": "All = {0}",
+ "Samle like stavemåter": "Group similar spellings",
+ "{0} stavemåter": "{0} spellings",
+ "Ulike valg - sett alle til…": "Mixed - set all to…",
+ "Alle automatisk": "All automatic",
+ "Ingen teller som treff": "None count as a hit",
+ "Alle passer kategorien": "All fit the category",
+ "Tell alle som «{0}»": "Count all as “{0}”",
+ "Ligner på «{0}» - tell som det": "Looks like “{0}” - count it",
  "Premier": "Prizes",
  "{0} Flax-lodd¦{0} Flax-lodd": "{0} Flax ticket¦{0} Flax tickets",
  "til én tilfeldig deltaker": "to one random player",
