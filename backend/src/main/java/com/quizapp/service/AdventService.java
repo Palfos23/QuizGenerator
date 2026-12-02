@@ -161,7 +161,10 @@ public class AdventService {
         for (int n = 1; n <= DOORS; n++) {
             String status = s.status(n);
             AdventDay day = s.days.get(n);
-            boolean shown = "OPEN".equals(status) || "CLOSED".equals(status);
+            // the kind of door is no secret for doors that have opened, nor for tomorrow's (so players can plan for it) -
+            // only the category is
+            boolean tomorrow = "LOCKED".equals(status) && s.date(n).equals(today.plusDays(1)) && s.ready(n);
+            boolean shown = "OPEN".equals(status) || "CLOSED".equals(status) || tomorrow;
             EntryResult r = mine.results.get(n);
             doors.add(new DoorDto(n, s.date(n), status, mine.entered.contains(n), shown && day != null ? day.getType().name() : null,
                     r == null ? null : r.points(), r == null ? null : r.matches()));

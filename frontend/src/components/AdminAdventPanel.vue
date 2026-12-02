@@ -18,10 +18,13 @@
           type="button"
           class="adm-door"
           :class="{ 'is-selected': selected === d.day, 'is-ready': d.ready, 'is-review': d.closed && d.entries > 0 && !d.approved }"
+          :title="doorTitle(d)"
           @click="select(d.day)"
         >
           <span class="adm-door-n">{{ d.day }}</span>
-          <span class="adm-door-sub">{{ doorSub(d) }}</span>
+          <span v-if="d.type" class="adm-door-type" :class="'is-' + d.type.toLowerCase()"><AppIcon :name="typeInfo(d.type).icon" /><span class="adm-door-type-name">{{ typeInfo(d.type).short }}</span></span>
+          <span v-else class="adm-door-sub">·</span>
+          <span v-if="d.entries > 0" class="adm-door-sub">{{ $t('{0} svar', [d.entries]) }}</span>
           <span v-if="d.openComplaints > 0" class="adm-door-badge" :title="$t('{0} åpne klager', [d.openComplaints])">{{ d.openComplaints }}</span>
         </button>
       </div>
@@ -29,6 +32,9 @@
         <span class="adm-dot is-ready"></span> {{ $t('ferdig utfylt') }}
         <span class="adm-dot is-review"></span> {{ $t('over - svarene må gjennomgås') }}
         <span class="adm-dot adm-dot--badge">1</span> {{ $t('åpne klager fra spillere') }}
+      </p>
+      <p class="adm-legend adm-legend--types">
+        <span v-for="(info, type) in TYPES" :key="type" class="adm-door-type" :class="'is-' + type.toLowerCase()"><AppIcon :name="info.icon" /> {{ info.name }}</span>
       </p>
 
       <!-- the selected door -->
@@ -409,9 +415,13 @@ function dateLabel(iso) {
   return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
 }
 
-function doorSub(d) {
-  if (d.entries > 0) return `${d.entries}`
-  return d.ready ? '✓' : '·'
+// the tooltip: the kind of door and how far along it is (the tag on the door shows the kind)
+function doorTitle(d) {
+  const parts = [_t('Luke {0}', [d.day])]
+  if (d.type) parts.push(typeInfo(d.type).name)
+  parts.push(d.ready ? _t('ferdig utfylt') : _t('ikke ferdig'))
+  if (d.entries > 0) parts.push(_t('{0} svar', [d.entries]))
+  return parts.join(' · ')
 }
 
 function fillForm(d) {
@@ -518,6 +528,21 @@ async function approve(approved) {
 .adm-door { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 2px; background: var(--ink-raised); border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); cursor: pointer; }
 .adm-door-n { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
 .adm-door-sub { font-size: 0.72rem; color: var(--text-dim); }
+/* the kind of door - the same colours as the marks on the players' calendar */
+.adm-door-type {
+  display: inline-flex; align-items: center; gap: 3px; max-width: 100%;
+  margin: 2px 0 1px; padding: 1px 6px; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; line-height: 1.4; white-space: nowrap;
+  background: #fdf6e6; color: #6a1a1d;
+}
+.adm-door-type :deep(svg) { width: 11px; height: 11px; flex-shrink: 0; }
+.adm-door-type-name { overflow: hidden; text-overflow: ellipsis; }
+.adm-door-type.is-double { background: #ffe08a; color: #6b4a00; }
+.adm-door-type.is-risk_reward { background: #ffc7b5; color: #8a2a12; }
+.adm-door-type.is-wildcard { background: #fff1a8; color: #7a5b00; }
+.adm-door-type.is-opposite { background: #d9ccff; color: #3f2a8a; }
+.adm-door-type.is-one_of_four { background: #bfeee0; color: #0f5a45; }
+.adm-legend--types { margin-top: -10px; gap: 6px; }
 .adm-door.is-ready { background: rgb(var(--teal-rgb) / 0.1); }
 .adm-door.is-review { border-color: var(--gold); background: rgb(var(--gold-rgb) / 0.12); }
 .adm-door-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; background: var(--coral); color: #fff; font-size: 0.68rem; font-weight: 800; }
@@ -606,6 +631,8 @@ async function approve(approved) {
 .adm-link { border: none; background: none; padding: 0; color: var(--primary); font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
 @media (max-width: 560px) {
   .adm-grid { grid-template-columns: repeat(6, 1fr); }
+  .adm-grid .adm-door-type-name { display: none; } /* too narrow for the name: the icon (and the tooltip) will do */
+  .adm-grid .adm-door-type { padding: 2px 5px; }
   .adm-player { grid-template-columns: 1fr auto; }
   .adm-player-answers { grid-column: 1 / -1; grid-row: 2; }
   .adm-status { grid-template-columns: 1fr; }

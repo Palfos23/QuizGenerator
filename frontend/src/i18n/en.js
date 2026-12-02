@@ -1,5 +1,11 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Vanlig": "Normal",
+ "X2": "X2",
+ "Risk": "Risk",
+ "Opp-ned": "Upside-down",
+ "Én av fire": "One of four",
+ "ikke ferdig": "not finished",
  "Finale: alle poeng tredobles": "Final: all points are tripled",
  "Det er fortsatt mulig å ta igjen mye. Jokeren kan ikke brukes på finalen.": "There is still plenty to catch up on. The joker can’t be used on the final.",
  "Sjekk at alle 4 er gyldige svar i kategorien «{0}». Ett ugyldig svar gir 0 poeng for hele luka.": "Check that all 4 are valid answers in the category “{0}”. One invalid answer gives 0 points for the whole door.",

@@ -134,6 +134,18 @@ class AdventServiceTest {
     }
 
     @Test
+    void theKindOfDoorShowsForOpenedDoorsAndTomorrowsButNotLater() {
+        normalDoor(3);
+        door(4, "OPPOSITE", "Land i Europa", List.of("Norge", "Sverige", "Danmark", "Finland"), null);
+        door(5, "WILDCARD", "Frukt", List.of("Eple", "Pære", "Banan", "Kiwi"), 1);
+        AppUser u = user("Typ");
+        StateDto state = service.state(u.getEmail(), d(3));
+        assertThat(state.doors().get(2).type()).isEqualTo("NORMAL");   // today
+        assertThat(state.doors().get(3).type()).isEqualTo("OPPOSITE"); // tomorrow
+        assertThat(state.doors().get(4).type()).isNull();              // the day after: still a surprise
+    }
+
+    @Test
     void aDoorTheGamemasterNeverFilledInIsEmpty() {
         AppUser u = user("Tom");
         StateDto state = service.state(u.getEmail(), d(10));

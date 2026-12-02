@@ -76,11 +76,13 @@
             :class="['is-' + door.status.toLowerCase(), { 'is-entered': door.entered, 'is-finale': door.day === 24, 'is-missed': isMissed(door) }]"
             :disabled="door.status === 'LOCKED' || door.status === 'EMPTY'"
             :aria-label="doorLabel(door)"
+            :title="door.type ? typeInfo(door.type).name : null"
             @click="openDoor(door)"
           >
             <span class="adv-door-bow" aria-hidden="true"></span>
             <span v-if="isMissed(door)" class="adv-door-shade" aria-hidden="true"></span>
             <span v-if="isMissed(door)" class="adv-door-badge" aria-hidden="true">✕</span>
+            <span v-if="door.type" class="adv-door-type" :class="'is-' + door.type.toLowerCase()" aria-hidden="true"><AppIcon :name="typeInfo(door.type).icon" /></span>
             <span class="adv-door-tag">
               <span class="adv-door-n">{{ door.day }}</span>
               <span class="adv-door-sub"><AppIcon v-if="door.status === 'LOCKED'" name="lock" /> {{ doorSub(door) }}</span>
@@ -92,6 +94,9 @@
           <span><b class="is-missed">✕</b> {{ $t('gikk ut uten svar') }}</span>
           <span><b class="is-today">■</b> {{ $t('i dag') }}</span>
           <span><AppIcon name="lock" /> {{ $t('ikke åpnet ennå') }}</span>
+        </p>
+        <p v-if="shownTypes.length" class="adv-legend adv-legend--types">
+          <span v-for="type in shownTypes" :key="type"><span class="adv-legend-type" :class="'is-' + type.toLowerCase()"><AppIcon :name="typeInfo(type).icon" /></span> {{ typeInfo(type).name }}</span>
         </p>
 
         <!-- Leaderboard, with what the top three (and one lucky player) win -->
@@ -213,6 +218,9 @@ const summary = computed(() => {
   }
 })
 
+// the kinds of door the grid shows a mark for, in the order they first appear
+const shownTypes = computed(() => [...new Set((state.value?.doors || []).map(d => d.type).filter(Boolean))])
+
 function shortDate(iso) {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'short' }).replace(/\.$/, '')
@@ -230,7 +238,7 @@ function doorSub(door) {
 }
 
 function doorLabel(door) {
-  const n = _t('Luke {0}', [door.day])
+  const n = _t('Luke {0}', [door.day]) + (door.type ? ` (${typeInfo(door.type).name})` : '')
   if (door.status === 'CLOSED' && door.entered) return `${n}: ${pointsText(door.points)}`
   if (isMissed(door)) return `${n}: ${_t('gikk ut uten svar')}`
   if (door.status === 'OPEN') return `${n}: ${door.entered ? _t('sendt inn') : _t('åpen i dag')}`
@@ -369,6 +377,29 @@ async function changeShowName(value) {
   display: grid; place-items: center;
   background: #d85a30; color: #fff; font-size: 0.7rem; font-weight: 800;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+/* the kind of door, top left (the missed mark sits top right) */
+.adv-door-type {
+  position: absolute; top: 5px; left: 5px; z-index: 3;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fdf6e6; color: #6a1a1d;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.adv-door-type :deep(svg), .adv-legend-type :deep(svg) { width: 12px; height: 12px; }
+.adv-door-type.is-double, .adv-legend-type.is-double { background: #ffe08a; color: #6b4a00; }
+.adv-door-type.is-risk_reward, .adv-legend-type.is-risk_reward { background: #ffc7b5; color: #8a2a12; }
+.adv-door-type.is-wildcard, .adv-legend-type.is-wildcard { background: #fff1a8; color: #7a5b00; }
+.adv-door-type.is-opposite, .adv-legend-type.is-opposite { background: #d9ccff; color: #3f2a8a; }
+.adv-door-type.is-one_of_four, .adv-legend-type.is-one_of_four { background: #bfeee0; color: #0f5a45; }
+.adv-legend--types { margin-top: 6px; }
+.adv-legend-type {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: #fdf6e6; color: #6a1a1d; vertical-align: -4px;
+}
+@media (max-width: 420px) {
+  .adv-door-type { width: 16px; height: 16px; top: 3px; left: 3px; }
+  .adv-door-type :deep(svg) { width: 10px; height: 10px; }
 }
 .adv-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
 .adv-chip { padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
