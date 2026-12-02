@@ -71,7 +71,7 @@
             <p class="dash-sub">{{ $t('Siste 14 dager') }} · {{ $t('{0} totalt', [chartTotal]) }}</p>
           </div>
         </div>
-        <svg class="dash-chart" :viewBox="`0 0 ${CW} ${CH + 22}`" role="img" :aria-label="$t('Graf over spillere de siste 14 dagene')">
+        <svg ref="chartEl" class="dash-chart" :viewBox="`0 0 ${CW} ${CH + 22}`" role="img" :aria-label="$t('Graf over spillere de siste 14 dagene')">
           <defs>
             <linearGradient id="dash-area" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0" stop-color="var(--primary)" stop-opacity="0.45" />
@@ -92,7 +92,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { t as _t, locale } from '../i18n'
 import auth from '../services/auth'
 import AppIcon from '../components/AppIcon.vue'
@@ -176,13 +176,24 @@ const todos = computed(() => {
 const openTodos = computed(() => todos.value.filter(t => t.tone !== 'ok').length)
 
 // the chart: a smooth line over the last 14 days, drawn in a fixed box and stretched to the card's width
-const CW = 600
+// the chart is drawn at its real width (CW follows the box), so it keeps the same height on a wide screen instead of
+// scaling up like a picture
+const chartEl = ref(null)
+const CW = ref(600)
+let chartObserver = null
+watch(chartEl, el => {
+  chartObserver?.disconnect()
+  if (!el || typeof ResizeObserver === 'undefined') return
+  chartObserver = new ResizeObserver(([entry]) => { const w = Math.round(entry.contentRect.width); if (w > 0) CW.value = w })
+  chartObserver.observe(el)
+})
+onBeforeUnmount(() => chartObserver?.disconnect())
 const CH = 150
 const GAUGE_LEN = Math.PI * 46
 const points = computed(() => {
   const act = o.value?.activity || []
   const max = Math.max(4, ...act.map(d => d.players))
-  const step = act.length > 1 ? CW / (act.length - 1) : CW
+  const step = act.length > 1 ? CW.value / (act.length - 1) : CW.value
   return act.map((d, i) => {
     const [y, m, day] = d.date.split('-').map(Number)
     const date = new Date(y, m - 1, day)
@@ -205,7 +216,7 @@ function smooth(pts) {
   return d
 }
 const linePath = computed(() => smooth(points.value))
-const areaPath = computed(() => points.value.length ? `${linePath.value} L${CW},${CH} L0,${CH} Z` : '')
+const areaPath = computed(() => points.value.length ? `${linePath.value} L${CW.value},${CH} L0,${CH} Z` : '')
 const chartTotal = computed(() => (o.value?.activity || []).reduce((n, d) => n + d.players, 0))
 </script>
 
@@ -217,7 +228,7 @@ const chartTotal = computed(() => (o.value?.activity || []).reduce((n, d) => n +
 .dash-refresh:hover:not(:disabled) { border-color: var(--primary); }
 
 .dash-card {
-  background: linear-gradient(160deg, rgb(var(--paper-rgb) / 0.96), rgb(var(--paper-rgb) / 0.7));
+  background: linear-gradient(160deg, var(--ink-raised), rgb(var(--paper-rgb) / 0.4));
   border: 1px solid rgb(var(--fg-rgb) / 0.07);
   border-radius: var(--radius-xl);
   padding: 18px 20px;
@@ -267,7 +278,7 @@ const chartTotal = computed(() => (o.value?.activity || []).reduce((n, d) => n +
 
 .dash-chart-card { margin-top: 14px; }
 .dash-chart-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.dash-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.dash-chart { width: 100%; height: 172px; display: block; overflow: visible; }
 .dash-axis { fill: var(--text-dim); font-size: 11px; font-family: var(--font-body); }
 
 @media (max-width: 1000px) {

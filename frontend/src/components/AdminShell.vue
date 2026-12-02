@@ -151,11 +151,14 @@ function logout() {
   --side-w: 248px;
   display: grid;
   grid-template-columns: var(--side-w) minmax(0, 1fr);
+  flex: 1; min-width: 0; /* #app is a flex row: without this the shell shrinks to its content's width */
   min-height: 100vh;
+  /* warm glows that stay put while the page scrolls, so the see-through cards always have something behind them */
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgb(var(--primary-rgb) / 0.10), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgb(var(--gold-rgb) / 0.06), transparent 60%),
+    radial-gradient(1100px 700px at 62% -18%, var(--admin-bg-a, rgb(var(--primary-rgb) / 0.10)), transparent 62%),
+    radial-gradient(1000px 700px at 0% 105%, var(--admin-bg-b, rgb(var(--gold-rgb) / 0.06)), transparent 62%),
     var(--ink);
+  background-attachment: fixed;
 }
 .adm-shell.is-rail { --side-w: 76px; }
 
@@ -166,6 +169,7 @@ function logout() {
   margin: 12px 0 12px 12px; height: calc(100vh - 24px);
   background: var(--admin-side, var(--ink-raised));
   border: 1px solid rgb(var(--fg-rgb) / 0.06);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   border-radius: var(--radius-xl);
   overflow: hidden;
   z-index: 30;
@@ -255,7 +259,9 @@ function logout() {
 .adm-icon-btn:hover { color: var(--text); background: rgb(var(--fg-rgb) / 0.06); }
 .adm-icon-btn :deep(svg) { width: 18px; height: 18px; }
 .adm-menu-btn { display: none; }
-.adm-main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 32px 48px; }
+.adm-main { flex: 1; width: 100%; padding: 28px 32px 48px; }
+/* admin pages were built for the narrow player layout and cap their own width - inside the dashboard they use all of it */
+.adm-main > :deep(*) { max-width: none; }
 .adm-scrim { display: none; }
 
 /* ---- phones and narrow windows: the menu becomes a drawer ---- */
@@ -264,6 +270,7 @@ function logout() {
   .adm-side {
     position: fixed; top: 0; left: 0; bottom: 0; width: 280px; height: auto; margin: 8px;
     transform: translateX(-110%); transition: transform 0.25s var(--ease-out);
+    background: var(--admin-solid, var(--admin-side, var(--ink-raised))); /* a drawer over the page needs a solid face */
   }
   .is-drawer-open .adm-side { transform: none; }
   .adm-rail-toggle { display: none; }

@@ -49,9 +49,9 @@ export function setPalette(id, origin) {
   else apply(palette.value)
 }
 
-// Inside the admin dashboard everything is "Nordlys", whatever the admin picked as a player; leaving it puts their own
+// Inside the admin dashboard everything is "Røykglass", whatever the admin picked as a player; leaving it puts their own
 // palette back. Not stored - it follows the page.
-const ADMIN_PALETTE = { id: 'nordlys', themeColor: '#071a1f' }
+const ADMIN_PALETTE = { id: 'rokglass', themeColor: '#14100d' }
 export function setAdminPalette(on) {
   if (!on) { apply(palette.value); return }
   document.documentElement.dataset.palette = ADMIN_PALETTE.id
