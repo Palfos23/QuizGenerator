@@ -61,24 +61,38 @@
 
         <!-- The 24 doors -->
         <h2 class="dq-section-title">{{ $t('Lukene') }}</h2>
+        <!-- Where you stand: what you've answered, what went by without an answer, and today's door -->
+        <div v-if="state.player && summary" class="adv-summary">
+          <span v-if="summary.answered" class="adv-chip is-ok">✓ {{ $t('{0} besvart¦{0} besvart', [summary.answered]) }}</span>
+          <span v-if="summary.missed" class="adv-chip is-missed">✕ {{ $t('{0} gikk ut uten svar¦{0} gikk ut uten svar', [summary.missed]) }}</span>
+          <span v-if="todayDoor" class="adv-chip is-today">{{ todayDoor.entered ? $t('Luke {0} er sendt inn', [todayDoor.day]) : $t('Luke {0} er åpen i dag', [todayDoor.day]) }}</span>
+        </div>
         <div class="adv-grid">
           <button
             v-for="door in state.doors"
             :key="door.day"
             type="button"
             class="adv-door"
-            :class="['is-' + door.status.toLowerCase(), { 'is-entered': door.entered, 'is-finale': door.day === 24 }]"
+            :class="['is-' + door.status.toLowerCase(), { 'is-entered': door.entered, 'is-finale': door.day === 24, 'is-missed': isMissed(door) }]"
             :disabled="door.status === 'LOCKED' || door.status === 'EMPTY'"
             :aria-label="doorLabel(door)"
             @click="openDoor(door)"
           >
             <span class="adv-door-bow" aria-hidden="true"></span>
+            <span v-if="isMissed(door)" class="adv-door-shade" aria-hidden="true"></span>
+            <span v-if="isMissed(door)" class="adv-door-badge" aria-hidden="true">✕</span>
             <span class="adv-door-tag">
               <span class="adv-door-n">{{ door.day }}</span>
-              <span class="adv-door-sub"><AppIcon v-if="door.status === 'LOCKED'" name="lock" /><template v-else>{{ doorSub(door) }}</template></span>
+              <span class="adv-door-sub"><AppIcon v-if="door.status === 'LOCKED'" name="lock" /> {{ doorSub(door) }}</span>
             </span>
           </button>
         </div>
+        <p v-if="state.player" class="adv-legend">
+          <span><b class="is-ok">✓</b> {{ $t('besvart') }}</span>
+          <span><b class="is-missed">✕</b> {{ $t('gikk ut uten svar') }}</span>
+          <span><b class="is-today">■</b> {{ $t('i dag') }}</span>
+          <span><AppIcon name="lock" /> {{ $t('ikke åpnet ennå') }}</span>
+        </p>
 
         <!-- Leaderboard -->
         <h2 class="dq-section-title">{{ $t('Toppliste') }}</h2>
@@ -167,15 +181,43 @@ function openDoor(door) {
   if (door.status === 'OPEN' || door.status === 'CLOSED') router.push(`/julekalender/luke/${door.day}`)
 }
 
+// A door that closed without you answering it (only said to players - a visitor didn't miss anything).
+function isMissed(door) {
+  return !!state.value?.player && door.status === 'CLOSED' && !door.entered
+}
+
+const summary = computed(() => {
+  const doors = state.value?.doors || []
+  if (!doors.length) return null
+  return {
+    answered: doors.filter(d => d.status === 'CLOSED' && d.entered).length,
+    missed: doors.filter(isMissed).length
+  }
+})
+
+function shortDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'short' }).replace(/\.$/, '')
+}
+
+// The line under the number: what the door is to you right now.
 function doorSub(door) {
-  if (door.status === 'OPEN') return door.entered ? '✓' : _t('I dag')
-  if (door.status === 'CLOSED') return door.entered ? (door.points < 0 ? '−' + Math.abs(door.points) : '+' + door.points) : '–'
+  if (door.status === 'OPEN') return door.entered ? '✓ ' + _t('Sendt') : _t('I dag')
+  if (door.status === 'CLOSED') {
+    if (door.entered) return '✓ ' + (door.points < 0 ? '−' + Math.abs(door.points) : '+' + door.points)
+    return state.value?.player ? _t('Ikke svart') : '–'
+  }
+  if (door.status === 'LOCKED') return state.value?.todayDay && door.day === state.value.todayDay + 1 ? _t('I morgen') : shortDate(door.date)
   return '–'
 }
 
 function doorLabel(door) {
-  if (door.status === 'CLOSED' && door.entered) return `${_t('Luke {0}', [door.day])}: ${pointsText(door.points)}`
-  return _t('Luke {0}', [door.day])
+  const n = _t('Luke {0}', [door.day])
+  if (door.status === 'CLOSED' && door.entered) return `${n}: ${pointsText(door.points)}`
+  if (isMissed(door)) return `${n}: ${_t('gikk ut uten svar')}`
+  if (door.status === 'OPEN') return `${n}: ${door.entered ? _t('sendt inn') : _t('åpen i dag')}`
+  if (door.status === 'LOCKED') return `${n}: ${_t('åpner {0}', [doorSub(door).toLowerCase()])}`
+  return n
 }
 
 async function changeShowName(value) {
@@ -296,7 +338,30 @@ async function changeShowName(value) {
 .adv-door.is-open .adv-door-sub { color: #a36a00; }
 .adv-door.is-closed.is-entered { filter: none; }
 .adv-door.is-closed.is-entered .adv-door-sub { color: #1f7a4a; }
-.adv-door.is-closed:not(.is-entered) { filter: saturate(0.5) brightness(0.75); }
+.adv-door.is-closed:not(.is-entered):not(.is-missed) { filter: saturate(0.5) brightness(0.75); }
+.adv-door-sub { white-space: nowrap; }
+/* missed: dimmed under a shade (not a filter, so the red corner mark keeps its colour), the tag says so in coral */
+.adv-door-shade { position: absolute; inset: 0; border-radius: inherit; background: rgb(20 12 10 / 0.5); z-index: 1; }
+.adv-door.is-missed .adv-door-tag { z-index: 2; background: #e8ddd0; }
+.adv-door.is-missed .adv-door-sub { color: #b23a2a; }
+.adv-door-badge {
+  position: absolute; top: 5px; right: 5px; z-index: 3;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #d85a30; color: #fff; font-size: 0.7rem; font-weight: 800;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.adv-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
+.adv-chip { padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.adv-chip.is-ok { background: rgb(var(--teal-rgb) / 0.16); color: var(--teal-ink, var(--teal)); }
+.adv-chip.is-missed { background: rgb(var(--coral-rgb) / 0.16); color: var(--coral-ink, var(--coral)); }
+.adv-chip.is-today { background: rgb(var(--gold-rgb) / 0.18); color: var(--gold-ink, var(--gold)); }
+.adv-legend { display: flex; gap: 6px 16px; flex-wrap: wrap; margin: 12px 0 0; font-size: 0.82rem; color: var(--text-dim); }
+.adv-legend b { font-weight: 800; }
+.adv-legend .is-ok { color: var(--teal-ink, var(--teal)); }
+.adv-legend .is-missed { color: var(--coral-ink, var(--coral)); }
+.adv-legend .is-today { color: #e0b44c; }
+.adv-legend :deep(svg) { width: 12px; height: 12px; vertical-align: -1px; }
 .adv-door.is-finale {
   background:
     radial-gradient(circle at 50% 40%, rgb(255 255 255 / 0.35) 0, transparent 55%),

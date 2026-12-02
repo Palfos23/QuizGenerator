@@ -1,5 +1,16 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "{0} besvart¦{0} besvart": "{0} answered¦{0} answered",
+ "{0} gikk ut uten svar¦{0} gikk ut uten svar": "{0} closed without an answer¦{0} closed without an answer",
+ "Luke {0} er sendt inn": "Door {0} is sent in",
+ "Luke {0} er åpen i dag": "Door {0} is open today",
+ "gikk ut uten svar": "closed without an answer",
+ "i dag": "today",
+ "ikke åpnet ennå": "not open yet",
+ "Sendt": "Sent",
+ "Ikke svart": "Not answered",
+ "sendt inn": "sent in",
+ "åpner {0}": "opens {0}",
  "Burde telle?": "Should count?",
  "Mener du at «{0}» passer i kategorien?": "Do you think “{0}” fits the category?",
  "Hva burde «{0}» telle som?": "What should “{0}” count as?",
