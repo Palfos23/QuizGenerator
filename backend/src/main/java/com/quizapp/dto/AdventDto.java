@@ -100,10 +100,11 @@ public final class AdventDto {
      * stored correction (-1 not a match, -2 fits the category, 0-3 a hidden answer), null when read automatically.
      * group: the normalised text of the answer it looks like the same answer as (itself when it leads a group or stands
      * alone) - so "Dæhlie" and "Bjørn Dæhli" are listed under "Bjørn Dæhlie". looksLike: the hidden answer it looks like
-     * a misspelling of when it isn't counted as one (null otherwise).
+     * a misspelling of when it isn't counted as one (null otherwise). manualGroup: the game master placed it in its group
+     * (or on its own) by hand, rather than it being grouped automatically.
      */
     public record ReviewAnswerDto(String text, String normalized, int count, int matchedIndex, boolean fits, Integer decision,
-                                  String group, Integer looksLike) {}
+                                  String group, Integer looksLike, boolean manualGroup) {}
 
     public record ReviewDto(int day, String category, String type, List<String> hidden, int entrants, boolean approved,
                             boolean closed, int gamemasterPoints, List<ReviewAnswerDto> answers, List<ReviewPlayerDto> players,
@@ -132,6 +133,12 @@ public final class AdventDto {
     public record DecisionRequest(String text, Integer answerIndex) {}
 
     public record ApproveRequest(boolean approved) {}
+
+    /**
+     * Put the answer text in the group of the answer groupWith (any of its spellings or members), or - groupWith equal
+     * to text - on its own, or - groupWith null - back to the automatic grouping.
+     */
+    public record GroupRequest(String text, String groupWith) {}
 
     /** The game master's test mode: a pretend date (for a few hours) and whether the test data may be wiped. */
     public record TestModeDto(boolean active, LocalDate date, java.time.Instant until, LocalDate realToday, boolean canReset) {}

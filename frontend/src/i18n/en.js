@@ -1,5 +1,11 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "samlet av deg": "grouped by you",
+ "Flytt til gruppe": "Move to group",
+ "Legg «{0}» sammen med…": "Put “{0}” together with…",
+ "Ta ut - egen gruppe": "Take out - own group",
+ "Automatisk gruppering igjen": "Automatic grouping again",
+ "Kunne ikke flytte svaret.": "Couldn't move the answer.",
  "teller": "counts",
  "Skrevet som": "Written as",
  "Vanlig": "Normal",

@@ -55,6 +55,11 @@ public class AdminAdventController {
         return adminService.decide(day, request);
     }
 
+    @PutMapping("/days/{day}/group")
+    public ReviewDto group(@PathVariable int day, @RequestBody GroupRequest request) {
+        return adminService.group(day, request);
+    }
+
     @PostMapping("/complaints/{id}/accept")
     public ReviewDto acceptComplaint(@PathVariable long id, @RequestBody(required = false) ComplaintAcceptRequest request) {
         return adminService.acceptComplaint(id, request == null ? null : request.answerIndex());

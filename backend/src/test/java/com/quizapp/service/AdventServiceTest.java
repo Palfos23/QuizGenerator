@@ -327,14 +327,47 @@ class AdventServiceTest {
     }
 
     @Test
+    void theGamemasterGroupsAnswersByHandWhateverTheyLookLike() {
+        door(7, "NORMAL", "Karakterer i Harry Potter", List.of("Hagrid", "Harry", "Hermine", "Ron"), null);
+        play(user("A"), 7, "Hagrid", "Voldemort", "Snape", "Dobby");
+        play(user("B"), 7, "Gygrid", "Han som ikke må nevnes", "Snape", "Dobby");
+        java.util.function.Function<ReviewDto, java.util.Map<String, ReviewAnswerDto>> byText = r -> {
+            java.util.Map<String, ReviewAnswerDto> m = new java.util.HashMap<>();
+            r.answers().forEach(x -> m.put(x.normalized(), x));
+            return m;
+        };
+        assertThat(byText.apply(admin.review(7, d(8))).get("gygrid").group()).as("doesn't look like Hagrid").isEqualTo("gygrid");
+
+        // joining a group changes the list, not what counts
+        var r = byText.apply(admin.group(7, new GroupRequest("Gygrid", "Hagrid"), d(8)));
+        assertThat(r.get("gygrid").group()).isEqualTo("hagrid");
+        assertThat(r.get("gygrid").manualGroup()).isTrue();
+        assertThat(r.get("gygrid").matchedIndex()).isEqualTo(-1);
+        // wrong answers can belong together too
+        r = byText.apply(admin.group(7, new GroupRequest("Han som ikke må nevnes", "Voldemort"), d(8)));
+        assertThat(r.get("han som ikke ma nevnes").group()).isEqualTo("voldemort");
+        assertThatThrownBy(() -> admin.group(7, new GroupRequest("Voldemort", "Han som ikke må nevnes"), d(8)))
+                .hasMessageContaining("allerede");
+
+        // once Gygrid counts as Hagrid it sits with Hagrid by itself - no link needed
+        admin.decide(7, new DecisionRequest("Gygrid", 0), d(8));
+        r = byText.apply(admin.group(7, new GroupRequest("Gygrid", null), d(8)));
+        assertThat(r.get("gygrid").group()).isEqualTo("hagrid");
+        assertThat(r.get("gygrid").manualGroup()).isFalse();
+        // ... unless the game master takes it out
+        r = byText.apply(admin.group(7, new GroupRequest("Gygrid", "Gygrid"), d(8)));
+        assertThat(r.get("gygrid").group()).isEqualTo("gygrid");
+    }
+
+    @Test
     void anAnswerThatLooksLikeTwoDifferentAnswersStaysOnItsOwn() {
         assertThat(AnswerText.likelySame("United", "Manchester United")).isTrue();
         assertThat(AnswerText.likelySame("Iran", "Irak")).as("short answers differ by one letter too easily").isFalse();
         assertThat(AnswerText.likelySame("FC", "FC Barcelona")).isFalse();
         List<ReviewAnswerDto> grouped = AdventAdminService.grouped(List.of(
-                new ReviewAnswerDto("Manchester United", "manchester united", 3, -1, false, null, null, null),
-                new ReviewAnswerDto("Newcastle United", "newcastle united", 2, -1, false, null, null, null),
-                new ReviewAnswerDto("United", "united", 1, -1, false, null, null, null)), List.of("Arsenal"));
+                new ReviewAnswerDto("Manchester United", "manchester united", 3, -1, false, null, null, null, false),
+                new ReviewAnswerDto("Newcastle United", "newcastle united", 2, -1, false, null, null, null, false),
+                new ReviewAnswerDto("United", "united", 1, -1, false, null, null, null, false)), List.of("Arsenal"));
         assertThat(grouped.get(2).group()).isEqualTo("united");
     }
 

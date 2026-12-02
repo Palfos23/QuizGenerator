@@ -763,6 +763,9 @@ export default {
   adminDecideAdventAnswer(day, text, answerIndex) {
     return client.put(`/admin/advent/days/${day}/decision`, { text, answerIndex }).then(r => r.data)
   },
+  adminGroupAdventAnswer(day, text, groupWith) {
+    return client.put(`/admin/advent/days/${day}/group`, { text, groupWith }).then(r => r.data)
+  },
   adminAcceptAdventComplaint(id, answerIndex) {
     return client.post(`/admin/advent/complaints/${id}/accept`, { answerIndex }).then(r => r.data)
   },

@@ -3,11 +3,13 @@ package com.quizapp.service;
 import com.quizapp.dto.AdventDto.*;
 import com.quizapp.exception.ResourceNotFoundException;
 import com.quizapp.model.AdventAlias;
+import com.quizapp.model.AdventAnswerLink;
 import com.quizapp.model.AdventComplaint;
 import com.quizapp.model.AdventDay;
 import com.quizapp.model.AdventEntry;
 import com.quizapp.model.AdventType;
 import com.quizapp.repository.AdventAliasRepository;
+import com.quizapp.repository.AdventAnswerLinkRepository;
 import com.quizapp.repository.AdventComplaintRepository;
 import com.quizapp.repository.AdventDayRepository;
 import com.quizapp.repository.AdventEntryRepository;
@@ -35,13 +37,15 @@ public class AdventAdminService {
     private final AdventClock clock;
     private final AppUserRepository userRepository;
     private final AdventComplaintRepository complaintRepository;
+    private final AdventAnswerLinkRepository linkRepository;
     static final int MAX_VALID_ANSWERS = 80;
     static final int MAX_NOTE = 300;
 
     public AdventAdminService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
                               AdventAliasRepository aliasRepository, AdventClock clock, AppUserRepository userRepository,
-                              AdventComplaintRepository complaintRepository) {
+                              AdventComplaintRepository complaintRepository, AdventAnswerLinkRepository linkRepository) {
         this.complaintRepository = complaintRepository;
+        this.linkRepository = linkRepository;
         this.clock = clock;
         this.userRepository = userRepository;
         this.dayRepository = dayRepository;
@@ -207,41 +211,70 @@ public class AdventAdminService {
                             .orElseThrow().getKey();
                     return new ReviewAnswerDto(shown, c.getKey(), c.getValue(),
                             AdventScoring.matchIndex(shown, hidden, corrections),
-                            AdventScoring.fits(shown, hidden, pool, corrections), corrections.get(c.getKey()), null, null);
+                            AdventScoring.fits(shown, hidden, pool, corrections), corrections.get(c.getKey()), null, null, false);
                 })
                 .sorted(Comparator.comparingInt(ReviewAnswerDto::count).reversed().thenComparing(ReviewAnswerDto::normalized))
                 .collect(Collectors.toList());
-        items = grouped(items, hidden);
+        Map<String, String> links = new HashMap<>();
+        linkRepository.findByDayId(d.getId()).forEach(l -> links.put(l.getNormalizedText(), l.getLeader()));
+        items = grouped(items, hidden, links);
         AdventScoring.DayResult result = d.isReady() ? AdventScoring.DayResult.compute(d, entries, corrections) : null;
         int gm = result != null ? result.gamemasterPoints : 0;
         return new ReviewDto(n, d.getCategory(), d.getType().name(), hidden, entries.size(), d.isApproved(), closed, gm, items,
                 players(entries, result), complaints(d.getId()));
     }
 
-    /**
-     * Puts spellings that look like the same answer together, so the game master can judge "Dæhlie", "Bjørn Dæhlie" and
-     * "Bjørn Dæhli" in one go. Answers already counted as a hit lead (then the most common): each other answer joins the
-     * one leader it looks like - never one counted as a different hidden answer, and not at all when it looks like two
-     * leaders ("United" next to both "Manchester United" and "Newcastle United" stays on its own).
-     */
     static List<ReviewAnswerDto> grouped(List<ReviewAnswerDto> items, List<String> hidden) {
+        return grouped(items, hidden, Map.of());
+    }
+
+    /**
+     * Puts spellings of the same answer together, so the game master can judge "Dæhlie", "Bjørn Dæhlie" and "Bjørn Dæhli"
+     * in one go. Answers counted as the same hidden answer always share a group ("Gygrid" once it counts as Hagrid).
+     * Otherwise answers already counted as a hit lead (then the most common): each other answer joins the one leader it
+     * looks like - never one counted as a different hidden answer, and not at all when it looks like two leaders ("United"
+     * next to both "Manchester United" and "Newcastle United" stays on its own). links: the game master's own grouping
+     * (text -> the answer whose group it joins, itself = on its own), which beats all of that.
+     */
+    static List<ReviewAnswerDto> grouped(List<ReviewAnswerDto> items, List<String> hidden, Map<String, String> links) {
+        Set<String> present = items.stream().map(ReviewAnswerDto::normalized).collect(Collectors.toSet());
         List<ReviewAnswerDto> order = new ArrayList<>(items);
+        // hits first, the game master's own spelling ahead of the other spellings of it, then the most common
+        Set<String> theirs = hidden.stream().map(AdventScoring::normalize).collect(Collectors.toSet());
         order.sort(Comparator.comparing((ReviewAnswerDto a) -> a.matchedIndex() < 0)
+                .thenComparing(a -> !theirs.contains(a.normalized()))
                 .thenComparing(Comparator.comparingInt(ReviewAnswerDto::count).reversed())
                 .thenComparing(ReviewAnswerDto::normalized));
         List<ReviewAnswerDto> leaders = new ArrayList<>();
         Map<String, String> groupOf = new HashMap<>();
         for (ReviewAnswerDto a : order) {
-            List<ReviewAnswerDto> like = leaders.stream()
+            if (links.containsKey(a.normalized()) && present.contains(links.get(a.normalized()))) continue; // placed by hand below
+            Optional<ReviewAnswerDto> same = a.matchedIndex() < 0 ? Optional.empty()
+                    : leaders.stream().filter(l -> l.matchedIndex() == a.matchedIndex()).findFirst();
+            List<ReviewAnswerDto> like = same.map(List::of).orElseGet(() -> leaders.stream()
                     .filter(l -> a.matchedIndex() < 0 || l.matchedIndex() == a.matchedIndex())
                     .filter(l -> AnswerText.likelySame(a.normalized(), l.normalized()))
-                    .collect(Collectors.toList());
+                    .collect(Collectors.toList()));
             if (like.size() == 1) {
                 groupOf.put(a.normalized(), like.get(0).normalized());
             } else {
                 leaders.add(a);
                 groupOf.put(a.normalized(), a.normalized());
             }
+        }
+        // the hand-placed ones: follow the chain to an answer that was grouped automatically (or stands on its own)
+        Set<String> manual = new HashSet<>();
+        for (ReviewAnswerDto a : items) {
+            String target = links.get(a.normalized());
+            if (target == null || !present.contains(target)) continue;
+            manual.add(a.normalized());
+            String at = target;
+            for (int hops = 0; hops < 20 && !groupOf.containsKey(at); hops++) {
+                String next = links.get(at);
+                if (next == null || next.equals(at) || !present.contains(next)) break;
+                at = next;
+            }
+            groupOf.put(a.normalized(), groupOf.getOrDefault(at, at));
         }
         return items.stream().map(a -> {
             Integer looksLike = null;
@@ -251,8 +284,49 @@ public class AdventAdminService {
                 if (near.size() == 1) looksLike = near.get(0);
             }
             return new ReviewAnswerDto(a.text(), a.normalized(), a.count(), a.matchedIndex(), a.fits(), a.decision(),
-                    groupOf.get(a.normalized()), looksLike);
+                    groupOf.get(a.normalized()), looksLike, manual.contains(a.normalized()));
         }).collect(Collectors.toList());
+    }
+
+    /** The game master moves an answer into another answer's group, onto its own, or back to the automatic grouping. */
+    @Transactional
+    public ReviewDto group(int day, GroupRequest request) {
+        return group(day, request, clock.today());
+    }
+
+    @Transactional
+    ReviewDto group(int n, GroupRequest request, LocalDate today) {
+        checkDay(n);
+        int year = AdventService.seasonYear(today);
+        AdventDay d = dayRepository.findBySeasonYearAndDayNumber(year, n)
+                .orElseThrow(() -> new ResourceNotFoundException("Denne luka er ikke fylt ut ennå."));
+        String norm = AdventScoring.normalize(request.text());
+        if (norm.isEmpty()) throw new IllegalArgumentException("Mangler svaret.");
+        Optional<AdventAnswerLink> existing = linkRepository.findByDayIdAndNormalizedText(d.getId(), norm);
+        if (request.groupWith() == null) {
+            existing.ifPresent(linkRepository::delete);
+        } else {
+            String leader = AdventScoring.normalize(request.groupWith());
+            if (leader.isEmpty()) throw new IllegalArgumentException("Mangler svaret det skal samles med.");
+            // never a loop: joining a group that (through the game master's links) already hangs under this answer
+            Map<String, String> links = new HashMap<>();
+            linkRepository.findByDayId(d.getId()).forEach(l -> links.put(l.getNormalizedText(), l.getLeader()));
+            String at = leader;
+            for (int hops = 0; hops < 50 && !at.equals(norm); hops++) {
+                String next = links.get(at);
+                if (next == null || next.equals(at)) break;
+                at = next;
+            }
+            if (at.equals(norm) && !leader.equals(norm)) {
+                throw new IllegalArgumentException("«" + request.groupWith() + "» er allerede samlet under dette svaret.");
+            }
+            AdventAnswerLink link = existing.orElseGet(AdventAnswerLink::new);
+            link.setDayId(d.getId());
+            link.setNormalizedText(norm);
+            link.setLeader(leader);
+            linkRepository.save(link);
+        }
+        return review(n, today);
     }
 
     private String displayName(AppUser u) {
@@ -476,6 +550,7 @@ public class AdventAdminService {
         if (!ids.isEmpty()) {
             entryRepository.deleteByDayIdIn(ids);
             aliasRepository.deleteByDayIdIn(ids);
+            linkRepository.deleteByDayIdIn(ids);
             complaintRepository.deleteByDayIdIn(ids);
             days.forEach(d -> d.setApproved(false));
             dayRepository.saveAll(days);

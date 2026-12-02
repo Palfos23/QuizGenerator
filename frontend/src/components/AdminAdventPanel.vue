@@ -170,6 +170,17 @@
                   <button v-if="g.members.length === 1 && a.looksLike !== null && a.looksLike !== undefined && a.decision === null" type="button" class="adm-suggest adm-suggest--inline" :disabled="busy" @click="decide(a, String(a.looksLike))">
                     {{ $t('Ligner på «{0}» - tell som det', [review.hidden[a.looksLike]]) }}
                   </button>
+                  <span v-if="a.manualGroup && g.members.length > 1" class="adm-flag">{{ $t('samlet av deg') }}</span>
+                  <button v-if="groupSimilar" type="button" class="adm-link adm-move" :disabled="busy" @click="moving = moving === a.normalized ? null : a.normalized">
+                    {{ moving === a.normalized ? $t('Avbryt') : $t('Flytt til gruppe') }}
+                  </button>
+                  <!-- the game master's own grouping: any answer can join any group, however unlike the spellings are -->
+                  <select v-if="moving === a.normalized" class="adv-input adm-move-select" :disabled="busy" @change="moveTo(a, g, $event.target.value)">
+                    <option value="" selected disabled>{{ $t('Legg «{0}» sammen med…', [a.text]) }}</option>
+                    <option v-for="o in moveTargets(g)" :key="o.key" :value="o.key">{{ o.label }}</option>
+                    <option v-if="g.members.length > 1" value="__alone">{{ $t('Ta ut - egen gruppe') }}</option>
+                    <option v-if="a.manualGroup" value="__auto">{{ $t('Automatisk gruppering igjen') }}</option>
+                  </select>
                 </div>
                 <select class="adv-input" :value="selectValue(a)" @change="decide(a, $event.target.value)">
                   <option value="auto">{{ $t('Automatisk') }} ({{ a.decision !== null ? '…' : readLabel(a) }})</option>
@@ -255,6 +266,7 @@ const playerFilter = ref('')
 const form = reactive({ category: '', type: 'NORMAL', answers: ['', '', '', ''], wildcardIndex: null, validAnswers: '' })
 
 const groupSimilar = ref(true)
+const moving = ref(null) // the answer whose "move to group" picker is open
 function isMiss(a) {
   return review.value.type === 'OPPOSITE' ? !a.fits : a.matchedIndex < 0
 }
@@ -284,9 +296,12 @@ const answerGroups = computed(() => {
   })
   return groups.sort((x, y) => y.needsLook - x.needsLook || y.total - x.total)
 })
+// What the group header shows: one choice when every spelling counts the same way. "Hagrid" read automatically and
+// "Gygrid" set by hand both count as Hagrid, so that's "Alle = Hagrid", not "Ulike valg".
 function groupValue(g) {
-  const values = new Set(g.members.map(selectValue))
-  return values.size === 1 ? [...values][0] : 'mixed'
+  const values = new Set(g.members.map(a => (selectValue(a) === 'auto' && a.matchedIndex >= 0 && review.value.type !== 'OPPOSITE' ? String(a.matchedIndex) : selectValue(a))))
+  if (values.size === 1) return [...values][0]
+  return 'mixed'
 }
 // One choice for every spelling in the group: the same decision, saved for each of them in turn.
 async function decideGroup(g, value) {
@@ -512,6 +527,42 @@ async function decide(a, value) {
   }
 }
 
+// The other groups an answer can join, the hits first (they're the usual place for a misspelling to go).
+function moveTargets(current) {
+  return answerGroups.value
+    .filter(g => g.key !== current.key)
+    .map(g => {
+      const lead = g.members[0]
+      const reading = lead.matchedIndex >= 0 ? ` (= ${review.value.hidden[lead.matchedIndex]})` : ''
+      return { key: lead.normalized, label: lead.text + reading, hit: lead.matchedIndex >= 0 }
+    })
+    .sort((x, y) => y.hit - x.hit || x.label.localeCompare(y.label, locale))
+}
+
+// Moves an answer into another group (or out on its own). Joining a group that counts as a hidden answer counts it the
+// same way, so "Gygrid" into Hagrid's group is one step; the group's choice can still be changed afterwards.
+async function moveTo(a, from, target) {
+  if (!target) return
+  busy.value = true
+  error.value = ''
+  try {
+    const groupWith = target === '__alone' ? a.text : target === '__auto' ? null : target
+    let r = await api.adminGroupAdventAnswer(selected.value, a.text, groupWith)
+    const lead = target.startsWith('__') ? null : r.answers.find(x => x.normalized === target)
+    const me = r.answers.find(x => x.normalized === a.normalized)
+    if (lead && me && lead.matchedIndex >= 0 && me.matchedIndex !== lead.matchedIndex) {
+      r = await api.adminDecideAdventAnswer(selected.value, a.text, lead.matchedIndex)
+    }
+    review.value = r
+    moving.value = null
+    if (r.complaints.length) season.value = await api.adminGetAdventSeason()
+  } catch (e) {
+    error.value = e.response?.data?.message || _t('Kunne ikke flytte svaret.')
+  } finally {
+    busy.value = false
+  }
+}
+
 async function approve(approved) {
   error.value = ''
   try {
@@ -575,6 +626,9 @@ async function approve(approved) {
 .adm-group { margin: 8px 0; padding: 4px 12px 6px; border: 1px solid var(--rule); border-radius: var(--radius-md); background: rgb(var(--fg-rgb) / 0.03); }
 .adm-group-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; }
 .adm-group-head select { max-width: 300px; flex: 1 1 220px; font-weight: 600; }
+.adm-row .adm-move { margin-left: 8px; font-size: 0.78rem; font-weight: 500; color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+.adm-row .adm-move:hover { color: var(--primary); }
+.adm-row select.adm-move-select { display: block; margin-top: 6px; max-width: 340px; font-size: 0.88rem; }
 .adm-row.is-member { padding-left: 14px; border-top: 1px dashed var(--line); }
 .adm-row.is-member .adm-row-text strong { font-weight: 500; }
 .adm-suggest-row { flex-basis: 100%; }
