@@ -13,8 +13,25 @@
           <span class="dq-pill"><AppIcon :name="info.icon" /> {{ info.name }}</span>
           <span v-if="detail.finale" class="dq-pill dq-pill--gold"><AppIcon name="tree" /> {{ $t('Finale - tredoble poeng') }}</span>
         </div>
-        <p class="adv-rule">{{ info.rules }}</p>
+        <p v-if="!notice" class="adv-rule">{{ info.rules }}</p>
       </header>
+
+      <!-- Special doors: what is different, in a box of its own - the upside-down door with a warning -->
+      <section v-if="notice" class="adv-notice" :class="'is-' + notice.tone">
+        <span class="adv-notice-icon" aria-hidden="true"><AppIcon :name="info.icon" /></span>
+        <div>
+          <h2 class="adv-notice-title">{{ notice.title }}</h2>
+          <p v-for="(line, i) in notice.lines" :key="i">{{ line }}</p>
+          <p v-if="notice.warning" class="adv-notice-warn"><span aria-hidden="true">⚠</span> {{ notice.warning }}</p>
+        </div>
+      </section>
+      <section v-if="detail.finale" class="adv-notice is-finale">
+        <span class="adv-notice-icon" aria-hidden="true"><AppIcon name="tree" /></span>
+        <div>
+          <h2 class="adv-notice-title">{{ $t('Finale: alle poeng tredobles') }}</h2>
+          <p>{{ $t('Det er fortsatt mulig å ta igjen mye. Jokeren kan ikke brukes på finalen.') }}</p>
+        </div>
+      </section>
 
       <!-- ============================================================ open, already sent in: final -->
       <section v-if="detail.status === 'OPEN' && detail.entry" class="dq-card adv-form">
@@ -36,8 +53,15 @@
         <p v-if="detail.type === 'RISK_REWARD'" class="adv-hint" style="margin:0 0 6px;"><template v-if="risky"><AppIcon name="dice" /> {{ $t('Du satser') }}</template><template v-else>{{ $t('Du spiller trygt') }}</template></p>
         <p v-if="detail.jokerAllowed" class="adv-hint" style="margin:0 0 6px;"><template v-if="useJoker"><AppIcon name="cards" /> {{ $t('Du bruker en joker på denne luka') }}</template><template v-else>{{ $t('Du bruker ikke joker') }}</template></p>
         <p class="adv-final">{{ $t('Når du sender inn, kan ingenting endres - verken svarene, jokeren eller valget om å satse.') }}</p>
+        <div v-if="detail.type === 'OPPOSITE'" class="adv-understood">
+          <p class="adv-notice-warn"><span aria-hidden="true">⚠</span> {{ $t('Sjekk at alle 4 er gyldige svar i kategorien «{0}». Ett ugyldig svar gir 0 poeng for hele luka.', [detail.category]) }}</p>
+          <label class="adv-understood-label">
+            <input v-model="understood" type="checkbox" />
+            <span>{{ $t('Jeg har forstått: alle svarene mine er ekte svar som passer kategorien.') }}</span>
+          </label>
+        </div>
         <div class="adv-submit">
-          <button class="btn btn-primary" :disabled="saving" :aria-busy="saving" @click="save">{{ saving ? $t('Sender…') : $t('Send inn for godt') }}</button>
+          <button class="btn btn-primary" :disabled="saving || (detail.type === 'OPPOSITE' && !understood)" :aria-busy="saving" @click="save">{{ saving ? $t('Sender…') : $t('Send inn for godt') }}</button>
           <button class="btn btn-secondary" :disabled="saving" @click="reviewing = false">{{ $t('Tilbake og endre') }}</button>
         </div>
       </section>
@@ -72,7 +96,7 @@
             <input type="checkbox" v-model="useJoker" :disabled="!useJoker && detail.jokersLeft === 0" />
             <span>
               <strong><AppIcon name="cards" /> {{ $t('Bruk en joker på denne luka') }}</strong><br />
-              <template v-if="detail.jokersLeft > 0 || useJoker">{{ $t('Poengene dine på luka dobles. Du har {0} av 3 jokere igjen. Når du har sendt inn, kan den ikke tas tilbake.', [detail.jokersLeft]) }}</template>
+              <template v-if="detail.jokersLeft > 0 || useJoker">{{ $t('Poengene dine på luka dobles. Du har {0} av 3 jokere igjen. Når du har sendt inn, kan den ikke tas tilbake.', [detail.jokersLeft]) }}<br /><small class="adv-joker-note">{{ $t('Jokeren kan ikke brukes på julaften - så ikke spar dem til finalen.') }}</small></template>
               <template v-else>{{ $t('Du har brukt alle 3 jokerne dine.') }}</template>
             </span>
           </label>
@@ -214,6 +238,45 @@ const risky = ref(false)
 const useJoker = ref(false)
 
 const info = computed(() => typeInfo(detail.value?.type))
+const understood = ref(false)
+
+// The box under the category on every door that isn't an ordinary one.
+const notice = computed(() => {
+  const d = detail.value
+  if (!d) return null
+  switch (d.type) {
+    case 'OPPOSITE': return {
+      tone: 'danger',
+      title: _t('Svar riktig, men ikke som spillmesteren'),
+      lines: [
+        _t('Skriv 4 svar som passer kategorien «{0}», men som du tror spillmesteren IKKE har valgt.', [d.category]),
+        _t('Alle 4 passer og ingen treffer: 5 poeng. Treffer du ett av spillmesterens svar: 0 poeng.')
+      ],
+      warning: _t('Svarene må være gyldige. Tull, oppdiktede svar eller svar utenfor kategorien gir 0 poeng for hele luka - selv om bare ett av dem er feil.')
+    }
+    case 'ONE_OF_FOUR': return {
+      tone: 'gold',
+      title: _t('Spillmesteren har bare ett svar'),
+      lines: [_t('Bruk de 4 svarene dine til å spre deg. Treffer ett av dem gullsvaret, får du 5 poeng. Ellers 0.')]
+    }
+    case 'WILDCARD': return {
+      tone: 'violet',
+      title: _t('Ett av svarene er et wildcard'),
+      lines: [_t('Vanlige poeng, 1 per treff. Ett av spillmesterens 4 svar gir 3 ekstra poeng - men du får ikke vite hvilket før luka stenger.')]
+    }
+    case 'RISK_REWARD': return {
+      tone: 'coral',
+      title: _t('Trygt eller sats?'),
+      lines: [_t('Velg før du sender inn. Trygt: 1 poeng per treff. Sats: 2 poeng per treff, men -1 hvis du ikke treffer noen. Valget kan ikke endres etterpå.')]
+    }
+    case 'DOUBLE': return {
+      tone: 'teal',
+      title: _t('Dobbel poeng'),
+      lines: [_t('Alle poengene dine på denne luka dobles. 3 treff gir 6 poeng.')]
+    }
+    default: return null
+  }
+})
 const dateLabel = computed(() => {
   if (!detail.value) return ''
   const [y, m, d] = detail.value.date.split('-').map(Number)
@@ -299,6 +362,7 @@ async function load() {
   risky.value = false
   useJoker.value = false
   reviewing.value = false
+  understood.value = false
   complainAt.value = null
   try {
     apply(await api.getAdventDay(day.value))
@@ -399,6 +463,26 @@ async function share() {
 .adv-bar span { display: block; height: 100%; background: var(--text); opacity: 0.45; border-radius: var(--radius-sm); }
 .adv-bar span.is-hit { background: var(--teal); opacity: 1; }
 
+.adv-notice { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius-md); }
+.adv-notice p { margin: 4px 0 0; font-size: 0.95rem; line-height: 1.5; }
+.adv-notice-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
+.adv-notice-icon :deep(svg) { width: 18px; height: 18px; }
+.adv-notice-title { margin: 0; font-size: 1.05rem; font-family: var(--font-display); }
+.adv-notice-warn { margin: 10px 0 0 !important; padding: 8px 12px; border-radius: var(--radius-sm); background: rgb(var(--coral-rgb) / 0.16); color: var(--coral-ink, var(--coral)); font-weight: 700; }
+.adv-notice.is-danger { border: 2px solid var(--coral); background: rgb(var(--coral-rgb) / 0.08); }
+.adv-notice.is-danger .adv-notice-icon, .adv-notice.is-coral .adv-notice-icon { background: rgb(var(--coral-rgb) / 0.18); color: var(--coral); }
+.adv-notice.is-coral { border-color: rgb(var(--coral-rgb) / 0.5); background: rgb(var(--coral-rgb) / 0.06); }
+.adv-notice.is-gold, .adv-notice.is-finale { border-color: rgb(var(--gold-rgb) / 0.6); background: rgb(var(--gold-rgb) / 0.08); }
+.adv-notice.is-finale { border-width: 2px; }
+.adv-notice.is-gold .adv-notice-icon, .adv-notice.is-finale .adv-notice-icon { background: rgb(var(--gold-rgb) / 0.2); color: var(--gold); }
+.adv-notice.is-violet { border-color: rgb(139 124 255 / 0.55); background: rgb(139 124 255 / 0.08); }
+.adv-notice.is-violet .adv-notice-icon { background: rgb(139 124 255 / 0.2); color: #a99dff; }
+.adv-notice.is-teal { border-color: rgb(var(--teal-rgb) / 0.5); background: rgb(var(--teal-rgb) / 0.07); }
+.adv-notice.is-teal .adv-notice-icon { background: rgb(var(--teal-rgb) / 0.18); color: var(--teal); }
+.adv-understood { margin-top: 12px; }
+.adv-understood-label { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); cursor: pointer; text-transform: none; letter-spacing: normal; font-weight: 600; font-size: 0.95rem; color: var(--text); }
+.adv-understood-label input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+.adv-joker-note { color: var(--text-dim); }
 .adv-complain-btn { flex-shrink: 0; padding: 2px 10px; border: 1px dashed var(--rule); border-radius: 999px; background: transparent; color: var(--text-dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .adv-complain-btn:hover { border-color: var(--gold); color: var(--text); }
 .adv-cstatus { flex-shrink: 0; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: rgb(var(--gold-rgb) / 0.16); color: var(--gold); }

@@ -31,7 +31,7 @@
           <div class="adv-stat"><span class="adv-stat-n">{{ state.totalPoints }}</span><span class="adv-stat-l">{{ $t('poeng') }}</span></div>
           <div class="adv-stat"><span class="adv-stat-n">{{ state.rank ? '#' + state.rank : '–' }}</span><span class="adv-stat-l">{{ $t('plass') }}</span></div>
           <div class="adv-stat"><span class="adv-stat-n"><AppIcon name="flame" /> {{ state.streak }}</span><span class="adv-stat-l">{{ $t('dager på rad') }}</span></div>
-          <div class="adv-stat"><span class="adv-stat-n"><AppIcon name="cards" /> {{ state.jokersLeft }}<small>/{{ state.jokersTotal }}</small></span><span class="adv-stat-l">{{ $t('jokere igjen') }}</span></div>
+          <div class="adv-stat"><span class="adv-stat-n"><AppIcon name="cards" /> {{ state.jokersLeft }}<small>/{{ state.jokersTotal }}</small></span><span class="adv-stat-l">{{ $t('jokere igjen') }}</span><span class="adv-stat-note">{{ $t('ikke lov på julaften') }}</span></div>
         </section>
 
         <!-- Wrapped, once it is all over -->
@@ -282,6 +282,7 @@ async function changeShowName(value) {
 .adv-stat-n { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; line-height: 1.1; }
 .adv-stat-n small { font-size: 0.8rem; font-weight: 500; color: var(--text-dim); }
 .adv-stat-l { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-top: 3px; }
+.adv-stat-note { display: block; font-size: 0.66rem; color: var(--coral-ink, var(--coral)); margin-top: 2px; }
 
 .adv-wrapped-cta { display: flex; gap: 14px; align-items: center; text-decoration: none; color: inherit; margin-bottom: 8px; }
 .adv-wrapped-emoji { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-md); background: rgb(var(--primary-rgb) / 0.09); color: var(--primary); font-size: 1.5rem; flex-shrink: 0; }
