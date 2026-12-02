@@ -421,30 +421,63 @@ public class AdventService {
         return whole == 0 ? 0 : (int) Math.round(100.0 * part / whole);
     }
 
-    /** What the players wrote most often (spelled the way most of them spelled it), and what each counted as. */
+    /**
+     * What the players wrote most often, and what each counted as. Answers that counted as the same hidden answer are
+     * one row under the game master's spelling ("Brasil" and "brazil" -> Brasil, with both spellings listed), so the
+     * numbers agree with the game master's list. Answers that didn't count stay one row per spelling, shown the way most
+     * players wrote it.
+     */
     static List<CrowdAnswerDto> crowd(List<AdventEntry> entries, List<String> hidden, Map<String, Integer> corrections, int entrants) {
-        Map<String, Map<String, Integer>> spellings = new HashMap<>();
-        Map<String, Integer> counts = new HashMap<>();
+        Map<String, Integer> counts = new HashMap<>();                    // row key -> players
+        Map<String, Map<String, Integer>> forms = new HashMap<>();        // row key -> spelling (ignoring case) -> players
+        Map<String, Map<String, Integer>> raws = new HashMap<>();         // spelling (ignoring case) -> raw spelling -> players
         for (AdventEntry e : entries) {
+            Set<String> rows = new HashSet<>();
             Set<String> seen = new HashSet<>();
             for (String raw : e.getAnswers()) {
                 String n = AdventScoring.normalize(raw);
-                if (n.isEmpty() || !seen.add(n)) continue;
-                counts.merge(n, 1, Integer::sum);
-                spellings.computeIfAbsent(n, k -> new HashMap<>()).merge(raw.trim(), 1, Integer::sum);
+                if (n.isEmpty()) continue;
+                int idx = AdventScoring.matchIndex(raw, hidden, corrections);
+                String key = idx >= 0 ? "#" + idx : n;
+                String spelling = idx >= 0 ? spelling(raw) : n;
+                if (rows.add(key)) counts.merge(key, 1, Integer::sum);
+                if (seen.add(key + "|" + spelling)) {
+                    forms.computeIfAbsent(key, k -> new HashMap<>()).merge(spelling, 1, Integer::sum);
+                    raws.computeIfAbsent(spelling, k -> new HashMap<>()).merge(raw.trim(), 1, Integer::sum);
+                }
             }
         }
         return counts.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
                 .limit(CROWD_SIZE)
                 .map(c -> {
-                    String shown = spellings.get(c.getKey()).entrySet().stream()
-                            .max(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey()))
-                            .orElseThrow().getKey();
-                    int idx = AdventScoring.matchIndex(shown, hidden, corrections);
-                    return new CrowdAnswerDto(shown, c.getValue(), percent(c.getValue(), entrants), idx >= 0 ? idx : null);
+                    String key = c.getKey();
+                    int percent = percent(c.getValue(), entrants);
+                    if (!key.startsWith("#")) {
+                        return new CrowdAnswerDto(mostCommon(raws.get(key)), c.getValue(), percent, null, List.of());
+                    }
+                    int idx = Integer.parseInt(key.substring(1));
+                    Map<String, Integer> written = forms.get(key);
+                    String theirs = spelling(hidden.get(idx));
+                    boolean allTheGamemastersWay = written.size() == 1 && written.containsKey(theirs);
+                    List<SpellingDto> spellings = allTheGamemastersWay ? List.of() : written.entrySet().stream()
+                            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
+                            .map(w -> new SpellingDto(w.getKey().equals(theirs) ? hidden.get(idx) : mostCommon(raws.get(w.getKey())), w.getValue()))
+                            .collect(Collectors.toList());
+                    return new CrowdAnswerDto(hidden.get(idx), c.getValue(), percent, idx, spellings);
                 })
                 .collect(Collectors.toList());
+    }
+
+    /** A spelling as players see it: "brasil" and "Brasil" are the same, "saudi arabia" and "Saudi-Arabia" are not. */
+    private static String spelling(String raw) {
+        return raw.trim().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static String mostCommon(Map<String, Integer> spellings) {
+        return spellings.entrySet().stream()
+                .max(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey()))
+                .orElseThrow().getKey();
     }
 
     // ------------------------------------------------------------------ playing a door

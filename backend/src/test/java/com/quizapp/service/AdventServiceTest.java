@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // The advent calendar end to end: doors opening on their day, entries, the game master's corrections, jokers, the
@@ -143,6 +144,35 @@ class AdventServiceTest {
         assertThat(state.doors().get(2).type()).isEqualTo("NORMAL");   // today
         assertThat(state.doors().get(3).type()).isEqualTo("OPPOSITE"); // tomorrow
         assertThat(state.doors().get(4).type()).isNull();              // the day after: still a surprise
+    }
+
+    @Test
+    void spellingsThatCountAsTheSameAnswerAreOneRowInTheCrowdWithEachSpellingListed() {
+        door(5, "NORMAL", "Land med grønt i flagget", List.of("Brasil", "Saudi-Arabia", "Portugal", "Pakistan"), null);
+        AppUser a = user("Ane"), b = user("Bo"), c = user("Cia"), e = user("Eli");
+        play(a, 5, "Brasil", "Italia", "Iran", "Irland");
+        play(b, 5, "brasil", "Italia", "saudi arabia", "Kenya");
+        play(c, 5, "Brazil", "Mexico", "Peru", "Chile");
+        play(e, 5, "Pakistan", "Japan", "Kina", "Laos");
+        admin.decide(5, new DecisionRequest("Brazil", 0), d(5).plusDays(1));
+        admin.decide(5, new DecisionRequest("saudi arabia", 1), d(5).plusDays(1));
+
+        DayDetailDto result = closed(a, 5);
+        CrowdAnswerDto brasil = result.crowd().get(0);
+        assertThat(brasil.text()).isEqualTo("Brasil");                       // the game master's spelling
+        assertThat(brasil.count()).isEqualTo(3);
+        assertThat(brasil.percent()).isEqualTo(result.hidden().get(0).matchedPercent());
+        assertThat(brasil.spellings()).extracting(SpellingDto::text, SpellingDto::count)
+                .containsExactly(tuple("Brasil", 2), tuple("Brazil", 1)); // upper/lower case is not another spelling
+        CrowdAnswerDto saudi = result.crowd().stream().filter(x -> Integer.valueOf(1).equals(x.matchedIndex())).findFirst().orElseThrow();
+        assertThat(saudi.text()).isEqualTo("Saudi-Arabia");
+        assertThat(saudi.spellings()).extracting(SpellingDto::text).containsExactly("saudi arabia");
+        CrowdAnswerDto pakistan = result.crowd().stream().filter(x -> Integer.valueOf(3).equals(x.matchedIndex())).findFirst().orElseThrow();
+        assertThat(pakistan.spellings()).as("everyone wrote it the game master's way").isEmpty();
+        CrowdAnswerDto italia = result.crowd().stream().filter(x -> x.text().equals("Italia")).findFirst().orElseThrow();
+        assertThat(italia.matchedIndex()).isNull();
+        assertThat(italia.count()).isEqualTo(2);
+        assertThat(italia.spellings()).isEmpty();
     }
 
     @Test

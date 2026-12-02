@@ -203,8 +203,12 @@
           <div class="dq-card adv-list">
             <div v-for="c in detail.crowd" :key="c.text" class="adv-crowd">
               <div class="adv-crowd-top">
-                <span class="adv-line-main">{{ c.text }}<small v-if="c.matchedIndex !== null"> ✓</small></span>
+                <span class="adv-line-main">{{ c.text }}<small v-if="c.matchedIndex !== null" class="adv-crowd-ok"> ✓ {{ $t('teller') }}</small></span>
                 <span class="adv-line-side">{{ c.percent }} %</span>
+              </div>
+              <!-- the different ways players wrote an answer that counted - all of them were accepted -->
+              <div v-if="c.spellings && c.spellings.length" class="adv-spellings" :aria-label="$t('Skrevet som')">
+                <span v-for="sp in c.spellings" :key="sp.text" class="adv-spelling">{{ sp.text }} <small>×{{ sp.count }}</small></span>
               </div>
               <div class="adv-bar"><span :class="{ 'is-hit': c.matchedIndex !== null }" :style="{ width: c.percent + '%' }"></span></div>
             </div>
@@ -459,6 +463,10 @@ async function share() {
 .adv-crowd { padding: 7px 0; border-top: 1px solid var(--line); }
 .adv-crowd:first-child { border-top: none; }
 .adv-crowd-top { display: flex; gap: 10px; align-items: baseline; }
+.adv-crowd-ok { color: var(--teal-ink, var(--teal)); font-weight: 600; }
+.adv-spellings { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.adv-spelling { padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; background: rgb(var(--teal-rgb) / 0.16); color: var(--teal-ink, var(--teal)); }
+.adv-spelling small { opacity: 0.8; }
 .adv-bar { height: 6px; background: var(--line); border-radius: var(--radius-sm); margin-top: 5px; overflow: hidden; }
 .adv-bar span { display: block; height: 100%; background: var(--text); opacity: 0.45; border-radius: var(--radius-sm); }
 .adv-bar span.is-hit { background: var(--teal); opacity: 1; }

@@ -29,8 +29,16 @@ public final class AdventDto {
     /** What happened to one hidden answer: how many of the players matched it. */
     public record HiddenAnswerDto(String text, int matchedPlayers, int matchedPercent, boolean wildcard) {}
 
-    /** One of the answers players wrote most often. matchedIndex = the hidden answer it counted as, or null. */
-    public record CrowdAnswerDto(String text, int count, int percent, Integer matchedIndex) {}
+    /**
+     * One of the answers players wrote most often. matchedIndex = the hidden answer it counted as, or null. Every spelling
+     * that counted as the same hidden answer is one row under the game master's spelling, so the percent is the same as
+     * on the hidden answer; spellings then lists how the players actually wrote it (empty when they all wrote it the game
+     * master's way, and always on answers that didn't count).
+     */
+    public record CrowdAnswerDto(String text, int count, int percent, Integer matchedIndex, List<SpellingDto> spellings) {}
+
+    /** One way of writing an answer and how many players wrote it like that. */
+    public record SpellingDto(String text, int count) {}
 
     /**
      * One player's result on a closed door. answerMatches: per answer they wrote, the hidden answer it matched (or -1).

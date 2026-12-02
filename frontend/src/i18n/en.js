@@ -1,5 +1,7 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "teller": "counts",
+ "Skrevet som": "Written as",
  "Vanlig": "Normal",
  "X2": "X2",
  "Risk": "Risk",
