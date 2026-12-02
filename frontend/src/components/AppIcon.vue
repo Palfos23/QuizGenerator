@@ -17,6 +17,20 @@
     <template v-else-if="name === 'copy'"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h9" /></template>
     <template v-else-if="name === 'grid'"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></template>
     <template v-else-if="name === 'user'"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /></template>
+    <template v-else-if="name === 'home'"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 01-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 014 19v-8.5z" /></template>
+    <template v-else-if="name === 'inbox'"><path d="M4 13l2.5-7.5A1.5 1.5 0 017.9 4.5h8.2a1.5 1.5 0 011.4 1L20 13v5.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18.5V13z" /><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20" /></template>
+    <template v-else-if="name === 'tag'"><path d="M3.5 12.2V4.5a1 1 0 011-1h7.7l8.3 8.3a1.5 1.5 0 010 2.1l-6.3 6.3a1.5 1.5 0 01-2.1 0L3.5 12.2z" /><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none" /></template>
+    <template v-else-if="name === 'chart'"><path d="M4 20h16" /><rect x="5.5" y="11" width="3" height="6.5" rx="1" /><rect x="10.5" y="6.5" width="3" height="11" rx="1" /><rect x="15.5" y="13.5" width="3" height="4" rx="1" /></template>
+    <template v-else-if="name === 'flag'"><path d="M5 21V4" /><path d="M5 4.5h11l-2 4 2 4H5" /></template>
+    <template v-else-if="name === 'globe'"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z" /></template>
+    <template v-else-if="name === 'clock'"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></template>
+    <template v-else-if="name === 'search'"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></template>
+    <template v-else-if="name === 'menu'"><path d="M4 7h16M4 12h16M4 17h16" /></template>
+    <template v-else-if="name === 'logout'"><path d="M14 4.5h4a1.5 1.5 0 011.5 1.5v12a1.5 1.5 0 01-1.5 1.5h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></template>
+    <template v-else-if="name === 'chevron'"><path d="M9 6l6 6-6 6" /></template>
+    <template v-else-if="name === 'users'"><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5" /><path d="M15.5 5.5a3 3 0 010 6M17.5 14.3c2 .6 3.5 2.6 3.5 5.2" /></template>
+    <template v-else-if="name === 'sidebar'"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9.5 4.5v15" /></template>
+    <template v-else-if="name === 'arrow-out'"><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 18.5v-11A1.5 1.5 0 015.5 6H10" /></template>
     <template v-else-if="name === 'check'"><path d="M5 12.5l4.5 4.5L19 7.5" /></template>
   </svg>
 </template>

@@ -103,6 +103,7 @@ const routes = [
   // the backend still requires a valid ADMIN-role JWT on every /api/admin/** call regardless
   // of how someone got to this page.
   { path: '/admin', name: 'admin-login', component: AdminLoginView },
+  { path: '/admin/dashboard', name: 'admin-dashboard', component: () => import('../views/AdminDashboardView.vue'), meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/questions', name: 'admin', component: AdminView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/athletes', name: 'admin-athletes', component: AdminAthletesView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/grids', name: 'admin-grids', component: AdminGridsView, meta: { requiresAuth: true, requiresAdmin: true } },

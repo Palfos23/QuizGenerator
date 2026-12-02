@@ -739,6 +739,9 @@ export default {
   },
 
   // --- Advent calendar (admin: the game master) ---
+  adminGetOverview() {
+    return client.get('/admin/overview').then(r => r.data)
+  },
   adminGetAdventSeason() {
     return client.get('/admin/advent').then(r => r.data)
   },

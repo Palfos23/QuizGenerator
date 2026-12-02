@@ -340,3 +340,55 @@
   --pitch-a: #f7b9d5;
   --pitch-b: #f3a8ca;
 }
+
+/* Nordlys - the admin pages only (services/palette.js switches to it inside the admin dashboard and back again outside
+   it; players never get it). Deep blue-green night, a teal glow for actions and a mint accent, with rounder corners and
+   softer cards than the player palettes. */
+@media screen {
+  :root[data-palette="nordlys"] {
+    --ink: #071a1f;
+    --ink-raised: #0d2a31;
+    --primary: #14b8a6;
+    --primary-hover: #2dd4bf;
+    --primary-rgb: 20 184 166;
+    --on-primary: #03211c;
+    --stone: #3f6b72;
+    --gold: #7cf5c8;
+    --on-accent: #05231b;
+    --coral: #ff6b7a;
+    --teal: #5ee08f;
+    --violet: #ffb547;
+    --text: #e8fbf8;
+    --text-dim: #93b9b4;
+    --rule: #1b4048;
+    --fg-rgb: 232 251 248;
+    --paper-rgb: 13 42 49;
+    --page-rgb: 7 26 31;
+    --gold-rgb: 124 245 200;
+    --teal-rgb: 94 224 143;
+    --coral-rgb: 255 107 122;
+    --violet-rgb: 255 181 71;
+    --field-bg: #061418;
+    --pitch-text: #e8fbf8;
+    --teal-ink: #a6f2c2;
+    --coral-ink: #ff9ca6;
+    --amber-ink: #b5d3cf;
+    --amber-rgb: 181 211 207;
+    --violet-ink: #ffc978;
+    --gold-ink: #a8fadb;
+    --pitch-a: #1f5a4a;
+    --pitch-b: #1a5042;
+    --radius-icon: 8px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.03);
+    --shadow-float: 0 16px 40px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
+    /* the admin dashboard's own surfaces: the side menu and the tile behind an icon */
+    --admin-side: #0a2228;
+    --admin-tile: #12363f;
+    --admin-glow: rgb(20 184 166 / 0.35);
+  }
+  html[data-palette="nordlys"] { color-scheme: dark; }
+}

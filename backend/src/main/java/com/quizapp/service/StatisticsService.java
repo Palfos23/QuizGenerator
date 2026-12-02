@@ -284,7 +284,7 @@ public class StatisticsService {
     }
 
     // Anyone who finished a daily quiz this week, or started a weekly grid / Starting XI board.
-    private long activePlayersThisWeek() {
+    public long activePlayersThisWeek() {
         LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
         java.time.Instant since = monday.atStartOfDay(ZoneId.systemDefault()).toInstant();
         java.util.Set<Long> ids = new java.util.HashSet<>();
@@ -294,7 +294,7 @@ public class StatisticsService {
         return ids.size();
     }
 
-    private long newUsersLast7Days() {
+    public long newUsersLast7Days() {
         java.time.Instant cutoff = java.time.Instant.now().minus(7, java.time.temporal.ChronoUnit.DAYS);
         return appUserRepository.findAll().stream()
                 .filter(u -> u.getCreatedAt() != null && u.getCreatedAt().isAfter(cutoff))
@@ -302,7 +302,7 @@ public class StatisticsService {
     }
 
     // The last 14 days, oldest first, including days nobody played (so the chart shows the gaps).
-    private List<DailyQuizDayStat> dailyQuizActivity() {
+    public List<DailyQuizDayStat> dailyQuizActivity() {
         LocalDate today = LocalDate.now();
         LocalDate from = today.minusDays(13);
         Map<LocalDate, List<DailyQuizResult>> byDay = dailyQuizResultRepository.findByQuizDateBetween(from, today).stream()

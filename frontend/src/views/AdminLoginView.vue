@@ -41,7 +41,7 @@ const error = ref('')
 
 onMounted(() => {
   if (auth.isAdmin.value) {
-    router.push(safeRedirectTarget(route, '/admin/questions'))
+    router.push(safeRedirectTarget(route, '/admin/dashboard'))
   }
 })
 
@@ -51,7 +51,7 @@ async function submit() {
   try {
     const result = await api.loginAsAdmin(username.value, password.value)
     auth.login({ token: result.token, displayName: result.displayName, role: result.role })
-    router.push(safeRedirectTarget(route, '/admin/questions'))
+    router.push(safeRedirectTarget(route, '/admin/dashboard'))
   } catch (e) {
     error.value = e.response?.data?.message || _t('Ugyldig administratorlogin.')
   } finally {

@@ -34,6 +34,7 @@ class AdventServiceTest {
     @Autowired private AccountService accountService;
     @Autowired private AdventClock adventClock;
     @Autowired private AdventComplaintRepository complaintRepository;
+    @Autowired private AdventAnswerLinkRepository linkRepository;
 
     private static final int YEAR = 2031;
     private final List<AppUser> users = new ArrayList<>();
@@ -50,6 +51,7 @@ class AdventServiceTest {
             entryRepository.deleteByDayIdIn(dayIds);
             aliasRepository.deleteByDayIdIn(dayIds);
             complaintRepository.deleteByDayIdIn(dayIds);
+            linkRepository.deleteByDayIdIn(dayIds);
             dayRepository.deleteAllById(dayIds);
         }
         for (AppUser u : users) {

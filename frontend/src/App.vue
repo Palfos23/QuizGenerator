@@ -1,5 +1,9 @@
 <template>
-  <div class="app-shell">
+  <!-- Admin pages live in their own dashboard frame (side menu, Nordlys colours) instead of the player navigation -->
+  <AdminShell v-if="adminShell">
+    <router-view />
+  </AdminShell>
+  <div v-else class="app-shell">
     <nav class="top-nav" :class="{ 'is-menu-open': openPlayerMenu === 'profile' }">
       <router-link to="/" class="nav-brand">Quizzes</router-link>
 
@@ -143,9 +147,12 @@
       <button v-if="auth.isGuest.value" @click="logout">{{ auth.isGuest.value ? $t('Forlat') : $t('Logg ut') }}</button>
     </nav>
 
-    <LoginDialog />
-    <ToastHost />
-    <CookieConsentBanner />
+  </div>
+
+  <LoginDialog />
+  <ToastHost />
+  <CookieConsentBanner />
+  <div>
 
     <div v-if="showInactivityWarning" class="modal-backdrop">
       <div class="modal" role="alertdialog" aria-modal="true" :aria-label="$t('Fortsatt der?')" style="max-width:420px; text-align:center;">
@@ -183,6 +190,8 @@ import LoginDialog from './components/LoginDialog.vue'
 import loginDialog from './services/loginDialog'
 import { popFromTrigger } from './composables/popFromTrigger'
 import CookieConsentBanner from './components/CookieConsentBanner.vue'
+import AdminShell from './components/AdminShell.vue'
+import { setAdminPalette } from './services/palette'
 import { useEscapeKey } from './composables/useEscapeKey'
 
 const router = useRouter()
@@ -349,6 +358,10 @@ const ADMIN_MENUS = [
     ]
   }
 ]
+// Admin pages (not the admin login) get the dashboard frame and its own colours
+const adminShell = computed(() => auth.isAdmin.value && !!router.currentRoute.value.meta.requiresAdmin)
+watch(adminShell, on => setAdminPalette(on), { immediate: true })
+
 // Belt-and-suspenders close for both popups on any navigation - covers the
 // case where a click lands on a different nav item entirely (not one of
 // this popup's own links, which already close it themselves) while a
