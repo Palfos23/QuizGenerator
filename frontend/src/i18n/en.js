@@ -1,5 +1,10 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Premier": "Prizes",
+ "{0} Flax-lodd¦{0} Flax-lodd": "{0} Flax ticket¦{0} Flax tickets",
+ "til én tilfeldig deltaker": "to one random player",
+ "1. plass: 5 Flax-lodd · 2. plass: 3 Flax-lodd · 3. plass: 1 Flax-lodd": "1st place: 5 Flax tickets · 2nd place: 3 Flax tickets · 3rd place: 1 Flax ticket",
+ "I tillegg trekkes én tilfeldig deltaker som vinner 1 Flax-lodd.": "On top of that, one random player is drawn to win 1 Flax ticket.",
  "{0} besvart¦{0} besvart": "{0} answered¦{0} answered",
  "{0} gikk ut uten svar¦{0} gikk ut uten svar": "{0} closed without an answer¦{0} closed without an answer",
  "Luke {0} er sendt inn": "Door {0} is sent in",

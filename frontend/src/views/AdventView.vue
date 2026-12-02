@@ -94,8 +94,26 @@
           <span><AppIcon name="lock" /> {{ $t('ikke åpnet ennå') }}</span>
         </p>
 
-        <!-- Leaderboard -->
+        <!-- Leaderboard, with what the top three (and one lucky player) win -->
         <h2 class="dq-section-title">{{ $t('Toppliste') }}</h2>
+        <section class="adv-prizes" :aria-label="$t('Premier')">
+          <div class="adv-prize">
+            <span class="adv-row-rank medal-1">1</span>
+            <strong>{{ $t('{0} Flax-lodd¦{0} Flax-lodd', [5]) }}</strong>
+          </div>
+          <div class="adv-prize">
+            <span class="adv-row-rank medal-2">2</span>
+            <strong>{{ $t('{0} Flax-lodd¦{0} Flax-lodd', [3]) }}</strong>
+          </div>
+          <div class="adv-prize">
+            <span class="adv-row-rank medal-3">3</span>
+            <strong>{{ $t('{0} Flax-lodd¦{0} Flax-lodd', [1]) }}</strong>
+          </div>
+          <div class="adv-prize adv-prize--draw">
+            <span class="adv-prize-icon" aria-hidden="true"><AppIcon name="dice" /></span>
+            <span><strong>{{ $t('{0} Flax-lodd¦{0} Flax-lodd', [1]) }}</strong><small>{{ $t('til én tilfeldig deltaker') }}</small></span>
+          </div>
+        </section>
         <div v-if="leaderboard && leaderboard.playedDays" class="dq-card adv-board">
           <div v-for="p in visiblePlayers" :key="p.rank + p.name" class="adv-row" :class="{ 'is-you': p.you }">
             <span class="adv-row-rank" :class="p.rank <= 3 ? 'medal-' + p.rank : ''">{{ p.rank }}</span>
@@ -388,6 +406,15 @@ async function changeShowName(value) {
 }
 
 .adv-board { padding: 6px 14px 12px; }
+.adv-prizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: -4px 0 12px; }
+.adv-prize { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--ink-raised); min-width: 0; }
+.adv-prize strong { font-size: 0.92rem; white-space: nowrap; }
+.adv-prize small { display: block; color: var(--text-dim); font-size: 0.75rem; line-height: 1.3; }
+.adv-prize .adv-row-rank { margin-right: 0; flex-shrink: 0; }
+.adv-prize--draw { border-style: dashed; }
+.adv-prize-icon { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; color: var(--gold); }
+.adv-prize-icon :deep(svg) { width: 20px; height: 20px; }
+@media (max-width: 640px) { .adv-prizes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .adv-row { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .adv-row:first-child { border-top: none; }
 .adv-row.is-you { background: rgb(var(--gold-rgb) / 0.09); margin: 0 -14px; padding: 9px 14px; }

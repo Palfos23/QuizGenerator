@@ -26,6 +26,15 @@
       </div>
     </div>
 
+    <div class="adv-callout adv-callout--prize">
+      <span class="adv-callout-emoji" aria-hidden="true"><AppIcon name="gift" /></span>
+      <div>
+        <strong>{{ $t('Premier') }}</strong>
+        <p>{{ $t('1. plass: 5 Flax-lodd · 2. plass: 3 Flax-lodd · 3. plass: 1 Flax-lodd') }}</p>
+        <p>{{ $t('I tillegg trekkes én tilfeldig deltaker som vinner 1 Flax-lodd.') }}</p>
+      </div>
+    </div>
+
     <div class="adv-callout adv-callout--finale">
       <span class="adv-callout-emoji" aria-hidden="true"><AppIcon name="tree" /></span>
       <div>
@@ -52,5 +61,6 @@ import AppIcon from './AppIcon.vue'
 .adv-callout p { margin: 4px 0 0; }
 .adv-callout-emoji { font-size: 1.5rem; line-height: 1; flex-shrink: 0; color: var(--primary); }
 .adv-callout--joker { background: rgb(var(--gold-rgb) / 0.08); }
+.adv-callout--prize { background: rgb(var(--coral-rgb) / 0.07); }
 .adv-callout--finale { background: rgb(var(--teal-rgb) / 0.09); }
 </style>
