@@ -17,6 +17,7 @@
           v-for="p in state.players"
           :key="p.participantId"
           :name="p.name"
+          :color="colorOf[p.name]"
           :total="p.total"
           :active="p.participantId === state.currentTurnParticipantId"
           :turn-label="p.participantId === props.yourParticipantId ? $t('Din tur') : $t('Tur')"
@@ -85,7 +86,7 @@
       <p v-else class="page-subtitle" style="margin-top:8px;">{{ $t('Venter på at verten skal starte en ny runde, eller forlat spillet under.') }}</p>
     </div>
 
-    <FiveOhOneThrowList v-if="state" :throws="throws" :show-last="!state.finished" />
+    <FiveOhOneThrowList v-if="state" :throws="throws" :show-last="!state.finished" :colors="colorOf" />
 
     <button class="btn btn-secondary btn-sm no-print" style="margin-top:20px;" @click="leave">{{ $t('← Forlat spillet') }}</button>
 
@@ -100,6 +101,7 @@
 import ScoreSquares from './ScoreSquares.vue'
 import LoadingSkeleton from './LoadingSkeleton.vue'
 import FiveOhOnePlayerCard from './FiveOhOnePlayerCard.vue'
+import { colorsFor } from '../composables/playerColor'
 import FiveOhOneThrowList from './FiveOhOneThrowList.vue'
 import { t as _t } from '../i18n'
 import { computed, ref } from 'vue'
@@ -161,6 +163,13 @@ const winnerName = computed(() =>
 const throws = computed(() => (state.value?.throwHistory || []).map(t => ({
   player: t.playerName, name: t.entryName, rawValue: t.rawValue, score: t.score, bust: t.bust, resultingTotal: t.resultingTotal
 })))
+
+// name -> the player's own colour (the same one the score squares use)
+const colorOf = computed(() => {
+  const players = state.value?.players || []
+  const fallback = colorsFor(players.map(p => p.name))
+  return Object.fromEntries(players.map(p => [p.name, p.color || fallback[p.name]]))
+})
 
 function recentThrowsFor(playerName) {
   return throws.value.filter(t => t.player === playerName).slice(-4)

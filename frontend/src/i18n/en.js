@@ -1,5 +1,9 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Emblemet hentes fra Klubber.": "The crest comes from Clubs.",
+ "Laget finnes ikke i Klubber, så det får ikke emblem.": "This team isn't in Clubs, so it has no crest.",
+ "Legg det til i Klubber →": "Add it in Clubs →",
+ "Emblemet er en gammel lenke. Velg laget fra listen for å bruke emblemet fra Klubber.": "The crest is an old link. Pick the team from the list to use the crest from Clubs.",
  "Kategorinavn": "Category names",
  "Norsk navn på": "Norwegian name for",
  "Engelsk navn på": "English name for",

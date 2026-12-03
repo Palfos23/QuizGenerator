@@ -92,21 +92,10 @@
 
       <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
         <div style="flex:1; min-width:220px;">
-          <label>{{ $t('Lag (laget som gjettes)') }}<input type="text" v-model="form.teamName" :placeholder="$t('f.eks. Arsenal')" /></label>
+          <ClubCrestField v-model:name="form.teamName" v-model:crest-url="form.teamCrestUrl" :label="$t('Lag (laget som gjettes)')" :placeholder="$t('f.eks. Arsenal')" />
         </div>
         <div style="flex:1; min-width:220px;">
-          <label>{{ $t('URL til lagets emblem') }} <span class="picker-hint">{{ $t('valgfritt') }}</span><input type="text" v-model="form.teamCrestUrl" placeholder="https://…" /></label>
-          <div class="photo-upload-row"><PhotoUploadButton :label="$t('Last opp et emblem')" @uploaded="url => form.teamCrestUrl = url" /></div>
-        </div>
-      </div>
-
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:220px;">
-          <label>{{ $t('Motstander') }} <span class="picker-hint">{{ $t('bare som sammenheng, kan aldri gjettes') }}</span><input type="text" v-model="form.opponentName" :placeholder="$t('f.eks. Man City')" /></label>
-        </div>
-        <div style="flex:1; min-width:220px;">
-          <label>{{ $t('URL til motstanderens emblem') }} <span class="picker-hint">{{ $t('valgfritt') }}</span><input type="text" v-model="form.opponentCrestUrl" placeholder="https://…" /></label>
-          <div class="photo-upload-row"><PhotoUploadButton :label="$t('Last opp et emblem')" @uploaded="url => form.opponentCrestUrl = url" /></div>
+          <ClubCrestField v-model:name="form.opponentName" v-model:crest-url="form.opponentCrestUrl" :label="$t('Motstander')" :hint="$t('bare som sammenheng, kan aldri gjettes')" :placeholder="$t('f.eks. Man City')" />
         </div>
       </div>
 
@@ -336,7 +325,7 @@
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import TranslationEditor from '../components/TranslationEditor.vue'
 import { t as _t } from '../i18n'
-import PhotoUploadButton from '../components/PhotoUploadButton.vue'
+import ClubCrestField from '../components/ClubCrestField.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import api from '../services/api'
 import toast from '../services/toast'

@@ -13,6 +13,7 @@
         v-for="p in players"
         :key="p"
         :name="p"
+        :color="colorOf[p]"
         :total="totals[p]"
         :active="p === currentPlayer"
         :turn-label="$t('Tur')"
@@ -64,7 +65,7 @@
       </button>
     </div>
 
-    <FiveOhOneThrowList :throws="history" :show-last="!winner" />
+    <FiveOhOneThrowList :throws="history" :show-last="!winner" :colors="colorOf" />
 
     <div v-if="throwOverlay" class="fiveoo-throw-overlay" :class="throwOverlay.kind">
       <div class="fiveoo-overlay-text">{{ throwOverlay.text }}</div>
@@ -80,11 +81,15 @@ import passAndPlayState from '../services/passAndPlayState'
 import FiveOhOnePlayerCard from './FiveOhOnePlayerCard.vue'
 import FiveOhOneThrowList from './FiveOhOneThrowList.vue'
 import { formatLastUpdated } from '../constants'
+import { colorsFor } from '../composables/playerColor'
 
 const props = defineProps({
   category: { type: Object, required: true },
-  players: { type: Array, required: true }
+  players: { type: Array, required: true },
+  /** name -> colour from the setup; anyone missing gets one from colorsFor */
+  colors: { type: Object, default: () => ({}) }
 })
+const colorOf = computed(() => ({ ...colorsFor(props.players), ...props.colors }))
 defineEmits(['gameOver'])
 
 const lastUpdatedLabel = computed(() => formatLastUpdated(props.category?.updatedAt))

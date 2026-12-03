@@ -14,7 +14,7 @@
       />
       <text x="30" y="35" text-anchor="middle" class="fiveoo-ring-number">{{ total }}</text>
     </svg>
-    <div class="fiveoo-player-name">{{ name }}</div>
+    <div class="fiveoo-player-name"><span v-if="color" class="fiveoo-player-dot" :style="{ background: color }" aria-hidden="true"></span>{{ name }}</div>
     <div v-if="offline" class="tag offline fiveoo-player-tag">{{ $t('Frakoblet§OnlineFiveOhOneGameT') }}</div>
     <div v-else-if="inWindow" class="fiveoo-player-window">{{ $t('I vinduet!') }}</div>
     <div v-if="throws.length" class="fiveoo-recent-throws">
@@ -36,6 +36,7 @@ import { computed } from 'vue'
 // and empties on the way down to 0 - like a fuel gauge for the points left - plus their last few throws.
 const props = defineProps({
   name: { type: String, required: true },
+  color: { type: String, default: '' },
   total: { type: Number, required: true },
   active: { type: Boolean, default: false },
   turnLabel: { type: String, default: '' },

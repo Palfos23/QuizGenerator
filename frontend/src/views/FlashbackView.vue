@@ -73,7 +73,7 @@
       <div v-if="error" class="banner error">{{ error }}</div>
 
       <PlayerSetup :players="setupPlayers" :min="2" :max="8" :colors="colorHexes">
-        <ChoicePills v-model="numRounds" :label="$t('Antall runder')" :options="[3, 5, 7, 10]" />
+        <ChoicePills v-model="numRounds" :label="$t('Antall runder')" :options="ROUND_COUNTS" compact />
         <template #actions>
           <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
           <button class="btn btn-primary" :disabled="!allNamed || duplicateNames" @click="startGame">{{ $t('Start spillet') }}</button>
@@ -251,6 +251,8 @@ const colorHexes = colorOptions.map(c => c.hex)
 
 const stage = ref('modeChoice')
 const error = ref('')
+// 1-10 rounds, the same range as the online game
+const ROUND_COUNTS = Array.from({ length: 10 }, (_, i) => i + 1)
 const numRounds = ref(5)
 
 const setupPlayers = reactive([])

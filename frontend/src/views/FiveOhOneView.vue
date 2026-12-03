@@ -226,6 +226,7 @@
       v-else-if="stage === 'game'"
       :category="chosenCategory"
       :players="playerNames"
+      :colors="playerColorMap"
       @game-over="onGameOver"
     />
 
@@ -270,6 +271,7 @@ const loading = ref(true)
 const categories = ref([])
 const chosenCategory = ref(null)
 const playerNames = ref(['', ''])
+const playerColorMap = ref({}) // name -> the colour picked in the setup, so the history and cards can tell players apart
 
 // The two names being typed ({ name, color }); playerNames is what the game was started with.
 const setupPlayers = reactive([])
@@ -287,6 +289,7 @@ function resumePassAndPlay() {
   const saved = savedPassAndPlay.value
   chosenCategory.value = saved.category
   playerNames.value = saved.players
+  playerColorMap.value = saved.colors || {}
   stage.value = 'game'
 }
 
@@ -334,7 +337,8 @@ async function randomCategory(excludeId = null) {
 
 function startGame() {
   playerNames.value = setupPlayers.map(p => p.name.trim())
-  passAndPlayState.save('501', { category: chosenCategory.value, players: playerNames.value })
+  playerColorMap.value = Object.fromEntries(setupPlayers.map(p => [p.name.trim(), p.color]))
+  passAndPlayState.save('501', { category: chosenCategory.value, players: playerNames.value, colors: playerColorMap.value })
   savedPassAndPlay.value = passAndPlayState.load('501')
   stage.value = 'game'
 }
