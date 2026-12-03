@@ -79,12 +79,12 @@
       <div v-if="error" class="banner error">{{ error }}</div>
 
       <PlayerSetup :players="setupPlayers" :min="1" :max="8" :colors="colorHexes">
-        <ChoicePills v-model="numQuestions" :label="$t('Antall spørsmål')" :options="[3, 5, 7, 10]" />
+        <ChoicePills v-model="numQuestions" :label="$t('Antall spørsmål')" :options="QUESTION_COUNTS" compact />
         <div class="field">
           <label>{{ $t('Kategori') }}
             <select v-model="category">
               <option value="">{{ $t('Alle kategorier') }}</option>
-              <option v-for="c in mainCategories" :key="c" :value="c">{{ c }}</option>
+              <option v-for="c in mainCategories" :key="c" :value="c">{{ catLabel(c) }}</option>
             </select>
           </label>
         </div>
@@ -101,7 +101,7 @@
               class="team-chip"
               :class="{ active: excludeCategories.includes(c) }"
               @click="toggleExcludeCategory(excludeCategories, c)"
-            >{{ c }}</button>
+            >{{ catLabel(c) }}</button>
           </div>
         </div>
         <template #actions>
@@ -143,7 +143,7 @@
           <label>{{ $t('Kategori') }}
             <select v-model="onlineCategory">
               <option value="">{{ $t('Alle kategorier') }}</option>
-              <option v-for="c in mainCategories" :key="c" :value="c">{{ c }}</option>
+              <option v-for="c in mainCategories" :key="c" :value="c">{{ catLabel(c) }}</option>
             </select>
           </label>
         </div>
@@ -162,7 +162,7 @@
             class="team-chip"
             :class="{ active: onlineExcludeCategories.includes(c) }"
             @click="toggleExcludeCategory(onlineExcludeCategories, c)"
-          >{{ c }}</button>
+          >{{ catLabel(c) }}</button>
         </div>
       </div>
 
@@ -313,10 +313,15 @@ const colorHexes = colorOptions.map(c => c.hex)
 const stage = ref('modeChoice')
 const lastGameWasOnline = ref(false)
 const error = ref('')
+// 1-10 questions (10 is the most a game takes)
+const QUESTION_COUNTS = Array.from({ length: 10 }, (_, i) => i + 1)
 const numQuestions = ref(5)
 const category = ref('')
 const excludeCategories = ref([])
 const mainCategories = ref([])
+// shown name per category value (Norwegian/English); the value itself is what the game filters on
+const categoryLabels = ref({})
+const catLabel = c => categoryLabels.value[c] || c
 
 function toggleExcludeCategory(list, name) {
   const idx = list.indexOf(name)
@@ -330,7 +335,12 @@ const finalScores = ref([])
 
 onMounted(async () => {
   try {
-    mainCategories.value = await api.fetchTensionMainCategories()
+    const [cats, labels] = await Promise.all([
+      api.fetchTensionMainCategories(),
+      api.fetchTensionCategoryLabels().catch(() => ({}))
+    ])
+    categoryLabels.value = labels || {}
+    mainCategories.value = [...cats].sort((a, b) => catLabel(a).localeCompare(catLabel(b)))
   } catch (e) {
     // category list is a nice-to-have for the dropdown - fail quietly
   }

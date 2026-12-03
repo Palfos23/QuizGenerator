@@ -1,5 +1,13 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Kategorinavn": "Category names",
+ "Norsk navn på": "Norwegian name for",
+ "Engelsk navn på": "English name for",
+ "Ingen kategorier i bruk ennå.": "No categories in use yet.",
+ "Kategorinavnene er lagret.": "The category names are saved.",
+ "Kunne ikke hente kategorinavnene.": "Couldn't load the category names.",
+ "Kunne ikke lagre kategorinavnene.": "Couldn't save the category names.",
+ "Navnet spillerne ser på hver hovedkategori, på norsk og engelsk. Selve kategorien på spørsmålene endres ikke. Tomt felt bruker standardnavnet.": "The name players see for each main category, in Norwegian and English. The category on the questions themselves doesn't change. An empty field uses the default name.",
  "Navn (engelsk)": "Name (English)",
  "Norsk navn": "Norwegian name",
  "bare hvis det er annerledes på norsk - la stå tomt ellers": "only if it's different in Norwegian - leave it empty otherwise",

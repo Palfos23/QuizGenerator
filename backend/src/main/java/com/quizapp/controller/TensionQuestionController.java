@@ -2,6 +2,7 @@ package com.quizapp.controller;
 
 import com.quizapp.dto.TensionQuestionDto;
 import com.quizapp.service.PlayAccessService;
+import com.quizapp.service.TensionCategoryNameService;
 import com.quizapp.service.TensionQuestionService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tension/questions")
@@ -18,10 +20,13 @@ public class TensionQuestionController {
 
     private final TensionQuestionService questionService;
     private final PlayAccessService playAccessService;
+    private final TensionCategoryNameService categoryNameService;
 
-    public TensionQuestionController(TensionQuestionService questionService, PlayAccessService playAccessService) {
+    public TensionQuestionController(TensionQuestionService questionService, PlayAccessService playAccessService,
+                                     TensionCategoryNameService categoryNameService) {
         this.questionService = questionService;
         this.playAccessService = playAccessService;
+        this.categoryNameService = categoryNameService;
     }
 
     @GetMapping("/random")
@@ -50,6 +55,13 @@ public class TensionQuestionController {
     @GetMapping("/categories")
     public List<String> categories() {
         return questionService.getDistinctMainCategories();
+    }
+
+    // What to show for each category value in the request's language (Norwegian/English). The values from
+    // /categories stay what the game filters on; this is only the label.
+    @GetMapping("/category-labels")
+    public Map<String, String> categoryLabels() {
+        return categoryNameService.labels();
     }
 
     // For a question whose answersFromSubjects is true - the answer-box

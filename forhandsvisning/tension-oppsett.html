@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tension-oppsett</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #14100d; --raised: #1f1814; --field: #100c0a; --primary: #d9a066; --p: 217 160 102; --on-primary: #1e1208;
+    --text: #f1e7da; --dim: #b3a393; --rule: #3a2e26; --fg: 241 231 218; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--text); font-family: 'Instrument Sans', system-ui, sans-serif; overflow-x: hidden; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 80px; }
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; margin: 0; }
+  .intro { color: var(--dim); max-width: 70ch; margin: 6px 0 28px; }
+  .opt-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 48px 0 6px; }
+  .opt-head .tag { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgb(var(--p) / 0.16); color: var(--primary); }
+  .opt-text { color: var(--dim); max-width: 75ch; margin: 0 0 16px; font-size: 0.95rem; }
+  .page-title { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 2rem; margin-top: 4px; }
+  .sub { color: var(--dim); margin: 6px 0 20px; max-width: 72ch; }
+
+  .card { border: 1px solid var(--rule); border-radius: 18px; background: var(--raised); padding: 20px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .card-head h3 { font-size: 1.25rem; }
+  .count { color: var(--dim); font-size: 0.85rem; }
+  .label { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); margin: 0 0 8px; display: block; font-weight: 600; }
+  .label-soft { font-size: 0.85rem; color: var(--dim); margin: 0 0 8px; display: block; }
+  .field { margin-bottom: 18px; }
+
+  .players { display: grid; gap: 8px; }
+  .players.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--rule); border-radius: 14px; background: rgb(var(--fg) / 0.03); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 0.9rem; color: #fff; flex-shrink: 0; }
+  .player input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font: inherit; font-weight: 600; outline: none; }
+  .player .x { color: var(--dim); padding: 0 8px; }
+  .add { border: 1px dashed var(--rule); border-radius: 14px; padding: 11px; text-align: center; color: var(--dim); font-size: 0.9rem; margin-top: 8px; }
+
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { min-width: 40px; height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .pill.on { background: rgb(var(--p) / 0.2); border-color: var(--primary); color: var(--primary); }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
+  .stepper button { width: 44px; height: 44px; background: none; border: 0; color: var(--text); font-size: 1.3rem; cursor: pointer; }
+  .stepper button:disabled { color: rgb(var(--fg) / 0.25); cursor: default; }
+  .stepper output { min-width: 110px; text-align: center; font-weight: 600; }
+  .stepper output small { color: var(--dim); font-weight: 400; }
+  .range-row { display: flex; align-items: center; gap: 14px; }
+  .range-row input { flex: 1; accent-color: var(--primary); }
+  .range-row b { min-width: 2ch; font-size: 1.3rem; font-family: 'Fraunces', serif; color: var(--primary); }
+
+  select { width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--rule); background: var(--field); color: var(--text); font: inherit; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--rule); background: none; color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+  .chip.on { border-color: rgb(255 93 115 / 0.6); color: #ff8a9a; text-decoration: line-through; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn { height: 48px; padding: 0 22px; border-radius: 12px; font: inherit; font-weight: 600; border: 1px solid var(--rule); background: rgb(var(--fg) / 0.06); color: var(--text); }
+  .btn-primary { flex: 1; background: var(--primary); color: var(--on-primary); border: 0; }
+
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .layout-b { max-width: 860px; }
+  .row-settings { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: end; }
+  .divider { border: 0; border-top: 1px solid var(--rule); margin: 18px 0; }
+  .note { font-size: 0.8rem; color: var(--dim); margin-top: 6px; }
+  @media (max-width: 760px) { .two-col, .row-settings, .players.two { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tension: oppsett før spillet</h1>
+  <p class="intro">To forslag til layout på PC, og tre måter å velge antall spørsmål på. På mobil blir begge layoutene én kolonne, slik som i dag. Det samme oppsettet (PlayerSetup) brukes i 8 spill, så layouten blir lik i alle.</p>
+
+  <div class="opt-head"><h2>Forslag A · to kolonner</h2><span class="tag">Min anbefaling</span></div>
+  <p class="opt-text">Spillerne til venstre, innstillingene til høyre. Bredden blir brukt, ingenting må scrolles på PC, og navnefeltene blir halvparten så lange. «Start spillet» står under innstillingene, der man er ferdig.</p>
+  <div class="page-title serif">Tension</div>
+  <p class="sub">En selskapsquiz der enheten sendes rundt. Gjett så nær posisjon 10 på listen som du tør - går du for langt inn i «tension»-sonen, koster det deg.</p>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-head"><h3>Hvem spiller?</h3><span class="count">4 spillere</span></div>
+      <div class="players" data-players></div>
+      <div class="add">+ Legg til spiller</div>
+    </div>
+    <div class="card">
+      <span class="label">Innstillinger</span>
+      <div class="field">
+        <span class="label-soft">Antall spørsmål</span>
+        <div class="pills" data-pills="a"></div>
+      </div>
+      <div class="field">
+        <span class="label-soft">Kategori</span>
+        <select><option>Alle kategorier</option></select>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <span class="label-soft">Utelat kategorier du helst ikke vil ha spørsmål fra</span>
+        <div class="chips" data-chips></div>
+      </div>
+      <div class="actions"><button class="btn">← Tilbake</button><button class="btn btn-primary">Start spillet</button></div>
+    </div>
+  </div>
+
+  <div class="opt-head"><h2>Forslag B · ett bredere kort</h2></div>
+  <p class="opt-text">Ett kort på inntil 860 px. Spillerne står to og to i bredden, og antall og kategori står på én rad under. Det er nærmere dagens oppsett, men bruker bredden bedre.</p>
+  <div class="card layout-b">
+    <div class="card-head"><h3>Hvem spiller?</h3><span class="count">4 spillere</span></div>
+    <div class="players two" data-players></div>
+    <div class="add">+ Legg til spiller</div>
+    <hr class="divider" />
+    <div class="row-settings">
+      <div>
+        <span class="label-soft">Antall spørsmål</span>
+        <div data-stepper></div>
+      </div>
+      <div>
+        <span class="label-soft">Kategori</span>
+        <select><option>Alle kategorier</option></select>
+      </div>
+    </div>
+    <div class="field" style="margin:18px 0 0">
+      <span class="label-soft">Utelat kategorier du helst ikke vil ha spørsmål fra</span>
+      <div class="chips" data-chips></div>
+    </div>
+    <div class="actions"><button class="btn">← Tilbake</button><button class="btn btn-primary">Start spillet</button></div>
+  </div>
+
+  <div class="opt-head"><h2>Antall spørsmål · tre måter</h2></div>
+  <p class="opt-text">Alle tre lar deg velge 1-10. Jeg anbefaler knappene 1-10 (forslag A): ett trykk og du ser alle valgene. Telleren tar minst plass. Glidebryteren er minst presis på mobil.</p>
+  <div class="two-col" style="grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr))">
+    <div class="card"><span class="label">Knapper 1-10</span><div class="pills" data-pills="c"></div></div>
+    <div class="card"><span class="label">Teller</span><div data-stepper></div></div>
+    <div class="card"><span class="label">Glidebryter</span><div class="range-row"><input type="range" min="1" max="10" value="5" data-range /><b data-range-out>5</b></div></div>
+  </div>
+</main>
+<script>
+  const players = [['Spiller 1', '#5865f2'], ['Spiller 2', '#e0451f'], ['Spiller 3', '#1f3fa0'], ['Spiller 4', '#e64d6b']]
+  document.querySelectorAll('[data-players]').forEach(el => {
+    el.innerHTML = players.map(([n, c]) => `<div class="player"><span class="avatar" style="background:${c}">S</span><input value="${n}" aria-label="Navn" /><span class="x">✕</span></div>`).join('')
+  })
+  const cats = ['Fotball', 'Generelt', 'Geografi', 'Historie', 'Litteratur', 'Film', 'Musikk', 'Sport', 'TV', 'TV og film']
+  document.querySelectorAll('[data-chips]').forEach(el => {
+    el.innerHTML = cats.map(c => `<button class="chip">${c}</button>`).join('')
+    el.addEventListener('click', e => e.target.closest('.chip')?.classList.toggle('on'))
+  })
+  let count = 5
+  const sync = () => {
+    document.querySelectorAll('[data-pills] .pill').forEach(p => p.classList.toggle('on', +p.textContent === count))
+    document.querySelectorAll('[data-stepper]').forEach(el => {
+      el.innerHTML = `<div class="stepper"><button ${count <= 1 ? 'disabled' : ''} data-d="-1" aria-label="Færre">−</button><output>${count} <small>spørsmål</small></output><button ${count >= 10 ? 'disabled' : ''} data-d="1" aria-label="Flere">+</button></div>`
+    })
+    document.querySelectorAll('[data-range]').forEach(r => { r.value = count })
+    document.querySelectorAll('[data-range-out]').forEach(o => { o.textContent = count })
+  }
+  document.querySelectorAll('[data-pills]').forEach(el => {
+    el.innerHTML = Array.from({ length: 10 }, (_, i) => `<button class="pill">${i + 1}</button>`).join('')
+    el.addEventListener('click', e => { const p = e.target.closest('.pill'); if (p) { count = +p.textContent; sync() } })
+  })
+  document.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { count = Math.min(10, Math.max(1, count + +b.dataset.d)); sync() } })
+  document.querySelectorAll('[data-range]').forEach(r => r.addEventListener('input', () => { count = +r.value; sync() }))
+  sync()
+</script>
+</body>
+</html>

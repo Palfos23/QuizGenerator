@@ -127,11 +127,12 @@ onBeforeUnmount(() => { alive = false })
 .dqp-q.is-typing .dqp-n { background: var(--gold); color: var(--on-accent); }
 .dqp-n { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--fg-rgb) / 0.08); color: var(--text-dim); font-size: 0.78rem; font-weight: 700; transition: background 250ms var(--ease-out), color 250ms var(--ease-out); }
 .dqp-main p { margin: 0 0 6px; font-weight: 600; font-size: 0.98rem; line-height: 1.3; }
-.dqp-a { font-size: 1.05rem; font-weight: 650; min-height: 41px; display: flex; align-items: center; padding-inline: 13px; }
+.dqp-a { font-size: 1.05rem; font-weight: 650; height: 41px; display: flex; align-items: center; padding-inline: 13px; }
 .dqp-fix { margin-top: 4px; font-size: 0.85rem; color: var(--text-dim); opacity: 0; translate: 0 -4px; transition: opacity 260ms var(--ease-out), translate 260ms var(--ease-out); }
 .dqp-fix.is-shown { opacity: 1; translate: 0 0; }
 .dqp-fix strong { color: var(--teal-ink); }
-.dqp-input { display: flex; align-items: center; gap: 2px; min-height: 41px; padding: 9px 12px; background: var(--field-bg); border: 1px solid rgb(var(--fg-rgb) / 0.2); border-radius: var(--radius-sm); font-size: 1.02rem; transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+/* a fixed height, the same as the graded answer: with text in it the line + padding would be ~44px and the card would grow */
+.dqp-input { display: flex; align-items: center; gap: 2px; height: 41px; padding: 0 12px; background: var(--field-bg); border: 1px solid rgb(var(--fg-rgb) / 0.2); border-radius: var(--radius-sm); font-size: 1.02rem; transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 .is-typing .dqp-input { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.15); }
 .dqp-caret { width: 2px; height: 1.1em; background: var(--gold); animation: dqp-blink 1.1s steps(1) infinite; }
 @keyframes dqp-blink { 50% { opacity: 0; } }

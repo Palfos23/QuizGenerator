@@ -9,7 +9,33 @@
             <router-link to="/admin/tension-categories">{{ $t('Administrer svarkategorier →') }}</router-link>
           </p>
         </div>
-        <button class="btn btn-primary" @click="openCreate">{{ $t('+ Lag spørsmål') }}</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary" :aria-expanded="namesOpen" @click="toggleNames">{{ $t('Kategorinavn') }}</button>
+          <button class="btn btn-primary" @click="openCreate">{{ $t('+ Lag spørsmål') }}</button>
+        </div>
+      </div>
+
+      <div v-if="namesOpen" class="card cat-names">
+        <h2 class="cat-names-title">{{ $t('Kategorinavn') }}</h2>
+        <p class="page-subtitle" style="margin-top:4px;">{{ $t('Navnet spillerne ser på hver hovedkategori, på norsk og engelsk. Selve kategorien på spørsmålene endres ikke. Tomt felt bruker standardnavnet.') }}</p>
+        <LoadingSkeleton v-if="namesLoading" />
+        <div v-else-if="!categoryNames.length" class="empty-state" style="padding:16px;">{{ $t('Ingen kategorier i bruk ennå.') }}</div>
+        <template v-else>
+          <div class="cat-names-grid">
+            <span class="cat-names-head">{{ $t('Kategori') }}</span>
+            <span class="cat-names-head">{{ $t('Norsk') }}</span>
+            <span class="cat-names-head">{{ $t('Engelsk') }}</span>
+            <template v-for="row in categoryNames" :key="row.value">
+              <span class="cat-names-value">{{ row.value }}</span>
+              <input type="text" v-model="row.nameNo" :aria-label="$t('Norsk navn på') + ' ' + row.value" />
+              <input type="text" v-model="row.nameEn" :aria-label="$t('Engelsk navn på') + ' ' + row.value" />
+            </template>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:14px;">
+            <button class="btn btn-primary" :disabled="namesSaving" @click="saveNames">{{ namesSaving ? $t('Lagrer…') : $t('Lagre navn') }}</button>
+            <button class="btn btn-secondary" @click="namesOpen = false">{{ $t('Lukk') }}</button>
+          </div>
+        </template>
       </div>
 
       <div v-if="error" class="banner error">{{ error }}</div>
@@ -238,6 +264,36 @@ watch(() => [form.answersFromSubjects, form.answersCategory, form.answersSport],
 })
 
 onMounted(loadQuestions)
+
+// Norwegian/English display names for the main categories (the stored value never changes)
+const namesOpen = ref(false)
+const namesLoading = ref(false)
+const namesSaving = ref(false)
+const categoryNames = ref([])
+async function toggleNames() {
+  namesOpen.value = !namesOpen.value
+  if (!namesOpen.value) return
+  namesLoading.value = true
+  try {
+    categoryNames.value = await api.adminListTensionCategoryNames()
+  } catch (e) {
+    toast.show(e.response?.data?.message || _t('Kunne ikke hente kategorinavnene.'), 'error')
+    namesOpen.value = false
+  } finally {
+    namesLoading.value = false
+  }
+}
+async function saveNames() {
+  namesSaving.value = true
+  try {
+    categoryNames.value = await api.adminSaveTensionCategoryNames(categoryNames.value)
+    toast.show(_t('Kategorinavnene er lagret.'))
+  } catch (e) {
+    toast.show(e.response?.data?.message || _t('Kunne ikke lagre kategorinavnene.'), 'error')
+  } finally {
+    namesSaving.value = false
+  }
+}
 onMounted(() => gridCategories.ensureLoaded())
 
 const tensionCategories = ref([])
@@ -392,3 +448,17 @@ async function doDelete() {
   }
 }
 </script>
+
+<style scoped>
+.cat-names { margin-bottom: 20px; }
+.cat-names-title { margin: 0; font-size: 1.15rem; }
+.cat-names-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-top: 12px; }
+.cat-names-head { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.cat-names-value { font-weight: 600; overflow-wrap: anywhere; }
+.cat-names-grid input { width: 100%; min-width: 0; }
+@media (max-width: 600px) {
+  .cat-names-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cat-names-head:first-child { display: none; }
+  .cat-names-value { grid-column: 1 / -1; margin-top: 6px; }
+}
+</style>

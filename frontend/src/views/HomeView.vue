@@ -8,7 +8,7 @@
       </h1>
       <div class="home-cta">
         <!-- Straight into the quiz - no account needed until the answers are handed in (see DailyQuizPlayView) -->
-        <router-link to="/daily-quiz/today" class="btn btn-primary btn-lg">{{ $t('Spill dagens quiz§HomeViewT') }}</router-link>
+        <router-link v-magnet to="/daily-quiz/today" class="btn btn-primary btn-lg">{{ $t('Spill dagens quiz§HomeViewT') }}</router-link>
         <!-- The other common way in: a friend is hosting and has read out a room code -->
         <router-link to="/join" class="home-join">{{ $t('Har du en romkode?') }} <span>{{ $t('Bli med i et spill') }} →</span></router-link>
       </div>
@@ -82,6 +82,7 @@ import DailyQuizPreview from '../components/previews/DailyQuizPreview.vue'
 import auth from '../services/auth'
 import loginDialog from '../services/loginDialog'
 import reveal from '../directives/reveal'
+import magnet from '../directives/magnet'
 import { safeRedirectTarget } from '../router'
 
 const route = useRoute()
@@ -126,6 +127,7 @@ function openFeature(to) {
   loginDialog.open({ redirect: to, reason: _t('Logg inn eller opprett en gratis konto for å fortsette.') })
 }
 
+const vMagnet = magnet // "Spill dagens quiz" leans towards the mouse (see directives/magnet.js)
 const vReveal = reveal // fades up on scroll; icons inside draw their lines (see directives/reveal.js)
 
 onMounted(() => {

@@ -594,6 +594,16 @@ export default {
   fetchTensionMainCategories() {
     return client.get('/tension/questions/categories').then(r => r.data)
   },
+  // category value -> name in the current language ("Football" -> "Fotball")
+  fetchTensionCategoryLabels() {
+    return client.get('/tension/questions/category-labels').then(r => r.data)
+  },
+  adminListTensionCategoryNames() {
+    return client.get('/admin/tension/category-names').then(r => r.data)
+  },
+  adminSaveTensionCategoryNames(names) {
+    return client.put('/admin/tension/category-names', names).then(r => r.data)
+  },
   // Normal-subject question bank's categories - offered as suggestions when
   // picking a Tension question's main category, so the two stay consistent
   // instead of Tension accumulating its own separate vocabulary.

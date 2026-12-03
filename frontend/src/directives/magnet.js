@@ -1,6 +1,6 @@
 // v-magnet: the button leans a few pixels towards the mouse when it comes close, and its label a little further -
 // a hint that it's the thing to press. Only with a real mouse (no touch), never with reduced motion, and
-// `v-magnet="false"` switches it off (e.g. once the action is done). Used on the dashboard's "Spill dagens quiz".
+// `v-magnet="false"` switches it off (e.g. once the action is done). Used on "Spill dagens quiz" on the dashboard and the logged-out front page.
 const REACH = 36 // px around the button where it starts to pull
 const PULL = 8 // px the button moves at most
 const LABEL_PULL = 3 // px the label moves on top of that

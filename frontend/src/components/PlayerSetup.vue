@@ -1,8 +1,10 @@
 <template>
   <!-- "Hvem spiller?" for every pass-and-play game: one row per player (colour, name, remove), "+ Legg til spiller",
        then the game's own settings (default slot) and its buttons (#actions). How many play is simply how many rows
-       there are - there's no separate player-count menu. Edits the `players` array it's given ({ name, color }). -->
-  <section class="ps">
+       there are - there's no separate player-count menu. Edits the `players` array it's given ({ name, color }).
+       On a wide screen a game with settings gets two columns: the players on the left, settings and buttons on the right. -->
+  <section class="ps" :class="{ 'ps--split': $slots.default }">
+    <div class="ps-players">
     <div class="ps-head">
       <h2>{{ title || $t('Hvem spiller?') }}</h2>
       <span class="ps-count">{{ $t('{0} spiller¦{0} spillere', [players.length]) }}</span>
@@ -45,13 +47,16 @@
     </button>
     <p v-if="dupIndexes.size" class="ps-error">{{ $t('To spillere kan ikke ha samme navn.') }}</p>
     <p v-if="hint" class="ps-hint">{{ hint }}</p>
-
-    <div v-if="$slots.default" class="ps-settings">
-      <h3>{{ $t('Innstillinger') }}</h3>
-      <slot />
     </div>
 
-    <div class="ps-actions"><slot name="actions" /></div>
+    <div class="ps-side">
+      <div v-if="$slots.default" class="ps-settings">
+        <h3>{{ $t('Innstillinger') }}</h3>
+        <slot />
+      </div>
+
+      <div class="ps-actions"><slot name="actions" /></div>
+    </div>
   </section>
 </template>
 
@@ -226,5 +231,27 @@ function initial(p, i) {
 @media (prefers-reduced-motion: reduce) { .ps-row { animation: none; } }
 @media (max-width: 560px) {
   .ps { padding: 14px; border-radius: 16px; }
+}
+/* PC: players and settings side by side, each in its own card, so the page's width is used and the name
+   fields don't stretch across it */
+@media (min-width: 900px) {
+  .ps--split {
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .ps--split > .ps-players,
+  .ps--split > .ps-side {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--ink-raised);
+  }
+  .ps--split .ps-settings { margin-top: 0; padding-top: 0; border-top: none; }
 }
 </style>
