@@ -28,7 +28,7 @@ public class LineupRequest {
 
     private String teamCrestUrl;
 
-    @NotBlank
+    // empty/null = no opponent (a season's most-used XI rather than one match)
     private String opponentName;
 
     private String opponentCrestUrl;

@@ -1,5 +1,9 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Ingen motstander": "No opponent",
+ "f.eks. mest brukte XI gjennom en sesong - da vises bare laget, uten resultat": "e.g. the most-used XI over a season - then only the team is shown, with no score",
+ "Laget må fylles ut.": "The team must be filled in.",
+ "Fyll ut motstanderen, eller kryss av for «Ingen motstander».": "Fill in the opponent, or tick “No opponent”.",
  "Emblemet hentes fra Klubber.": "The crest comes from Clubs.",
  "Laget finnes ikke i Klubber, så det får ikke emblem.": "This team isn't in Clubs, so it has no crest.",
  "Legg det til i Klubber →": "Add it in Clubs →",

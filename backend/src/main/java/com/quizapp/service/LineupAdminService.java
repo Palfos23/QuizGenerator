@@ -132,10 +132,12 @@ public class LineupAdminService {
         lineup.setFormation(request.getFormation());
         lineup.setTeamName(request.getTeamName());
         lineup.setTeamCrestUrl(request.getTeamCrestUrl());
-        lineup.setOpponentName(request.getOpponentName());
-        lineup.setOpponentCrestUrl(request.getOpponentCrestUrl());
-        lineup.setScoreFor(request.getScoreFor());
-        lineup.setScoreAgainst(request.getScoreAgainst());
+        // No opponent (e.g. a season's most-used XI): no crest or score either - a score needs two sides.
+        String opponent = request.getOpponentName() == null ? "" : request.getOpponentName().trim();
+        lineup.setOpponentName(opponent);
+        lineup.setOpponentCrestUrl(opponent.isEmpty() ? null : request.getOpponentCrestUrl());
+        lineup.setScoreFor(opponent.isEmpty() ? null : request.getScoreFor());
+        lineup.setScoreAgainst(opponent.isEmpty() ? null : request.getScoreAgainst());
         lineup.setMaxStrikes(request.getMaxStrikes());
         lineup.setExcludedFromBattle(request.isExcludedFromBattle());
         lineup.setCanExpire(request.isCanExpire());

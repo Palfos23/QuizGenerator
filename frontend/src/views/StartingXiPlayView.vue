@@ -23,14 +23,17 @@
           <GameImage v-if="state.teamCrestUrl" :src="state.teamCrestUrl" alt="" class="pitch-scoreline-crest" />
           <span>{{ state.teamName }}</span>
         </div>
-        <div v-if="state.scoreFor != null && state.scoreAgainst != null" class="pitch-scoreline-score">
-          <span>{{ state.scoreFor }}</span><span class="dash">-</span><span>{{ state.scoreAgainst }}</span>
-        </div>
-        <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
-        <div class="pitch-scoreline-team away">
-          <GameImage v-if="state.opponentCrestUrl" :src="state.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
-          <span>{{ state.opponentName }}</span>
-        </div>
+        <!-- no opponent (e.g. a season's most-used XI): just the team -->
+        <template v-if="state.opponentName">
+          <div v-if="state.scoreFor != null && state.scoreAgainst != null" class="pitch-scoreline-score">
+            <span>{{ state.scoreFor }}</span><span class="dash">-</span><span>{{ state.scoreAgainst }}</span>
+          </div>
+          <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
+          <div class="pitch-scoreline-team away">
+            <GameImage v-if="state.opponentCrestUrl" :src="state.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
+            <span>{{ state.opponentName }}</span>
+          </div>
+        </template>
       </div>
 
       <DailyQuizScoreboardModal

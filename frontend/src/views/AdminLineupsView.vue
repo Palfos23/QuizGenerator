@@ -41,8 +41,8 @@
               <span v-if="l.canExpire" class="tag" style="background:rgb(var(--amber-rgb) / 0.15); color:var(--amber-ink); margin-left:6px;">{{ $t('Kan utløpe') }}</span>
             </div>
             <div class="saved-quiz-meta">
-              {{ l.teamName }} {{ $t('mot') }} {{ l.opponentName }}
-              <template v-if="l.scoreFor != null && l.scoreAgainst != null"> ({{ l.scoreFor }}-{{ l.scoreAgainst }})</template>
+              {{ l.teamName }}<template v-if="l.opponentName"> {{ $t('mot') }} {{ l.opponentName }}</template>
+              <template v-if="l.opponentName && l.scoreFor != null && l.scoreAgainst != null"> ({{ l.scoreFor }}-{{ l.scoreAgainst }})</template>
               · {{ l.formation }} · {{ $t('{0} liv¦{0} liv', [l.maxStrikes]) }} {{ $t('· uke') }} {{ l.weekStartDate }}
             </div>
           </div>
@@ -95,11 +95,15 @@
           <ClubCrestField v-model:name="form.teamName" v-model:crest-url="form.teamCrestUrl" :label="$t('Lag (laget som gjettes)')" :placeholder="$t('f.eks. Arsenal')" />
         </div>
         <div style="flex:1; min-width:220px;">
-          <ClubCrestField v-model:name="form.opponentName" v-model:crest-url="form.opponentCrestUrl" :label="$t('Motstander')" :hint="$t('bare som sammenheng, kan aldri gjettes')" :placeholder="$t('f.eks. Man City')" />
+          <ClubCrestField v-if="!noOpponent" v-model:name="form.opponentName" v-model:crest-url="form.opponentCrestUrl" :label="$t('Motstander')" :hint="$t('bare som sammenheng, kan aldri gjettes')" :placeholder="$t('f.eks. Man City')" />
+          <label class="xi-no-opponent" :class="{ 'is-alone': noOpponent }">
+            <input type="checkbox" v-model="noOpponent" />
+            <span>{{ $t('Ingen motstander') }} <span class="picker-hint">{{ $t('f.eks. mest brukte XI gjennom en sesong - da vises bare laget, uten resultat') }}</span></span>
+          </label>
         </div>
       </div>
 
-      <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
+      <div v-if="!noOpponent" class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
         <div style="flex:1; min-width:140px;">
           <label>{{ form.teamName || $t('Lag') }} {{ $t('mål') }}<input type="number" min="0" v-model.number="form.scoreFor" /></label>
         </div>
@@ -276,14 +280,17 @@
             <img v-if="form.teamCrestUrl" :src="form.teamCrestUrl" alt="" class="pitch-scoreline-crest" />
             <span>{{ form.teamName || $t('Lag') }}</span>
           </div>
-          <div v-if="form.scoreFor != null && form.scoreAgainst != null" class="pitch-scoreline-score">
-            <span>{{ form.scoreFor }}</span><span class="dash">-</span><span>{{ form.scoreAgainst }}</span>
-          </div>
-          <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
-          <div class="pitch-scoreline-team away">
-            <img v-if="form.opponentCrestUrl" :src="form.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
-            <span>{{ form.opponentName || $t('Motstander') }}</span>
-          </div>
+          <!-- no opponent (e.g. a season's most-used XI): just the team -->
+          <template v-if="!noOpponent">
+            <div v-if="form.scoreFor != null && form.scoreAgainst != null" class="pitch-scoreline-score">
+              <span>{{ form.scoreFor }}</span><span class="dash">-</span><span>{{ form.scoreAgainst }}</span>
+            </div>
+            <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
+            <div class="pitch-scoreline-team away">
+              <img v-if="form.opponentCrestUrl" :src="form.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
+              <span>{{ form.opponentName || $t('Motstander') }}</span>
+            </div>
+          </template>
         </div>
 
         <div class="pitch">
@@ -386,6 +393,8 @@ const form = reactive({
   scoreFor: null, scoreAgainst: null, maxStrikes: 5, excludedFromBattle: false, canExpire: false,
   kitColor: DEFAULT_KIT_COLOR, goalkeeperKitColor: DEFAULT_GK_KIT_COLOR, entireCategoryPool: false
 })
+// a board with no single match behind it (e.g. a season's most-used XI) - only the team is shown
+const noOpponent = ref(false)
 const candidates = ref([])
 const athleteSearchTerm = ref('')
 const athleteSearchResults = ref([])
@@ -621,6 +630,7 @@ function resetForm() {
   form.opponentCrestUrl = ''
   form.scoreFor = null
   form.scoreAgainst = null
+  noOpponent.value = false
   form.maxStrikes = 5
   form.excludedFromBattle = false
   form.canExpire = false
@@ -656,7 +666,8 @@ async function openEdit(id) {
     form.formation = detail.formation
     form.teamName = detail.teamName
     form.teamCrestUrl = detail.teamCrestUrl || ''
-    form.opponentName = detail.opponentName
+    form.opponentName = detail.opponentName || ''
+    noOpponent.value = !form.opponentName
     form.opponentCrestUrl = detail.opponentCrestUrl || ''
     form.scoreFor = detail.scoreFor
     form.scoreAgainst = detail.scoreAgainst
@@ -719,8 +730,12 @@ async function saveLineup() {
     error.value = _t('Tittel og startdato for uken må fylles ut.')
     return
   }
-  if (!form.teamName.trim() || !form.opponentName.trim()) {
-    error.value = _t('Lag og motstander må fylles ut.')
+  if (!form.teamName.trim()) {
+    error.value = _t('Laget må fylles ut.')
+    return
+  }
+  if (!noOpponent.value && !form.opponentName.trim()) {
+    error.value = _t('Fyll ut motstanderen, eller kryss av for «Ingen motstander».')
     return
   }
   const entries = candidates.value.filter(c => c.correct)
@@ -741,10 +756,11 @@ async function saveLineup() {
     formation: form.formation,
     teamName: form.teamName,
     teamCrestUrl: form.teamCrestUrl || null,
-    opponentName: form.opponentName,
-    opponentCrestUrl: form.opponentCrestUrl || null,
-    scoreFor: form.scoreFor,
-    scoreAgainst: form.scoreAgainst,
+    // no opponent: the server stores an empty name and drops the crest and score
+    opponentName: noOpponent.value ? '' : form.opponentName,
+    opponentCrestUrl: noOpponent.value ? null : (form.opponentCrestUrl || null),
+    scoreFor: noOpponent.value ? null : form.scoreFor,
+    scoreAgainst: noOpponent.value ? null : form.scoreAgainst,
     maxStrikes: form.maxStrikes,
     excludedFromBattle: form.excludedFromBattle,
     canExpire: form.canExpire,
@@ -794,3 +810,10 @@ async function doDelete() {
   }
 }
 </script>
+
+<style scoped>
+.xi-no-opponent { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; text-transform: none; letter-spacing: normal; font-weight: 600; cursor: pointer; }
+.xi-no-opponent.is-alone { margin-top: 28px; }
+.xi-no-opponent input { width: auto; margin-top: 3px; }
+.xi-no-opponent .picker-hint { display: block; font-weight: 400; }
+</style>

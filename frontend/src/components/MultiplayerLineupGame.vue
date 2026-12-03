@@ -10,7 +10,7 @@
       <div class="tension-choice-grid">
         <button v-for="l in roundChoices" :key="l.id" class="tension-choice-card" @click="chooseLineup(l)">
           <strong>{{ l.title }}</strong>
-          <div style="color:var(--text-dim); font-size:0.85rem; margin-top:4px; font-weight:400;">{{ l.teamName }} {{ $t('mot') }} {{ l.opponentName }} · {{ l.formation }}</div>
+          <div style="color:var(--text-dim); font-size:0.85rem; margin-top:4px; font-weight:400;">{{ l.teamName }}<template v-if="l.opponentName"> {{ $t('mot') }} {{ l.opponentName }}</template> · {{ l.formation }}</div>
         </button>
       </div>
       <button class="btn btn-secondary btn-sm" style="margin-top:20px;" :disabled="rerolling" @click="rerollChoices">
@@ -31,14 +31,17 @@
         <GameImage v-if="lineupState.teamCrestUrl" :src="lineupState.teamCrestUrl" alt="" class="pitch-scoreline-crest" />
         <span>{{ lineupState.teamName }}</span>
       </div>
-      <div v-if="lineupState.scoreFor != null && lineupState.scoreAgainst != null" class="pitch-scoreline-score">
-        <span>{{ lineupState.scoreFor }}</span><span class="dash">-</span><span>{{ lineupState.scoreAgainst }}</span>
-      </div>
-      <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
-      <div class="pitch-scoreline-team away">
-        <GameImage v-if="lineupState.opponentCrestUrl" :src="lineupState.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
-        <span>{{ lineupState.opponentName }}</span>
-      </div>
+      <!-- no opponent (e.g. a season's most-used XI): just the team -->
+      <template v-if="lineupState.opponentName">
+        <div v-if="lineupState.scoreFor != null && lineupState.scoreAgainst != null" class="pitch-scoreline-score">
+          <span>{{ lineupState.scoreFor }}</span><span class="dash">-</span><span>{{ lineupState.scoreAgainst }}</span>
+        </div>
+        <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
+        <div class="pitch-scoreline-team away">
+          <GameImage v-if="lineupState.opponentCrestUrl" :src="lineupState.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
+          <span>{{ lineupState.opponentName }}</span>
+        </div>
+      </template>
     </div>
 
     <LoadingState v-if="loading" :message="$t('Laster brett…')" full />

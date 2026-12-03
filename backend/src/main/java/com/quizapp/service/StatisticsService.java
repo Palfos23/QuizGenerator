@@ -269,7 +269,7 @@ public class StatisticsService {
                     .collect(Collectors.toList());
             int players = scores.size();
             double average = players == 0 ? 0 : scores.stream().mapToInt(Integer::intValue).average().orElse(0);
-            out.add(new WeeklyGridStat(l.getId(), l.getTitle(), l.getTeamName() + " vs " + l.getOpponentName(),
+            out.add(new WeeklyGridStat(l.getId(), l.getTitle(), l.getOpponentName() == null || l.getOpponentName().isBlank() ? l.getTeamName() : l.getTeamName() + " vs " + l.getOpponentName(),
                     l.getWeekStartDate(), l.getEntryCount().intValue(), players, average,
                     scores.stream().mapToInt(Integer::intValue).min().orElse(0),
                     scores.stream().mapToInt(Integer::intValue).max().orElse(0)));

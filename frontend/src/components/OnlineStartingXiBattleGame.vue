@@ -12,14 +12,17 @@
         <GameImage v-if="state.teamCrestUrl" :src="state.teamCrestUrl" alt="" class="pitch-scoreline-crest" />
         <span>{{ state.teamName }}</span>
       </div>
-      <div v-if="state.scoreFor != null && state.scoreAgainst != null" class="pitch-scoreline-score">
-        <span>{{ state.scoreFor }}</span><span class="dash">-</span><span>{{ state.scoreAgainst }}</span>
-      </div>
-      <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
-      <div class="pitch-scoreline-team away">
-        <GameImage v-if="state.opponentCrestUrl" :src="state.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
-        <span>{{ state.opponentName }}</span>
-      </div>
+      <!-- no opponent (e.g. a season's most-used XI): just the team -->
+      <template v-if="state.opponentName">
+        <div v-if="state.scoreFor != null && state.scoreAgainst != null" class="pitch-scoreline-score">
+          <span>{{ state.scoreFor }}</span><span class="dash">-</span><span>{{ state.scoreAgainst }}</span>
+        </div>
+        <div v-else class="pitch-scoreline-vs">{{ $t('mot') }}</div>
+        <div class="pitch-scoreline-team away">
+          <GameImage v-if="state.opponentCrestUrl" :src="state.opponentCrestUrl" alt="" class="pitch-scoreline-crest" />
+          <span>{{ state.opponentName }}</span>
+        </div>
+      </template>
     </div>
 
     <LoadingState v-if="loading" full :message="$t('Laster laguttaket…')" />
@@ -41,7 +44,7 @@
               @click="chooseLineup(l)"
             >
               <strong>{{ l.title }}</strong>
-              <div style="color:var(--text-dim); font-size:0.85rem; margin-top:4px; font-weight:400;">{{ l.teamName }} {{ $t('mot') }} {{ l.opponentName }} · {{ l.formation }}</div>
+              <div style="color:var(--text-dim); font-size:0.85rem; margin-top:4px; font-weight:400;">{{ l.teamName }}<template v-if="l.opponentName"> {{ $t('mot') }} {{ l.opponentName }}</template> · {{ l.formation }}</div>
             </button>
           </div>
           <button class="btn btn-secondary btn-sm" style="margin-top:20px;" :disabled="choosing || rerolling" @click="rerollChoices">

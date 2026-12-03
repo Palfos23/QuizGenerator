@@ -67,10 +67,10 @@ public class Lineup {
 
     private String teamCrestUrl;
 
-    // Shown as context only - never guessable.
-    @NotBlank
+    // Shown as context only - never guessable. Empty ("") for a board with no single match behind it, e.g. a
+    // season's most-used XI - kept NOT NULL (an empty string, not null) so existing databases need no change.
     @Column(nullable = false)
-    private String opponentName;
+    private String opponentName = "";
 
     private String opponentCrestUrl;
 
