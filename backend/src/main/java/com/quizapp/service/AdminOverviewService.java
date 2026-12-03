@@ -54,6 +54,9 @@ public class AdminOverviewService {
         AdminSeasonDto season = adventAdminService.season();
         List<AdminDayRowDto> doors = season.days();
         long adventComplaints = doors.stream().mapToLong(AdminDayRowDto::openComplaints).sum();
+        // requests to change sent-in answers only matter while their door is still open
+        long adventChangesOpen = adventAdminService.changeRequests().stream()
+                .filter(r -> "OPEN".equals(r.status()) && r.doorOpen()).count();
         long adventToReview = doors.stream().filter(d -> d.closed() && d.entries() > 0 && !d.approved()).count();
         Optional<AdminDayRowDto> todayDoor = doors.stream().filter(d -> d.date().equals(season.today())).findFirst();
         Optional<AdminDayRowDto> tomorrowDoor = doors.stream().filter(d -> d.date().equals(season.today().plusDays(1))).findFirst();
@@ -66,7 +69,7 @@ public class AdminOverviewService {
                 complaintService.listOpen().size(),
                 submittedQuestionRepository.findAll().stream().filter(q -> q.getStatus() == SubmissionStatus.PENDING).count(),
                 reportRepository.findAll().stream().filter(r -> r.getStatus() == ReportStatus.OPEN).count(),
-                adventComplaints, adventToReview);
+                adventComplaints, adventToReview, adventChangesOpen);
 
         List<DailyQuizDayStat> stats = statisticsService.dailyQuizActivity();
         List<DayStat> activity = stats.stream()

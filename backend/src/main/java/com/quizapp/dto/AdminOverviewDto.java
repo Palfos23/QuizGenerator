@@ -13,7 +13,7 @@ public record AdminOverviewDto(LocalDate today, Counts counts, boolean tomorrowQ
 
     /** Things waiting for the admin - each one a counter in the side menu. */
     public record Counts(int dailyAnswersPending, int dailyComplaintsOpen, long submissionsPending, long reportsOpen,
-                         long adventComplaintsOpen, long adventDoorsToReview) {}
+                         long adventComplaintsOpen, long adventDoorsToReview, long adventChangeRequestsOpen) {}
 
     /**
      * The advent calendar, while it runs (active): today's and tomorrow's door and whether the game master has filled

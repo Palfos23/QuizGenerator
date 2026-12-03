@@ -147,17 +147,19 @@ const todos = computed(() => {
   })
   const a = d.advent
   if (a.active) {
-    const adventCount = c.adventComplaintsOpen + c.adventDoorsToReview
+    const changes = c.adventChangeRequestsOpen || 0
+    const adventCount = c.adventComplaintsOpen + c.adventDoorsToReview + changes
     const missingTomorrow = a.tomorrowDoor && !a.tomorrowReady
     const missingToday = a.todayDoor && !a.todayReady
     const parts = []
+    if (changes) parts.push(_t('{0} vil endre svar¦{0} vil endre svar', [changes]))
     if (c.adventComplaintsOpen) parts.push(_t('{0} klage¦{0} klager', [c.adventComplaintsOpen]))
     if (c.adventDoorsToReview) parts.push(_t('{0} luke å godkjenne¦{0} luker å godkjenne', [c.adventDoorsToReview]))
     if (missingToday) parts.push(_t('luke {0} (i dag) er ikke fylt ut', [a.todayDoor]))
     if (missingTomorrow) parts.push(_t('luke {0} (i morgen) er ikke fylt ut', [a.tomorrowDoor]))
     list.push({
       key: 'advent', to: '/admin/advent', icon: 'gift', count: adventCount,
-      tone: c.adventComplaintsOpen > 0 || missingToday ? 'alert' : adventCount > 0 || missingTomorrow ? 'todo' : 'ok',
+      tone: c.adventComplaintsOpen > 0 || changes > 0 || missingToday ? 'alert' : adventCount > 0 || missingTomorrow ? 'todo' : 'ok',
       title: _t('Julekalender'),
       detail: parts.join(' · ') || (a.tomorrowDoor ? _t('Luke {0} er klar for i morgen', [a.tomorrowDoor]) : _t('Alt er i orden'))
     })

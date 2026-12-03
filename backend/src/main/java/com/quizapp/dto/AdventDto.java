@@ -51,7 +51,8 @@ public final class AdventDto {
                                EntryDto entry, int jokersLeft, boolean jokerAllowed,
                                ResultDto result, List<HiddenAnswerDto> hidden, int entrants, int gamemasterPoints,
                                boolean provisional, List<CrowdAnswerDto> crowd,
-                               ComplaintDto complaint, boolean canComplain) {}
+                               ComplaintDto complaint, boolean canComplain,
+                               ChangeRequestDto changeRequest, boolean canEdit) {}
 
     /**
      * A player's complaint about how one of their answers was read. answerIndex: which of their four answers.
@@ -63,6 +64,15 @@ public final class AdventDto {
     public record ComplaintRequest(int answerIndex, Integer suggestedIndex, String comment) {}
 
     public record EntryRequest(List<String> answers, boolean risky, boolean useJoker) {}
+
+    /**
+     * A player's request to change answers already sent in on today's door. status: OPEN | ACCEPTED | REJECTED; used =
+     * the player has sent in again after a yes. canEdit on the door says whether they may send in again right now.
+     */
+    public record ChangeRequestDto(String reason, String status, boolean used, String adminNote) {}
+
+    /** confirmation must be AdventService.CHANGE_PHRASE, word for word. */
+    public record ChangeRequestRequest(String reason, String confirmation) {}
 
     public record ProfileRequest(boolean showName) {}
 
@@ -118,6 +128,16 @@ public final class AdventDto {
     public record ComplaintAcceptRequest(Integer answerIndex) {}
 
     public record ComplaintRejectRequest(String note) {}
+
+    /**
+     * A request to change sent-in answers, for the game master: who, which door, what they sent in, why. doorOpen: the
+     * door still takes answers today - once it closes, a yes is no use any more.
+     */
+    public record AdminChangeRequestDto(long id, int day, String category, String player, List<String> answers, boolean risky,
+                                        boolean jokerUsed, String reason, String status, boolean used, String adminNote,
+                                        boolean doorOpen, java.time.Instant createdAt) {}
+
+    public record ChangeRequestDecision(String note) {}
 
     /**
      * One player's entry, for the game master: who, when, the four answers and which hidden answer each was read as

@@ -10,6 +10,39 @@
     <LoadingSkeleton v-if="loading" />
 
     <template v-else-if="season">
+      <!-- players asking to change answers they already sent in: only today's door can still be changed -->
+      <section v-if="changes.length" class="dq-card adm-changes">
+        <h2 class="adm-changes-title">{{ $t('Søknader om å endre svar') }}</h2>
+        <p v-if="!waitingChanges.length" class="adm-changes-sub">{{ $t('Ingen venter på svar.') }}</p>
+        <p v-else class="adm-changes-sub">{{ $t('Svarer du ja, kan spilleren sende inn luka én gang til før midnatt.') }}</p>
+        <article v-for="c in waitingChanges" :key="c.id" class="adm-change">
+          <header class="adm-change-head">
+            <strong>{{ c.player }}</strong>
+            <span>{{ $t('Luke {0}', [c.day]) }} · {{ c.category }} · {{ timeLabel(c.createdAt) }}</span>
+          </header>
+          <p class="adm-change-reason">«{{ c.reason }}»</p>
+          <p class="adm-change-answers">
+            <span class="adm-change-k">{{ $t('Sendte inn:') }}</span> {{ c.answers.join(' · ') }}
+            <span v-if="c.jokerUsed" class="adm-change-tag"><AppIcon name="cards" /> {{ $t('joker') }}</span>
+            <span v-if="c.risky" class="adm-change-tag"><AppIcon name="dice" /> {{ $t('satset') }}</span>
+          </p>
+          <div class="adm-change-actions">
+            <input v-model="changeNotes[c.id]" class="adm-change-note" type="text" maxlength="300" :placeholder="$t('Melding til spilleren (valgfritt)')" />
+            <button class="btn btn-primary btn-sm" :disabled="decidingChange === c.id" @click="decideChange(c, true)">{{ $t('Ja, la hen endre') }}</button>
+            <button class="btn btn-secondary btn-sm" :disabled="decidingChange === c.id" @click="decideChange(c, false)">{{ $t('Nei') }}</button>
+          </div>
+        </article>
+        <details v-if="earlierChanges.length" class="adm-changes-earlier">
+          <summary>{{ $t('Tidligere søknader ({0})', [earlierChanges.length]) }}</summary>
+          <ul>
+            <li v-for="c in earlierChanges" :key="c.id">
+              <strong>{{ c.player }}</strong> · {{ $t('Luke {0}', [c.day]) }} · <span class="adm-change-state" :class="'is-' + changeState(c).tone">{{ changeState(c).label }}</span>
+              <div class="adm-change-reason is-small">«{{ c.reason }}»<template v-if="c.adminNote"> - {{ $t('ditt svar:') }} «{{ c.adminNote }}»</template></div>
+            </li>
+          </ul>
+        </details>
+      </section>
+
       <!-- the 24 doors -->
       <div class="adm-grid">
         <button
@@ -246,6 +279,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { t as _t, locale } from '../i18n'
 import api from '../services/api'
 import { TYPES, typeInfo } from '../services/advent'
+import { loadAdminOverview } from '../services/adminOverview'
 import AppIcon from './AppIcon.vue'
 
 const season = ref(null)
@@ -413,7 +447,40 @@ function timeLabel(iso) {
   return t.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
+// ---- requests to change sent-in answers
+const changes = ref([])
+const changeNotes = reactive({})
+const decidingChange = ref(null)
+const waitingChanges = computed(() => changes.value.filter(c => c.status === 'OPEN' && c.doorOpen))
+const earlierChanges = computed(() => changes.value.filter(c => !(c.status === 'OPEN' && c.doorOpen)))
+function changeState(c) {
+  if (c.status === 'ACCEPTED') return { tone: 'ok', label: c.used ? _t('fikk ja - har endret') : _t('fikk ja - har ikke endret ennå') }
+  if (c.status === 'REJECTED') return { tone: 'no', label: _t('fikk nei') }
+  return { tone: 'late', label: _t('luka stengte før du svarte') }
+}
+async function loadChanges() {
+  try {
+    changes.value = await api.adminGetAdventChangeRequests()
+  } catch (e) {
+    // the doors still work without this list
+  }
+}
+async function decideChange(c, accept) {
+  decidingChange.value = c.id
+  error.value = ''
+  try {
+    changes.value = await api.adminDecideAdventChange(c.id, accept, (changeNotes[c.id] || '').trim())
+    loadAdminOverview(true)
+  } catch (e) {
+    error.value = e.response?.data?.message || _t('Kunne ikke lagre svaret.')
+    loadChanges()
+  } finally {
+    decidingChange.value = null
+  }
+}
+
 onMounted(async () => {
+  loadChanges()
   try {
     season.value = await api.adminGetAdventSeason()
     const today = season.value.days.find(d => d.date === season.value.today)
@@ -575,6 +642,27 @@ async function approve(approved) {
 </script>
 
 <style scoped>
+.adm-changes { margin-bottom: 18px; border: 1px solid rgb(var(--gold-rgb) / 0.4); }
+.adm-changes-title { margin: 0; font-size: 1.1rem; }
+.adm-changes-sub { margin: 4px 0 10px; color: var(--text-dim); font-size: 0.9rem; }
+.adm-change { padding: 12px 0; border-top: 1px solid var(--rule); }
+.adm-change-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.adm-change-head span { color: var(--text-dim); font-size: 0.85rem; }
+.adm-change-reason { margin: 6px 0; font-style: italic; }
+.adm-change-reason.is-small { margin: 2px 0 8px; font-size: 0.88rem; color: var(--text-dim); }
+.adm-change-answers { margin: 0 0 8px; font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adm-change-k { color: var(--text-dim); }
+.adm-change-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; padding: 1px 8px; border-radius: 999px; background: rgb(var(--violet-rgb) / 0.16); color: var(--violet-ink, var(--violet)); }
+.adm-change-tag :deep(svg) { width: 12px; height: 12px; }
+.adm-change-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm-change-note { flex: 1 1 220px; min-width: 0; }
+.adm-changes-earlier { margin-top: 8px; font-size: 0.9rem; }
+.adm-changes-earlier summary { cursor: pointer; color: var(--text-dim); }
+.adm-changes-earlier ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.adm-change-state { font-size: 0.82rem; font-weight: 600; }
+.adm-change-state.is-ok { color: var(--teal-ink, var(--teal)); }
+.adm-change-state.is-no { color: var(--coral-ink, var(--coral)); }
+.adm-change-state.is-late { color: var(--text-dim); }
 .adm-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .adm-door { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 2px; background: var(--ink-raised); border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); cursor: pointer; }
 .adm-door-n { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }

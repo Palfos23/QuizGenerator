@@ -2,6 +2,7 @@ package com.quizapp.controller;
 
 import com.quizapp.dto.AdventDto.*;
 import com.quizapp.service.AdventAdminService;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 /** The game master's side of the advent calendar. /api/admin/** is already admin-only in SecurityConfig. */
@@ -73,6 +74,21 @@ public class AdminAdventController {
     @PostMapping("/complaints/{id}/reopen")
     public ReviewDto reopenComplaint(@PathVariable long id) {
         return adminService.reopenComplaint(id);
+    }
+
+    @GetMapping("/change-requests")
+    public List<AdminChangeRequestDto> changeRequests() {
+        return adminService.changeRequests();
+    }
+
+    @PostMapping("/change-requests/{id}/accept")
+    public List<AdminChangeRequestDto> acceptChange(@PathVariable long id, @RequestBody(required = false) ChangeRequestDecision request) {
+        return adminService.decideChange(id, true, request == null ? null : request.note());
+    }
+
+    @PostMapping("/change-requests/{id}/reject")
+    public List<AdminChangeRequestDto> rejectChange(@PathVariable long id, @RequestBody(required = false) ChangeRequestDecision request) {
+        return adminService.decideChange(id, false, request == null ? null : request.note());
     }
 
     @PostMapping("/days/{day}/approve")

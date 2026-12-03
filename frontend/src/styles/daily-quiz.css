@@ -582,6 +582,26 @@ a.dq-row:hover, .dq-row--link:hover {
   line-height: 1.45;
 }
 
+/* fair-play reminder above the questions */
+.dq-fairplay {
+  display: flex; gap: 12px; align-items: flex-start;
+  margin: 0 0 18px; padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(var(--gold-rgb) / 0.35);
+  background: rgb(var(--gold-rgb) / 0.08);
+  color: var(--text); font-size: 0.92rem; line-height: 1.5;
+}
+.dq-fairplay-icon { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--gold-rgb) / 0.16); color: var(--gold-ink, var(--gold)); }
+.dq-fairplay-icon svg { width: 18px; height: 18px; }
+.dq-fairplay-body strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+.dq-fairplay-body p { margin: 4px 0 0; color: var(--text-dim); }
+.dq-fairplay-ok {
+  margin-top: 10px; padding: 6px 12px; border-radius: var(--radius-sm);
+  border: 1px solid rgb(var(--gold-rgb) / 0.5); background: none; color: var(--text);
+  font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.dq-fairplay-ok:hover { background: rgb(var(--gold-rgb) / 0.12); }
+
 /* iOS-style switch */
 .dq-switch {
   display: flex;

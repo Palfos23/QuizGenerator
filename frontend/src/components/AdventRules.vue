@@ -5,6 +5,7 @@
       <li>{{ $t('Du velger 4 svar du tror passer. Spillmesteren har i skjul valgt sine egne svar.') }}</li>
       <li>{{ $t('Hvert svar du har som matcher et av spillmesterens, gir poeng. Målet er å tenke likt som spillmesteren - men helst ikke like åpenbart som alle andre.') }}</li>
       <li>{{ $t('Luka er åpen hele dagen og stenger ved midnatt. Du får se over svarene før du sender dem inn - men når de er sendt, kan de ikke endres. Dagen etter får du se spillmesterens svar og poengene dine.') }}</li>
+      <li>{{ $t('Angrer du på svarene? Mens luka er åpen kan du søke spillmesteren om å få endre dem - med en begrunnelse og en innrømmelse du må skrive selv. Det er ingen garanti for ja.') }}</li>
       <li>{{ $t('Treffer ingen av spillerne et eneste av svarene, får spillmesteren poeng.') }}</li>
     </ol>
 

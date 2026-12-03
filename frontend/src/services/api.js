@@ -728,6 +728,9 @@ export default {
   complainAdvent(day, answerIndex, suggestedIndex, comment) {
     return client.post(`/advent/days/${day}/complaint`, { answerIndex, suggestedIndex, comment }).then(r => r.data)
   },
+  requestAdventChange(day, reason, confirmation) {
+    return client.post(`/advent/days/${day}/change-request`, { reason, confirmation }).then(r => r.data)
+  },
   setAdventShowName(showName) {
     return client.put('/advent/profile', { showName })
   },
@@ -771,6 +774,12 @@ export default {
   },
   adminAcceptAdventComplaint(id, answerIndex) {
     return client.post(`/admin/advent/complaints/${id}/accept`, { answerIndex }).then(r => r.data)
+  },
+  adminGetAdventChangeRequests() {
+    return client.get('/admin/advent/change-requests').then(r => r.data)
+  },
+  adminDecideAdventChange(id, accept, note) {
+    return client.post(`/admin/advent/change-requests/${id}/${accept ? 'accept' : 'reject'}`, { note }).then(r => r.data)
   },
   adminRejectAdventComplaint(id, note) {
     return client.post(`/admin/advent/complaints/${id}/reject`, { note }).then(r => r.data)

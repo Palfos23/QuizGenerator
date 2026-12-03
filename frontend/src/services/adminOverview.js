@@ -29,7 +29,10 @@ export function adminBadge(key) {
   if (!c) return null
   const pick = (n, tone) => (n > 0 ? { n, tone } : null)
   if (key === 'daily') return pick(c.dailyAnswersPending + c.dailyComplaintsOpen, c.dailyComplaintsOpen > 0 ? 'alert' : 'todo')
-  if (key === 'advent') return pick(c.adventComplaintsOpen + c.adventDoorsToReview, c.adventComplaintsOpen > 0 ? 'alert' : 'todo')
+  if (key === 'advent') {
+    const urgent = c.adventComplaintsOpen + (c.adventChangeRequestsOpen || 0) // change requests only count while their door is open today
+    return pick(urgent + c.adventDoorsToReview, urgent > 0 ? 'alert' : 'todo')
+  }
   if (key === 'submissions') return pick(c.submissionsPending, 'todo')
   if (key === 'reports') return pick(c.reportsOpen, 'alert')
   return null

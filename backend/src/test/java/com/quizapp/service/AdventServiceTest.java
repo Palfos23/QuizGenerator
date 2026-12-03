@@ -35,6 +35,7 @@ class AdventServiceTest {
     @Autowired private AdventClock adventClock;
     @Autowired private AdventComplaintRepository complaintRepository;
     @Autowired private AdventAnswerLinkRepository linkRepository;
+    @Autowired private AdventChangeRequestRepository changeRequestRepository;
 
     private static final int YEAR = 2031;
     private final List<AppUser> users = new ArrayList<>();
@@ -52,12 +53,14 @@ class AdventServiceTest {
             aliasRepository.deleteByDayIdIn(dayIds);
             complaintRepository.deleteByDayIdIn(dayIds);
             linkRepository.deleteByDayIdIn(dayIds);
+            changeRequestRepository.deleteByDayIdIn(dayIds);
             dayRepository.deleteAllById(dayIds);
         }
         for (AppUser u : users) {
             profileRepository.deleteById(u.getId());
             entryRepository.deleteByUserId(u.getId());
             complaintRepository.deleteByUserId(u.getId());
+            changeRequestRepository.deleteByUserId(u.getId());
             if (appUserRepository.existsById(u.getId())) appUserRepository.deleteById(u.getId());
         }
         users.clear();
@@ -201,6 +204,72 @@ class AdventServiceTest {
         assertThat(entryRepository.countByDayId(dayRepository.findBySeasonYearAndDayNumber(YEAR, 4).orElseThrow().getId())).isEqualTo(1);
         // and once the day is over there is nothing to send in either
         assertThatThrownBy(() -> service.submit(u.getEmail(), 4, new EntryRequest(List.of("a", "b", "c", "e"), false, false), d(5)))
+                .hasMessageContaining("stengt");
+    }
+
+    @Test
+    void aPlayerMayAskToChangeOnceWithTheSentenceAndAYesAllowsOneNewSendIn() {
+        normalDoor(4);
+        AppUser u = user("Angrer");
+        AppUser other = user("Fornøyd");
+        // nothing sent in yet: nothing to change
+        assertThatThrownBy(() -> service.requestChange(u.getEmail(), 4, new ChangeRequestRequest("Feil", AdventService.CHANGE_PHRASE), d(4)))
+                .hasMessageContaining("ikke sendt inn");
+        play(u, 4, "Oslo", "Kristiansand", "Stavanger", "Drammen");
+        play(other, 4, "Oslo", "Bergen", "Hamar", "Skien");
+
+        assertThatThrownBy(() -> service.requestChange(u.getEmail(), 4, new ChangeRequestRequest(" ", AdventService.CHANGE_PHRASE), d(4)))
+                .hasMessageContaining("hvorfor");
+        assertThatThrownBy(() -> service.requestChange(u.getEmail(), 4, new ChangeRequestRequest("Trykket for fort",
+                "jeg er dum og leste ikke reglene godt nok, versåsnill gi meg en sjanse til"), d(4))).hasMessageContaining("nøyaktig");
+        DayDetailDto asked = service.requestChange(u.getEmail(), 4,
+                new ChangeRequestRequest("Trykket for fort", "  " + AdventService.CHANGE_PHRASE + " "), d(4));
+        assertThat(asked.changeRequest().status()).isEqualTo("OPEN");
+        assertThat(asked.canEdit()).isFalse();
+        assertThatThrownBy(() -> service.requestChange(u.getEmail(), 4, new ChangeRequestRequest("Igjen", AdventService.CHANGE_PHRASE), d(4)))
+                .hasMessageContaining("allerede søkt");
+        // still final until the game master says yes
+        assertThatThrownBy(() -> play(u, 4, "Oslo", "Bergen", "Stavanger", "Drammen")).hasMessageContaining("allerede sendt inn");
+
+        List<AdminChangeRequestDto> list = admin.changeRequests(d(4));
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).answers()).containsExactly("Oslo", "Kristiansand", "Stavanger", "Drammen");
+        assertThat(list.get(0).doorOpen()).isTrue();
+        admin.decideChange(list.get(0).id(), true, "Greit, én gang", d(4));
+        assertThat(service.dayDetail(u.getEmail(), 4, d(4)).canEdit()).isTrue();
+
+        DayDetailDto changed = play(u, 4, "Oslo", "Bergen", "Stavanger", "Drammen");
+        assertThat(changed.entry().answers()).containsExactly("Oslo", "Bergen", "Stavanger", "Drammen");
+        assertThat(changed.canEdit()).isFalse();
+        assertThat(changed.changeRequest().used()).isTrue();
+        assertThat(entryRepository.countByDayId(dayRepository.findBySeasonYearAndDayNumber(YEAR, 4).orElseThrow().getId())).isEqualTo(2);
+        // the yes was good for one change only
+        assertThatThrownBy(() -> play(u, 4, "Oslo", "Bergen", "Tromsø", "Drammen")).hasMessageContaining("allerede sendt inn");
+        assertThat(closed(u, 4).result().matches()).isEqualTo(2);
+    }
+
+    @Test
+    void aRequestToChangeCanBeTurnedDownAndCannotBeGrantedOnceTheDoorHasClosed() {
+        normalDoor(4);
+        AppUser u = user("Avvist");
+        AppUser late = user("Sen");
+        play(u, 4, "Oslo", "Kristiansand", "Stavanger", "Drammen");
+        play(late, 4, "Oslo", "Kristiansand", "Stavanger", "Drammen");
+        service.requestChange(u.getEmail(), 4, new ChangeRequestRequest("Ombestemte meg", AdventService.CHANGE_PHRASE), d(4));
+        service.requestChange(late.getEmail(), 4, new ChangeRequestRequest("Glemte Bergen", AdventService.CHANGE_PHRASE), d(4));
+
+        long first = admin.changeRequests(d(4)).stream().filter(r -> r.reason().equals("Ombestemte meg")).findFirst().orElseThrow().id();
+        admin.decideChange(first, false, "Svarene er endelige", d(4));
+        DayDetailDto no = service.dayDetail(u.getEmail(), 4, d(4));
+        assertThat(no.changeRequest().status()).isEqualTo("REJECTED");
+        assertThat(no.changeRequest().adminNote()).isEqualTo("Svarene er endelige");
+        assertThat(no.canEdit()).isFalse();
+        assertThatThrownBy(() -> admin.decideChange(first, true, null, d(4))).hasMessageContaining("allerede besvart");
+
+        long second = admin.changeRequests(d(5)).stream().filter(r -> r.reason().equals("Glemte Bergen")).findFirst().orElseThrow().id();
+        assertThat(admin.changeRequests(d(5)).stream().allMatch(r -> !r.doorOpen())).isTrue();
+        assertThatThrownBy(() -> admin.decideChange(second, true, null, d(5))).hasMessageContaining("stengt");
+        assertThatThrownBy(() -> service.requestChange(u.getEmail(), 4, new ChangeRequestRequest("x", AdventService.CHANGE_PHRASE), d(5)))
                 .hasMessageContaining("stengt");
     }
 

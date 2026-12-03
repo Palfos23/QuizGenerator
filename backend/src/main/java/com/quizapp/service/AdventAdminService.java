@@ -4,12 +4,14 @@ import com.quizapp.dto.AdventDto.*;
 import com.quizapp.exception.ResourceNotFoundException;
 import com.quizapp.model.AdventAlias;
 import com.quizapp.model.AdventAnswerLink;
+import com.quizapp.model.AdventChangeRequest;
 import com.quizapp.model.AdventComplaint;
 import com.quizapp.model.AdventDay;
 import com.quizapp.model.AdventEntry;
 import com.quizapp.model.AdventType;
 import com.quizapp.repository.AdventAliasRepository;
 import com.quizapp.repository.AdventAnswerLinkRepository;
+import com.quizapp.repository.AdventChangeRequestRepository;
 import com.quizapp.repository.AdventComplaintRepository;
 import com.quizapp.repository.AdventDayRepository;
 import com.quizapp.repository.AdventEntryRepository;
@@ -38,12 +40,15 @@ public class AdventAdminService {
     private final AppUserRepository userRepository;
     private final AdventComplaintRepository complaintRepository;
     private final AdventAnswerLinkRepository linkRepository;
+    private final AdventChangeRequestRepository changeRequestRepository;
     static final int MAX_VALID_ANSWERS = 80;
     static final int MAX_NOTE = 300;
 
     public AdventAdminService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
                               AdventAliasRepository aliasRepository, AdventClock clock, AppUserRepository userRepository,
-                              AdventComplaintRepository complaintRepository, AdventAnswerLinkRepository linkRepository) {
+                              AdventComplaintRepository complaintRepository, AdventAnswerLinkRepository linkRepository,
+                              AdventChangeRequestRepository changeRequestRepository) {
+        this.changeRequestRepository = changeRequestRepository;
         this.complaintRepository = complaintRepository;
         this.linkRepository = linkRepository;
         this.clock = clock;
@@ -329,6 +334,66 @@ public class AdventAdminService {
         return review(n, today);
     }
 
+    // ------------------------------------------------------------------ requests to change sent-in answers
+
+    @Transactional(readOnly = true)
+    public List<AdminChangeRequestDto> changeRequests() {
+        return changeRequests(clock.today());
+    }
+
+    /**
+     * This season's requests to change sent-in answers: the ones still waiting on a door that is open first, then the
+     * rest, newest first. Each comes with what the player sent in, so the game master can see what they'd be changing.
+     */
+    @Transactional(readOnly = true)
+    List<AdminChangeRequestDto> changeRequests(LocalDate today) {
+        int year = AdventService.seasonYear(today);
+        Map<Long, AdventDay> days = dayRepository.findBySeasonYearOrderByDayNumberAsc(year).stream()
+                .collect(Collectors.toMap(AdventDay::getId, d -> d));
+        if (days.isEmpty()) return List.of();
+        List<AdventChangeRequest> all = changeRequestRepository.findByDayIdIn(days.keySet());
+        if (all.isEmpty()) return List.of();
+        Map<String, AdventEntry> entries = entryRepository.findByDayIdIn(days.keySet()).stream()
+                .collect(Collectors.toMap(e -> e.getDayId() + ":" + e.getUserId(), e -> e, (a, b) -> a));
+        Map<Long, String> names = userRepository.findAllById(all.stream().map(AdventChangeRequest::getUserId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(AppUser::getId, this::displayName));
+        return all.stream().map(c -> {
+                    AdventDay d = days.get(c.getDayId());
+                    AdventEntry e = entries.get(c.getDayId() + ":" + c.getUserId());
+                    boolean open = AdventService.doorDate(year, d.getDayNumber()).equals(today);
+                    return new AdminChangeRequestDto(c.getId(), d.getDayNumber(), d.getCategory(), names.getOrDefault(c.getUserId(), "?"),
+                            e == null ? List.of() : e.getAnswers(), e != null && e.isRisky(), e != null && e.isJokerUsed(),
+                            c.getReason(), c.getStatus().name(), c.isUsed(), c.getAdminNote(), open, c.getCreatedAt());
+                })
+                .sorted(Comparator.comparing((AdminChangeRequestDto r) -> !("OPEN".equals(r.status()) && r.doorOpen()))
+                        .thenComparing(AdminChangeRequestDto::createdAt, Comparator.reverseOrder()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public List<AdminChangeRequestDto> decideChange(long id, boolean accept, String note) {
+        return decideChange(id, accept, note, clock.today());
+    }
+
+    /** Yes lets the player send the door in once more (while it is open); no sends the note back. */
+    @Transactional
+    List<AdminChangeRequestDto> decideChange(long id, boolean accept, String note, LocalDate today) {
+        AdventChangeRequest c = changeRequestRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Fant ikke søknaden."));
+        if (c.getStatus() != AdventChangeRequest.Status.OPEN) throw new IllegalStateException("Søknaden er allerede besvart.");
+        AdventDay d = dayRepository.findById(c.getDayId()).orElseThrow(() -> new ResourceNotFoundException("Fant ikke luka."));
+        if (accept && !AdventService.doorDate(d.getSeasonYear(), d.getDayNumber()).equals(today)) {
+            throw new IllegalStateException("Luka er stengt - spilleren kan ikke endre svarene lenger.");
+        }
+        String clean = note == null ? "" : note.replaceAll("\\s+", " ").trim();
+        if (clean.length() > 300) throw new IllegalArgumentException("Meldingen kan ikke være lengre enn 300 tegn.");
+        c.setStatus(accept ? AdventChangeRequest.Status.ACCEPTED : AdventChangeRequest.Status.REJECTED);
+        c.setAdminNote(clean.isEmpty() ? null : clean);
+        c.setResolvedAt(java.time.Instant.now());
+        changeRequestRepository.save(c);
+        return changeRequests(today);
+    }
+
     private String displayName(AppUser u) {
         return u.getName() != null && !u.getName().isBlank() ? u.getName() : u.getEmail();
     }
@@ -552,6 +617,7 @@ public class AdventAdminService {
             aliasRepository.deleteByDayIdIn(ids);
             linkRepository.deleteByDayIdIn(ids);
             complaintRepository.deleteByDayIdIn(ids);
+            changeRequestRepository.deleteByDayIdIn(ids);
             days.forEach(d -> d.setApproved(false));
             dayRepository.saveAll(days);
         }

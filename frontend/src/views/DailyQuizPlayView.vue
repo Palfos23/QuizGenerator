@@ -30,6 +30,18 @@
     <template v-else-if="state">
       <!-- ---------- Answering ---------- -->
       <form v-if="state.attemptStatus === 'IN_PROGRESS'" @submit.prevent="onSubmitClick">
+        <!-- Fair play: shown until it is put away, then again a week later -->
+        <aside v-if="showFairPlay" class="dq-fairplay" :aria-label="$t('Spill rent')">
+          <span class="dq-fairplay-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>
+          </span>
+          <div class="dq-fairplay-body">
+            <strong>{{ $t('Spill rent') }}</strong>
+            <p>{{ $t('Ikke google, spør noen eller bruk AI underveis. Juks er ikke gøy - verken for deg selv eller for alle som spiller ærlig.') }}</p>
+            <p>{{ $t('Vi i Quizzes kan ikke se om noen jukser, så det er opp til deg. Trenger du hjelp til et svar, så kan du det faktisk ikke - og da er det bedre å innse det og heller lære noe nytt når fasiten kommer.') }}</p>
+            <button type="button" class="dq-fairplay-ok" @click="hideFairPlay">{{ $t('Skjønner - jeg spiller rent') }}</button>
+          </div>
+        </aside>
         <div class="dq-progress">
           <div class="dq-progress-label">
             <span><strong>{{ answeredCount }}</strong> {{ $t('av') }} {{ state.questions.length }} {{ $t('besvart') }}</span>
@@ -259,6 +271,30 @@ let quizId = route.params.id
 // and handed in through the normal submit once they have signed in - see adoptVisitorDraft().
 const visitor = computed(() => !auth.isAuthenticated.value || auth.isGuest.value)
 const VISITOR_DRAFT_KEY = 'dq_visitor_draft'
+
+// ---- the fair-play reminder: put away with one tap, back again a week later (counted in quiz days, so it follows the
+// quiz's date rather than the clock on this device)
+const FAIRPLAY_KEY = 'dq_fairplay_ok'
+const FAIRPLAY_EVERY_DAYS = 7
+const fairPlayOk = ref(readFairPlay())
+function readFairPlay() {
+  try { return localStorage.getItem(FAIRPLAY_KEY) } catch (e) { return null }
+}
+function daysBetween(fromIso, toIso) {
+  return Math.round((Date.parse(toIso + 'T00:00:00Z') - Date.parse(fromIso + 'T00:00:00Z')) / 86400000)
+}
+const showFairPlay = computed(() => {
+  if (!state.value) return false
+  const seen = fairPlayOk.value
+  if (!seen || !/^\d{4}-\d{2}-\d{2}$/.test(seen)) return true
+  const gap = daysBetween(seen, state.value.quizDate)
+  // an older quiz played later (gap below 0) doesn't bring it back either
+  return gap >= FAIRPLAY_EVERY_DAYS
+})
+function hideFairPlay() {
+  fairPlayOk.value = state.value.quizDate
+  try { localStorage.setItem(FAIRPLAY_KEY, state.value.quizDate) } catch (e) { /* private mode - shows again next visit */ }
+}
 
 function readVisitorDraft() {
   try { return JSON.parse(localStorage.getItem(VISITOR_DRAFT_KEY)) } catch (e) { return null }

@@ -43,13 +43,19 @@ public class AdventService {
     private final AdventProfileRepository profileRepository;
     private final AppUserRepository appUserRepository;
     private final AdventComplaintRepository complaintRepository;
+    private final AdventChangeRequestRepository changeRequestRepository;
     private final AdventClock clock;
     static final int MAX_COMPLAINT_COMMENT = 300;
+    static final int MAX_CHANGE_REASON = 500;
+    /** Typed word for word by a player who wants to change answers they already sent in - the rules said it is final. */
+    public static final String CHANGE_PHRASE = "Jeg er dum og leste ikke reglene godt nok, versåsnill gi meg en sjanse til";
 
     public AdventService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
                          AdventAliasRepository aliasRepository, AdventProfileRepository profileRepository,
-                         AppUserRepository appUserRepository, AdventComplaintRepository complaintRepository, AdventClock clock) {
+                         AppUserRepository appUserRepository, AdventComplaintRepository complaintRepository,
+                         AdventChangeRequestRepository changeRequestRepository, AdventClock clock) {
         this.complaintRepository = complaintRepository;
+        this.changeRequestRepository = changeRequestRepository;
         this.dayRepository = dayRepository;
         this.entryRepository = entryRepository;
         this.aliasRepository = aliasRepository;
@@ -319,9 +325,11 @@ public class AdventService {
                 .filter(e -> e.getUserId().equals(myId) && e.isJokerUsed()).count();
         int jokersLeft = Math.max(0, AdventScoring.JOKERS_PER_SEASON - usedElsewhere);
 
+        AdventChangeRequest change = myId == null || mine == null ? null
+                : changeRequestRepository.findByDayIdAndUserId(day.getId(), myId).orElse(null);
         if ("OPEN".equals(status)) {
             return new DayDetailDto(n, s.date(n), status, day.getCategory(), day.getType().name(), finale, entry, jokersLeft, !finale,
-                    null, null, 0, 0, false, null, null, false);
+                    null, null, 0, 0, false, null, null, false, changeDto(change), mayChange(change));
         }
 
         DayResult result = s.results.get(n);
@@ -342,7 +350,16 @@ public class AdventService {
                 && java.util.stream.IntStream.range(0, er.answerMatches().length).anyMatch(i -> complainable(day.getType(), er, i));
         return new DayDetailDto(n, s.date(n), status, day.getCategory(), day.getType().name(), finale, entry, jokersLeft, false,
                 resultDto, hiddenDtos, result.entrants, result.gamemasterPoints, !day.isApproved(),
-                crowd(entries, hidden, corrections, result.entrants), complaintDto(complaint), canComplain);
+                crowd(entries, hidden, corrections, result.entrants), complaintDto(complaint), canComplain, changeDto(change), false);
+    }
+
+    private static ChangeRequestDto changeDto(AdventChangeRequest c) {
+        return c == null ? null : new ChangeRequestDto(c.getReason(), c.getStatus().name(), c.isUsed(), c.getAdminNote());
+    }
+
+    // the game master said yes, and the player hasn't sent in again yet
+    private static boolean mayChange(AdventChangeRequest c) {
+        return c != null && c.getStatus() == AdventChangeRequest.Status.ACCEPTED && !c.isUsed();
     }
 
     private static ComplaintDto complaintDto(AdventComplaint c) {
@@ -493,9 +510,13 @@ public class AdventService {
         Season s = openSeason(day, today);
         if (!"OPEN".equals(s.status(day))) throw new IllegalStateException("Denne luka er stengt.");
         AdventDay d = s.days.get(day);
-        // sent in is sent in: no changing the answers (or the joker or risk choice) afterwards
-        if (entryRepository.findByDayIdAndUserId(d.getId(), user.getId()).isPresent()) {
-            throw new IllegalStateException("Du har allerede sendt inn svarene dine for denne luka - de kan ikke endres.");
+        // sent in is sent in: no changing the answers (or the joker or risk choice) afterwards - unless the game master
+        // said yes to a change request, which is good for one new send-in
+        AdventEntry existing = entryRepository.findByDayIdAndUserId(d.getId(), user.getId()).orElse(null);
+        AdventChangeRequest change = null;
+        if (existing != null) {
+            change = changeRequestRepository.findByDayIdAndUserId(d.getId(), user.getId()).filter(AdventService::mayChange)
+                    .orElseThrow(() -> new IllegalStateException("Du har allerede sendt inn svarene dine for denne luka - de kan ikke endres."));
         }
 
         List<String> answers = cleanAnswers(request.answers());
@@ -509,7 +530,7 @@ public class AdventService {
             if (usedElsewhere >= AdventScoring.JOKERS_PER_SEASON) throw new IllegalArgumentException("Du har brukt alle jokerne dine.");
         }
 
-        AdventEntry entry = new AdventEntry();
+        AdventEntry entry = existing != null ? existing : new AdventEntry();
         entry.setDayId(d.getId());
         entry.setUserId(user.getId());
         entry.setAnswers(answers);
@@ -517,9 +538,54 @@ public class AdventService {
         entry.setJokerUsed(useJoker);
         entry.setSubmittedAt(java.time.Instant.now());
         AdventEntry saved = entryRepository.save(entry);
+        if (change != null) {
+            change.setUsed(true);
+            changeRequestRepository.save(change);
+        }
 
         // reflect the save in the loaded season, then answer from it
-        s.entriesByDay.computeIfAbsent(d.getId(), k -> new ArrayList<>()).add(saved);
+        List<AdventEntry> dayEntries = s.entriesByDay.computeIfAbsent(d.getId(), k -> new ArrayList<>());
+        dayEntries.removeIf(e -> e.getUserId().equals(user.getId()));
+        dayEntries.add(saved);
+        return detail(s, day, user.getId());
+    }
+
+    // ------------------------------------------------------------------ asking to change sent-in answers
+
+    @Transactional
+    public DayDetailDto requestChange(String email, int day, ChangeRequestRequest request) {
+        return requestChange(email, day, request, clock.today());
+    }
+
+    /**
+     * Sent-in answers are final, but a player who regrets them may ask the game master, once per door, while the door is
+     * open: with a reason, and with CHANGE_PHRASE typed exactly (only spaces at the ends and doubled spaces are forgiven).
+     */
+    @Transactional
+    DayDetailDto requestChange(String email, int day, ChangeRequestRequest request, LocalDate today) {
+        AppUser user = findPlayer(email).orElseThrow(() -> new IllegalStateException("Bare spillere kan delta i julekalenderen."));
+        Season s = openSeason(day, today);
+        if (!"OPEN".equals(s.status(day))) throw new IllegalStateException("Luka er stengt - svarene kan ikke endres lenger.");
+        AdventDay d = s.days.get(day);
+        if (entryRepository.findByDayIdAndUserId(d.getId(), user.getId()).isEmpty()) {
+            throw new IllegalStateException("Du har ikke sendt inn svar på denne luka ennå.");
+        }
+        if (changeRequestRepository.findByDayIdAndUserId(d.getId(), user.getId()).isPresent()) {
+            throw new IllegalStateException("Du har allerede søkt om å endre svarene på denne luka.");
+        }
+        String reason = request.reason() == null ? "" : request.reason().replaceAll("\\s+", " ").trim();
+        if (reason.isEmpty()) throw new IllegalArgumentException("Skriv hvorfor du vil endre svarene.");
+        if (reason.length() > MAX_CHANGE_REASON) {
+            throw new IllegalArgumentException("Begrunnelsen kan ikke være lengre enn " + MAX_CHANGE_REASON + " tegn.");
+        }
+        String typed = request.confirmation() == null ? "" : request.confirmation().replaceAll("\\s+", " ").trim();
+        if (!CHANGE_PHRASE.equals(typed)) throw new IllegalArgumentException("Setningen må skrives nøyaktig som vist.");
+
+        AdventChangeRequest c = new AdventChangeRequest();
+        c.setDayId(d.getId());
+        c.setUserId(user.getId());
+        c.setReason(reason);
+        changeRequestRepository.save(c);
         return detail(s, day, user.getId());
     }
 

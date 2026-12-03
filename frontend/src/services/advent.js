@@ -47,6 +47,10 @@ export const TYPES = {
   }
 }
 
+// A player who wants to change answers they already sent in must type this, word for word, to send the request. It is
+// checked on the server (AdventService.CHANGE_PHRASE) and stays Norwegian in every language.
+export const CHANGE_PHRASE = 'Jeg er dum og leste ikke reglene godt nok, versåsnill gi meg en sjanse til'
+
 export function typeInfo(type) {
   return TYPES[type] || TYPES.NORMAL
 }

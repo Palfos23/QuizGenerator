@@ -34,14 +34,55 @@
       </section>
 
       <!-- ============================================================ open, already sent in: final -->
-      <section v-if="detail.status === 'OPEN' && detail.entry" class="dq-card adv-form">
+      <section v-if="detail.status === 'OPEN' && detail.entry && !editing" class="dq-card adv-form">
         <h2 class="adv-sent-title">✓ {{ $t('Svarene dine er sendt inn') }}</h2>
         <ol class="adv-sent-list">
           <li v-for="(a, i) in detail.entry.answers" :key="i">{{ a }}</li>
         </ol>
         <p v-if="detail.entry.risky" class="adv-hint" style="margin:0 0 6px;"><AppIcon name="dice" /> {{ $t('Du satset') }}</p>
         <p v-if="detail.entry.jokerUsed" class="adv-hint" style="margin:0 0 6px;"><AppIcon name="cards" /> {{ $t('Du brukte en joker på denne luka') }}</p>
-        <p class="adv-hint" style="margin:10px 0 0;">{{ $t('Svarene kan ikke endres. Luka stenger ved midnatt - i morgen får du se spillmesterens svar og poengene dine.') }}</p>
+        <p v-if="!detail.canEdit" class="adv-hint" style="margin:10px 0 0;">{{ $t('Svarene kan ikke endres. Luka stenger ved midnatt - i morgen får du se spillmesterens svar og poengene dine.') }}</p>
+
+        <!-- Regret: ask the game master for one more go -->
+        <div class="adv-change">
+          <template v-if="cr">
+            <div v-if="cr.status === 'OPEN'" class="adv-change-status">
+              <strong>{{ $t('Søknaden er sendt') }}</strong>
+              <p>{{ $t('Spillmesteren ser på den. Svarer spillmesteren ikke før midnatt, står svarene over.') }}</p>
+            </div>
+            <div v-else-if="cr.status === 'ACCEPTED' && !cr.used" class="adv-change-status is-ok">
+              <strong>{{ $t('Spillmesteren sa ja!') }}</strong>
+              <p>{{ $t('Du kan endre svarene én gang før midnatt. Når du sender inn igjen, er det endelig.') }}</p>
+              <p v-if="cr.adminNote" class="adv-change-note">«{{ cr.adminNote }}»</p>
+              <button class="btn btn-primary" @click="startEditing">{{ $t('Endre svarene') }}</button>
+            </div>
+            <div v-else-if="cr.status === 'ACCEPTED'" class="adv-change-status">
+              <strong>{{ $t('Du har brukt sjansen din') }}</strong>
+              <p>{{ $t('Svarene over er de nye - nå er de endelige.') }}</p>
+            </div>
+            <div v-else class="adv-change-status is-no">
+              <strong>{{ $t('Spillmesteren sa nei') }}</strong>
+              <p v-if="cr.adminNote" class="adv-change-note">«{{ cr.adminNote }}»</p>
+              <p>{{ $t('Svarene står som de er.') }}</p>
+            </div>
+          </template>
+          <button v-else-if="!changeOpen" type="button" class="adv-change-link" @click="changeOpen = true">{{ $t('Angrer du? Søk om å endre svarene') }}</button>
+          <form v-else class="adv-change-form" @submit.prevent="sendChange">
+            <h3 class="adv-change-title">{{ $t('Søk om å endre svarene') }}</h3>
+            <p class="adv-hint">{{ $t('Svarene er endelige når de er sendt inn - det sto i reglene. Spillmesteren kan gi deg én ny sjanse mens luka er åpen, men bare med en god grunn. Du kan søke én gang per luke.') }}</p>
+            <label for="adv-change-reason" class="adv-change-label">{{ $t('Hvorfor vil du endre svarene?') }}</label>
+            <textarea id="adv-change-reason" v-model="changeReason" class="adv-input" rows="3" maxlength="500" :placeholder="$t('For eksempel: Jeg trykket send før jeg var ferdig med det siste svaret.')"></textarea>
+            <label for="adv-change-phrase" class="adv-change-label">{{ $t('Skriv denne setningen nøyaktig for å sende søknaden:') }}</label>
+            <p class="adv-phrase" aria-hidden="true">{{ CHANGE_PHRASE }}</p>
+            <input id="adv-change-phrase" v-model="changePhrase" class="adv-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" :aria-label="$t('Skriv: {0}', [CHANGE_PHRASE])" @paste.prevent="pasteNote = true" />
+            <p v-if="pasteNote && !phraseOk" class="adv-change-paste">{{ $t('Nei nei - den må du skrive selv.') }}</p>
+            <p class="adv-change-check" :class="{ 'is-ok': phraseOk }">{{ phraseOk ? '✓ ' + $t('Riktig skrevet') : $t('Setningen må være helt lik - store og små bokstaver og komma også.') }}</p>
+            <div class="adv-submit">
+              <button class="btn btn-primary" type="submit" :disabled="!changeReady || sendingChange" :aria-busy="sendingChange">{{ sendingChange ? $t('Sender…') : $t('Send søknaden') }}</button>
+              <button class="btn btn-secondary" type="button" :disabled="sendingChange" @click="changeOpen = false">{{ $t('Avbryt') }}</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <!-- ============================================================ open: look them over, then send -->
@@ -105,6 +146,7 @@
 
         <div class="adv-submit">
           <button class="btn btn-primary" @click="lookOver">{{ $t('Se over svarene') }}</button>
+          <button v-if="editing" class="btn btn-secondary" @click="stopEditing">{{ $t('Avbryt - behold de gamle') }}</button>
         </div>
         <p class="adv-hint" style="margin-bottom:0;">{{ $t('Du får se over svarene før de sendes. Når de er sendt inn, kan de ikke endres. Dagen etter får du se spillmesterens svar og poengene dine.') }}</p>
       </section>
@@ -225,7 +267,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { t as _t, locale } from '../i18n'
 import api from '../services/api'
-import { typeInfo, shareText, shareOrCopy } from '../services/advent'
+import { typeInfo, shareText, shareOrCopy, CHANGE_PHRASE } from '../services/advent'
 import AppIcon from '../components/AppIcon.vue'
 
 const route = useRoute()
@@ -307,6 +349,41 @@ function matchOf(i) {
   return detail.value?.result?.answerMatches?.[i] ?? -1
 }
 
+// ---- asking to change answers already sent in (one request per door; a yes allows one new send-in)
+const editing = ref(false)
+const changeOpen = ref(false)
+const changeReason = ref('')
+const changePhrase = ref('')
+const pasteNote = ref(false)
+const sendingChange = ref(false)
+const cr = computed(() => detail.value?.changeRequest || null)
+// the server forgives spaces at the ends and doubled spaces, nothing else
+const phraseOk = computed(() => changePhrase.value.replace(/\s+/g, ' ').trim() === CHANGE_PHRASE)
+const changeReady = computed(() => phraseOk.value && changeReason.value.trim().length > 0)
+async function sendChange() {
+  if (!changeReady.value) return
+  sendingChange.value = true
+  error.value = ''
+  try {
+    apply(await api.requestAdventChange(day.value, changeReason.value.trim(), changePhrase.value))
+    changeOpen.value = false
+  } catch (e) {
+    error.value = e.response?.data?.message || _t('Kunne ikke sende søknaden.')
+  } finally {
+    sendingChange.value = false
+  }
+}
+function startEditing() {
+  editing.value = true
+  understood.value = false
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+function stopEditing() {
+  editing.value = false
+  reviewing.value = false
+  apply(detail.value) // back to what was sent in
+}
+
 // ---- complaints
 const complainAt = ref(null)
 const suggest = ref(null)
@@ -368,6 +445,11 @@ async function load() {
   reviewing.value = false
   understood.value = false
   complainAt.value = null
+  editing.value = false
+  changeOpen.value = false
+  changeReason.value = ''
+  changePhrase.value = ''
+  pasteNote.value = false
   try {
     apply(await api.getAdventDay(day.value))
   } catch (e) {
@@ -402,6 +484,7 @@ async function save() {
   try {
     apply(await api.submitAdventEntry(day.value, { answers: cleanAnswers.value, risky: risky.value, useJoker: useJoker.value }))
     reviewing.value = false
+    editing.value = false
   } catch (e) {
     error.value = e.response?.data?.message || _t('Kunne ikke sende inn svarene.')
     reviewing.value = false
@@ -488,6 +571,23 @@ async function share() {
 .adv-notice.is-teal { border-color: rgb(var(--teal-rgb) / 0.5); background: rgb(var(--teal-rgb) / 0.07); }
 .adv-notice.is-teal .adv-notice-icon { background: rgb(var(--teal-rgb) / 0.18); color: var(--teal); }
 .adv-understood { margin-top: 12px; }
+.adv-change { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.adv-change-link { border: none; background: none; padding: 0; color: var(--text-dim); font: inherit; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.adv-change-link:hover { color: var(--text); }
+.adv-change-title { margin: 0 0 6px; font-size: 1.1rem; }
+.adv-change-label { display: block; margin: 12px 0 6px; font-weight: 600; font-size: 0.92rem; text-transform: none; letter-spacing: normal; color: var(--text); }
+.adv-change-form textarea, .adv-change-form input { width: 100%; box-sizing: border-box; font: inherit; }
+.adv-change-form textarea { resize: vertical; }
+.adv-phrase { margin: 0 0 8px; padding: 10px 12px; border-left: 3px solid var(--gold); background: rgb(var(--gold-rgb) / 0.08); font-style: italic; user-select: none; -webkit-user-select: none; }
+.adv-change-check { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-dim); }
+.adv-change-check.is-ok { color: var(--teal-ink, var(--teal)); font-weight: 600; }
+.adv-change-paste { margin: 6px 0 0; font-size: 0.85rem; color: var(--coral-ink, var(--coral)); font-weight: 600; }
+.adv-change-status { padding: 12px 14px; border-radius: var(--radius-sm); background: rgb(var(--fg-rgb) / 0.05); }
+.adv-change-status p { margin: 4px 0 0; font-size: 0.92rem; }
+.adv-change-status .btn { margin-top: 10px; }
+.adv-change-status.is-ok { background: rgb(var(--teal-rgb) / 0.12); }
+.adv-change-status.is-no { background: rgb(var(--coral-rgb) / 0.1); }
+.adv-change-note { font-style: italic; }
 .adv-understood-label { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); cursor: pointer; text-transform: none; letter-spacing: normal; font-weight: 600; font-size: 0.95rem; color: var(--text); }
 .adv-understood-label input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
 .adv-joker-note { color: var(--text-dim); }
