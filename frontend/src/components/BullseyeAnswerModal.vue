@@ -29,21 +29,21 @@
               autocapitalize="off"
               spellcheck="false"
             />
+            <div v-if="showDropdown" class="guess-results">
+              <button
+                v-for="opt in filteredOptions"
+                :key="opt"
+                type="button"
+                class="guess-result-row"
+                @click="select(opt)"
+              >{{ opt }}</button>
+            </div>
           </div>
 
           <div v-if="duplicateError" style="color:var(--coral); font-size:0.9rem; margin-top:8px;">
             {{ $t('Dette navnet er allerede brukt denne runden.') }}
           </div>
 
-          <div v-if="showDropdown" class="guess-results" style="position:absolute; bottom:100%; left:0; right:0; margin-bottom:6px; max-height:220px; overflow-y:auto;">
-            <button
-              v-for="opt in filteredOptions"
-              :key="opt"
-              type="button"
-              class="guess-result-row"
-              @click="select(opt)"
-            >{{ opt }}</button>
-          </div>
 
           <button type="submit" class="btn btn-primary" :disabled="!value.trim()" style="margin-top:16px; width:100%;">
             {{ $t('Send inn') }}
@@ -98,7 +98,7 @@ function onInput() {
     filteredOptions.value = props.entries
       .map(e => e.athleteName)
       .filter(name => name.toLowerCase().includes(term))
-      .slice(0, 8)
+      .slice(0, 30)
     showDropdown.value = filteredOptions.value.length > 0
   } else {
     filteredOptions.value = []

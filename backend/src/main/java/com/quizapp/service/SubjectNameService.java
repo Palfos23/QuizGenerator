@@ -24,6 +24,9 @@ public class SubjectNameService {
 
     public record NamePair(String name, String nameNo) {}
 
+    /** How many suggestions a player's search in a game returns - the list under the box scrolls. */
+    public static final int SEARCH_LIMIT = 20;
+
     private static final long TTL_MS = 5 * 60 * 1000;
     private static final java.util.concurrent.atomic.AtomicLong VERSION = new java.util.concurrent.atomic.AtomicLong();
 

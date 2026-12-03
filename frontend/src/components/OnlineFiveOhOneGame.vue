@@ -172,7 +172,7 @@ const searchResults = computed(() => {
   const used = new Set(state.value.usedEntryIds)
   return categoryEntries.value
     .filter(e => !used.has(e.id) && e.name.toLowerCase().includes(term))
-    .slice(0, 8)
+    .slice(0, 30)
 })
 
 const staleGuard = createStaleGuard()

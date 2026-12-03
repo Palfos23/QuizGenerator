@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UI-forslag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #14100d; --ink-raised: #1f1814; --primary: #d9a066; --primary-rgb: 217 160 102; --on-primary: #1e1208;
+    --text: #f1e7da; --text-dim: #b3a393; --rule: #3a2e26; --fg-rgb: 241 231 218; --teal: #5fd39a; --coral: #ff5d73;
+    --radius-md: 10px; --radius-lg: 16px; --radius-xl: 22px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--text); font-family: 'Instrument Sans', system-ui, sans-serif; line-height: 1.55; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1, h2, .serif { font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; }
+  h1 { font-size: 2rem; margin: 0 0 6px; }
+  h2 { font-size: 1.45rem; margin: 0; }
+  .lead { color: var(--text-dim); margin: 0 0 32px; max-width: 62ch; }
+  section { margin: 0 0 56px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .num { font-family: 'Fraunces', serif; color: var(--primary); font-size: 1.1rem; }
+  .verdict { font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+  .v-yes { background: rgb(95 211 154 / 0.14); color: var(--teal); }
+  .v-some { background: rgb(var(--primary-rgb) / 0.16); color: var(--primary); }
+  .sec-text { color: var(--text-dim); margin: 0 0 16px; max-width: 70ch; font-size: 0.95rem; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+  body { overflow-x: hidden; }
+  .pane { border: 1px solid var(--rule); border-radius: var(--radius-xl); background: var(--ink-raised); padding: 22px; position: relative; overflow: hidden; }
+  .pane-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 14px; display: block; }
+  .pane-label b { color: var(--primary); font-weight: 600; }
+  .toggle { display: inline-flex; gap: 4px; padding: 4px; background: rgb(var(--fg-rgb) / 0.06); border-radius: 999px; margin-bottom: 14px; }
+  .toggle button { border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.85rem; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  .toggle button.on { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: var(--on-primary); padding: 14px 26px; font-size: 1.05rem; }
+  .btn-arrow { transition: transform 0.2s ease; }
+  .btn-primary:hover .btn-arrow { transform: translateX(3px); }
+
+  .hero { padding: 30px 26px; border-radius: var(--radius-xl); background: linear-gradient(160deg, #241c17, #1a1411); border: 1px solid var(--rule); }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); }
+  .hero h3 { font-family: 'Fraunces', serif; font-size: 2.2rem; margin: 6px 0 8px; font-weight: 600; }
+  .hero p { color: var(--text-dim); margin: 0 0 22px; }
+  .magnet-zone { display: inline-block; padding: 26px; margin: -26px; }
+  .magnet { transition: transform 0.35s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+  .magnet.tracking { transition: transform 0.12s ease-out; }
+  .magnet .label { display: inline-flex; gap: 8px; transition: transform 0.35s cubic-bezier(.2,.8,.2,1); }
+  .magnet.tracking .label { transition: transform 0.12s ease-out; }
+
+  .spot-wrap { position: relative; border-radius: var(--radius-xl); border: 1px solid var(--rule); padding: 22px; background: var(--ink); overflow: hidden; }
+  .spot-wrap::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+    background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--primary-rgb) / 0.10), transparent 60%); }
+  .spot-wrap.on.inside::before { opacity: 1; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; position: relative; }
+  .tile { position: relative; border-radius: var(--radius-lg); padding: 16px; background: var(--ink-raised); border: 1px solid rgb(var(--fg-rgb) / 0.07); overflow: hidden; }
+  .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s; padding: 1px;
+    background: radial-gradient(240px circle at var(--tx, 50%) var(--ty, 50%), rgb(var(--primary-rgb) / 0.55), transparent 65%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .spot-wrap.on.inside .tile::after { opacity: 1; }
+  .tile .t-ic { width: 34px; height: 34px; border-radius: 10px; background: rgb(var(--primary-rgb) / 0.14); display: grid; place-items: center; color: var(--primary); font-family: 'Fraunces', serif; margin-bottom: 10px; }
+  .tile b { display: block; }
+  .tile span { color: var(--text-dim); font-size: 0.85rem; }
+
+  .skeleton { display: block; border-radius: 8px; background: rgb(var(--fg-rgb) / 0.07); position: relative; overflow: hidden; }
+  .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(var(--fg-rgb) / 0.07), transparent); animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+  .hero.loading .real { display: none; }
+  .hero:not(.loading) .sk { display: none; }
+  .hero .sk { display: grid; gap: 10px; }
+  .hidden-space { visibility: hidden; }
+  .today-note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-dim); font-size: 0.85rem; pointer-events: none; }
+
+  .field-label { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 6px; display: block; }
+  .combo { position: relative; }
+  .combo input { width: 100%; padding: 13px 18px 13px 44px; border-radius: 999px; border: 1px solid var(--rule); background: #100c0a; color: var(--text); font: inherit; outline: none; }
+  .combo input:focus { border-color: rgb(var(--primary-rgb) / 0.6); }
+  .combo .s-ic { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+  .combo.open input { border-radius: 22px 22px 0 0; border-bottom-color: transparent; }
+  .list { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--ink-raised); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md);
+    max-height: 232px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(var(--primary-rgb) / 0.4) transparent; }
+  .list.up { top: auto; bottom: 100%; border-top: 1px solid var(--rule); border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  .combo.open-up input { border-radius: 0 0 22px 22px; border-top-color: transparent; border-bottom-color: var(--rule); }
+  .opt { padding: 10px 18px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+  .opt small { color: var(--text-dim); }
+  .opt.active { background: rgb(var(--primary-rgb) / 0.16); }
+  .opt mark { background: none; color: var(--primary); font-weight: 600; }
+  .list-foot { padding: 8px 18px; font-size: 0.75rem; color: var(--text-dim); border-top: 1px solid rgb(var(--fg-rgb) / 0.06); position: sticky; bottom: 0; background: var(--ink-raised); }
+  .spacer-top { height: 250px; display: flex; align-items: flex-end; }
+  .demo-modal { border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: 18px; background: #1a1411; }
+  .picked { margin-top: 10px; font-size: 0.85rem; color: var(--teal); min-height: 1.3em; }
+
+  @media (prefers-reduced-motion: reduce) { .magnet, .magnet .label { transition: none; } .skeleton::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fire forslag, før noe bygges</h1>
+  <p class="lead">Alt her er en prøve i appens brune palett. Prøv med musa på PC, og se også på mobilen: der finnes ingen musepeker, så magnet og spotlight gjør ingenting.</p>
+
+  <section>
+    <div class="sec-head"><span class="num">1</span><h2>Magnetisk knapp på «Spill dagens quiz»</h2><span class="verdict v-yes">Enig, i liten dose</span></div>
+    <p class="sec-text">Knappen trekker seg litt mot musa når den er i nærheten, og teksten følger enda litt mer. Bare på denne ene knappen på forsiden, maks 6–8 px, og ikke når brukeren har slått av animasjoner.</p>
+    <div class="toggle" data-target="magnet"><button class="on" data-v="on">Med magnet</button><button data-v="off">Slik det er i dag</button></div>
+    <div class="hero">
+      <span class="eyebrow">Ikke spilt · torsdag 3. desember</span>
+      <h3>Dagens quiz</h3>
+      <p>15 tilfeldige spørsmål i pubquiz-stil - fritekst, et nytt sett hver dag.</p>
+      <span class="magnet-zone" id="magnetZone"><a class="btn btn-primary magnet" id="magnetBtn" href="#" onclick="return false"><span class="label">Spill dagens quiz <span class="btn-arrow">→</span></span></a></span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">2</span><h2>Spotlight som følger musepekeren</h2><span class="verdict v-some">Enig, men bare på kortene</span></div>
+    <p class="sec-text">Et svakt lys bak kortene og en lysende kant der musa er. Bare på mørke paletter, bare på PC. Jeg foreslår det på spillkortene på forsiden og i admin, ikke over hele siden, ellers blir det uroinnslag mens man leser spørsmål.</p>
+    <div class="toggle" data-target="spot"><button class="on" data-v="on">Med spotlight</button><button data-v="off">Uten</button></div>
+    <div class="spot-wrap on" id="spot">
+      <div class="tiles">
+        <div class="tile"><div class="t-ic">G</div><b>Ukens grid</b><span>Finn alle 9</span></div>
+        <div class="tile"><div class="t-ic">11</div><b>Startellever</b><span>Gjett laget</span></div>
+        <div class="tile"><div class="t-ic">◎</div><b>Bullseye</b><span>Nærmest vinner</span></div>
+        <div class="tile"><div class="t-ic">501</div><b>501</b><span>Treff null</span></div>
+        <div class="tile"><div class="t-ic">?</div><b>Imposter</b><span>Hvem passer ikke</span></div>
+        <div class="tile"><div class="t-ic">↯</div><b>Tension</b><span>Unngå fellene</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">3</span><h2>Skeleton-lasting</h2><span class="verdict v-some">Finnes allerede, men kan bli bedre</span></div>
+    <p class="sec-text">Appen bruker allerede skeleton på 49 steder, men den har alltid samme form (en tittel og noen rader). Forslaget er former som ligner det som kommer. Viktigst er forsiden: i dag står det et tomt hull til vi vet om quizen er spilt.</p>
+    <div class="toggle" data-target="sk"><button class="on" data-v="load">Laster</button><button data-v="done">Ferdig lastet</button></div>
+    <div class="pair">
+      <div>
+        <span class="pane-label"><b>Forslag</b> · formen på det som kommer</span>
+        <div class="hero loading" id="skHero">
+          <div class="sk">
+            <span class="skeleton" style="width:46%;height:12px"></span>
+            <span class="skeleton" style="width:58%;height:34px;margin:4px 0 6px"></span>
+            <span class="skeleton" style="width:92%;height:13px"></span>
+            <span class="skeleton" style="width:70%;height:13px;margin-bottom:12px"></span>
+            <span class="skeleton" style="width:200px;height:50px;border-radius:999px"></span>
+          </div>
+          <div class="real">
+            <span class="eyebrow">Ikke spilt · torsdag 3. desember</span>
+            <h3>Dagens quiz</h3>
+            <p>15 tilfeldige spørsmål i pubquiz-stil - fritekst, et nytt sett hver dag.</p>
+            <a class="btn btn-primary" href="#" onclick="return false">Spill dagens quiz <span class="btn-arrow">→</span></a>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span class="pane-label">I dag · tomrom til svaret kommer</span>
+        <div class="hero loading" id="skToday" style="position:relative">
+          <span class="eyebrow">Ikke spilt · torsdag 3. desember</span>
+          <h3>Dagens quiz</h3>
+          <div class="sk-today-body">
+            <p class="hidden-space">15 tilfeldige spørsmål i pubquiz-stil - fritekst, et nytt sett hver dag.</p>
+            <a class="btn btn-primary hidden-space" href="#" onclick="return false">Spill dagens quiz <span class="btn-arrow">→</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="num">4</span><h2>Nedtrekkslister: skriv og scroll, alltid under feltet</h2><span class="verdict v-some">Enig, med ett unntak</span></div>
+    <p class="sec-text">Til venstre: skriv for å filtrere, scroll i lista, eller bruk piltastene og Enter. Lista åpner alltid under feltet. I dag viser spillene bare 5 treff uten scroll, og i Bullseye og Tension åpner lista seg <em>over</em> feltet. Det var trolig gjort med vilje på mobil, der tastaturet dekker det som er under. Mitt forslag: alltid under, og at feltet scrolles opp til toppen av vinduet når man begynner å skrive på mobil, så lista får plass over tastaturet.</p>
+    <div class="pair">
+      <div class="pane">
+        <span class="pane-label"><b>Forslag</b> · under feltet, skriv og scroll</span>
+        <label class="field-label" for="c1">Gjett en film</label>
+        <div class="combo" id="combo1"><span class="s-ic">⌕</span><input id="c1" autocomplete="off" placeholder="Skriv for å søke…" /></div>
+        <div class="picked" id="picked1"></div>
+        <div style="height:200px"></div>
+      </div>
+      <div class="pane">
+        <span class="pane-label">I dag i Bullseye og Tension · over feltet</span>
+        <div class="spacer-top">
+          <div class="demo-modal" style="width:100%">
+            <label class="field-label" for="c2">Ditt svar</label>
+            <div class="combo" id="combo2"><span class="s-ic">⌕</span><input id="c2" autocomplete="off" placeholder="Skriv for å søke…" /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const finePointer = matchMedia('(pointer: fine)').matches
+
+  document.querySelectorAll('.toggle').forEach(t => t.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    t.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b))
+    const v = b.dataset.v, target = t.dataset.target
+    if (target === 'magnet') magnetOn = v === 'on'
+    if (target === 'spot') document.getElementById('spot').classList.toggle('on', v === 'on')
+    if (target === 'sk') document.getElementById('skHero').classList.toggle('loading', v === 'load')
+    if (target === 'sk') document.getElementById('skToday').querySelector('.sk-today-body').querySelectorAll('.hidden-space, .shown').forEach(el => {
+      el.classList.toggle('hidden-space', v === 'load'); el.classList.toggle('shown', v !== 'load')
+    })
+  }))
+
+  let magnetOn = true
+  const zone = document.getElementById('magnetZone'), btn = document.getElementById('magnetBtn'), label = btn.querySelector('.label')
+  const MAX = 8
+  zone.addEventListener('pointermove', e => {
+    if (!magnetOn || reduce || e.pointerType !== 'mouse') return
+    const r = btn.getBoundingClientRect()
+    const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2 + 26)
+    const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2 + 26)
+    btn.classList.add('tracking')
+    btn.style.transform = `translate(${(dx * MAX).toFixed(1)}px, ${(dy * MAX * 0.75).toFixed(1)}px)`
+    label.style.transform = `translate(${(dx * 3).toFixed(1)}px, ${(dy * 2).toFixed(1)}px)`
+  })
+  zone.addEventListener('pointerleave', () => { btn.classList.remove('tracking'); btn.style.transform = ''; label.style.transform = '' })
+
+  const spot = document.getElementById('spot')
+  spot.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return
+    const r = spot.getBoundingClientRect()
+    spot.style.setProperty('--mx', `${e.clientX - r.left}px`); spot.style.setProperty('--my', `${e.clientY - r.top}px`)
+    spot.querySelectorAll('.tile').forEach(t => { const q = t.getBoundingClientRect(); t.style.setProperty('--tx', `${e.clientX - q.left}px`); t.style.setProperty('--ty', `${e.clientY - q.top}px`) })
+    spot.classList.add('inside')
+  })
+  spot.addEventListener('pointerleave', () => spot.classList.remove('inside'))
+
+  const FILMS = [['Gudfaren','1972'],['Ringenes herre: Ringens brorskap','2001'],['Ringenes herre: To tårn','2002'],['Ringenes herre: Kongen vender tilbake','2003'],['Chihiro og heksene','2001'],['Haisommer','1975'],['Tilbake til fremtiden','1985'],['Ringeren','2002'],['Titanic','1997'],['Inception','2010'],['Den hvite stripen','2009'],['Ringen','1998'],['Romeo + Julie','1996'],['Ringenes herre (tegnefilm)','1978'],['Ringside','1949'],['Interstellar','2014'],['Ringo','1939'],['Den store Gatsby','2013']]
+  function setupCombo(root, opts) {
+    const input = root.querySelector('input'); let list = null, active = 0, items = []
+    const close = () => { list?.remove(); list = null; root.classList.remove('open', 'open-up') }
+    const render = () => {
+      const q = input.value.trim().toLowerCase()
+      items = FILMS.filter(([n]) => !q || n.toLowerCase().includes(q))
+      if (opts.limit) items = items.slice(0, opts.limit)
+      if (!items.length || document.activeElement !== input) { close(); return }
+      if (!list) { list = document.createElement('div'); list.className = 'list' + (opts.up ? ' up' : ''); root.appendChild(list) }
+      root.classList.add(opts.up ? 'open-up' : 'open')
+      active = Math.min(active, items.length - 1)
+      const hl = n => { if (!q) return n; const i = n.toLowerCase().indexOf(q); return n.slice(0, i) + '<mark>' + n.slice(i, i + q.length) + '</mark>' + n.slice(i + q.length) }
+      list.innerHTML = items.map(([n, y], i) => `<div class="opt${i === active ? ' active' : ''}" data-i="${i}"><span>${hl(n)}</span><small>${y}</small></div>`).join('')
+        + (opts.foot ? `<div class="list-foot">${items.length} treff · ↑↓ velg · Enter</div>` : '')
+    }
+    const choose = i => { if (!items[i]) return; input.value = items[i][0]; close(); if (opts.picked) document.getElementById(opts.picked).textContent = 'Valgt: ' + items[i][0] }
+    input.addEventListener('input', () => { active = 0; render() })
+    input.addEventListener('focus', render)
+    input.addEventListener('blur', () => setTimeout(close, 120))
+    input.addEventListener('keydown', e => {
+      if (!list) return
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render()
+        list.querySelector('.opt.active')?.scrollIntoView({ block: 'nearest' })
+      } else if (e.key === 'Enter') { e.preventDefault(); choose(active) } else if (e.key === 'Escape') close()
+    })
+    root.addEventListener('mousedown', e => { const o = e.target.closest('.opt'); if (o) { e.preventDefault(); choose(+o.dataset.i) } })
+  }
+  setupCombo(document.getElementById('combo1'), { foot: true, picked: 'picked1' })
+  setupCombo(document.getElementById('combo2'), { up: true, limit: 8 })
+</script>
+</body>
+</html>

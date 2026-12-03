@@ -164,7 +164,7 @@ const searchResults = computed(() => {
   if (term.length < 3) return []
   return props.category.entries
     .filter(e => !usedEntryIds.value.has(e.id) && e.name.toLowerCase().includes(term))
-    .slice(0, 8)
+    .slice(0, 30)
 })
 
 // A pool-only entry (category.entireCategoryPool, no explicit checkout value

@@ -214,7 +214,7 @@ public class LineupPlayService {
                         : Comparator.<Athlete>comparingInt(a -> SubjectNameService.matchRank(a, term))
                                 .thenComparing(Athlete::getName))
                 .map(AthleteService::toDto)
-                .limit(5)
+                .limit(SubjectNameService.SEARCH_LIMIT)
                 .collect(Collectors.toList());
     }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="dashboard">
+  <div v-spotlight="'.dashboard-feature-card, .dashboard-join-card, .dashboard-report-callout'" class="dashboard">
     <AdventBanner />
     <p class="dashboard-welcome">{{ $t('Velkommen tilbake,') }} <strong>{{ auth.state.displayName }}</strong></p>
     <TipsModal id="dashboard" :tips="getTips('dashboard')" />
@@ -10,10 +10,23 @@
         <h1>{{ $t('Dagens quiz§DashboardViewJ') }}</h1>
         <!-- Today, your answers and your week, as pages you swipe or step through. Hidden (space kept) until we know
              whether today's quiz is played - otherwise "Spill dagens quiz" flashes before switching to "Se resultatet". -->
+        <div class="dashboard-hero-body">
+        <!-- While we wait: the shape of what's coming (the ring, two lines, the button) instead of an empty box -->
+        <div v-if="heroPending" class="dashboard-hero-skeleton" aria-hidden="true">
+          <div class="dashboard-hero-skeleton-today">
+            <span class="skeleton dashboard-hero-skeleton-ring"></span>
+            <span class="dashboard-hero-skeleton-lines">
+              <span class="skeleton skeleton-line" style="width: 85%"></span>
+              <span class="skeleton skeleton-line" style="width: 60%"></span>
+            </span>
+          </div>
+          <span class="skeleton dashboard-hero-skeleton-button"></span>
+        </div>
         <DailyQuizHeroPages :quiz="todayQuiz" :lede="hero.lede" :pending="heroPending" />
         <div class="dashboard-hero-actions dashboard-hero-status" :class="{ 'is-pending': heroPending }" :aria-busy="heroPending">
-          <router-link :to="hero.to" class="btn" :class="hero.done ? 'btn-secondary' : 'btn-primary btn-lg'">{{ hero.button }} <span class="btn-arrow">→</span></router-link>
+          <router-link v-magnet="!hero.done && !heroPending" :to="hero.to" class="btn" :class="hero.done ? 'btn-secondary' : 'btn-primary btn-lg'">{{ hero.button }} <span class="btn-arrow">→</span></router-link>
           <router-link to="/daily-quiz" class="dashboard-hero-link link-grow">{{ $t('Tidligere quizer og ukestilling') }}</router-link>
+        </div>
         </div>
       </section>
 
@@ -134,6 +147,8 @@ import DailyQuizHeroPages from '../components/DailyQuizHeroPages.vue'
 import WeeklyGridCard from '../components/WeeklyGridCard.vue'
 import LeagueCardItem from '../components/league/LeagueCardItem.vue'
 import reveal from '../directives/reveal'
+import magnet from '../directives/magnet'
+import spotlight from '../directives/spotlight'
 
 // Cards are grouped into named sections (rendered as their own labeled block,
 // see dashboardSections below) instead of one flat 13-card grid - weekly
@@ -142,6 +157,8 @@ import reveal from '../directives/reveal'
 // "Report a problem" isn't in any section - see the callout below instead.
 
 const vReveal = reveal // cards fade up as they scroll into view (see directives/reveal.js)
+const vMagnet = magnet // "Spill dagens quiz" leans towards the mouse (see directives/magnet.js)
+const vSpotlight = spotlight // light follows the mouse over the cards on dark palettes (see directives/spotlight.js)
 
 // Each section has its own colour from the palette (primary, secondary, accent); [fill, readable ink for icons and text]
 const GAME_ACCENT = ['var(--violet)', 'var(--violet-ink)']
@@ -265,6 +282,18 @@ const todayQuizCache = { key: null, quiz: null }
 
 <style scoped>
 .dashboard-hero-status { transition: opacity 0.2s ease; }
+.dashboard-join-card, .dashboard-report-callout { position: relative; }
+/* DailyQuizHeroPages and the buttons, with the skeleton laid over them while today's status loads */
+.dashboard-hero-body { position: relative; flex: 1; display: flex; flex-direction: column; }
+.dashboard-hero-skeleton { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; }
+.dashboard-hero-skeleton-today { flex: 1; display: flex; align-items: center; gap: 22px; margin-top: 6px; }
+.dashboard-hero-skeleton-ring { width: 176px; height: 176px; border-radius: 50%; flex-shrink: 0; }
+.dashboard-hero-skeleton-lines { flex: 1; display: block; min-width: 0; }
+.dashboard-hero-skeleton-button { width: 210px; height: 48px; border-radius: 999px; margin-top: 16px; }
+@media (max-width: 760px) {
+  .dashboard-hero-skeleton-today { gap: 14px; }
+  .dashboard-hero-skeleton-ring { width: 128px; height: 128px; }
+}
 .dashboard-hero-status.is-pending { opacity: 0; pointer-events: none; }
 .dashboard-leagues { margin: 8px 0 28px; }
 .dashboard-leagues-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

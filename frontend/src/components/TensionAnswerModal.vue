@@ -32,6 +32,16 @@
               autocapitalize="off"
               spellcheck="false"
             />
+            <div v-if="showDropdown" class="guess-results">
+              <button
+                v-for="opt in filteredOptions"
+                :key="opt"
+                type="button"
+                class="guess-result-row"
+                @click="select(opt)"
+              >{{ opt }}</button>
+              <div v-if="!filteredOptions.length" class="guess-result-row" style="opacity:0.6; font-style:italic;">{{ $t('Ingen treff') }}</div>
+            </div>
           </div>
 
           <div v-if="duplicateError" style="color:var(--coral); font-size:0.9rem; margin-top:8px;">
@@ -51,16 +61,6 @@
             {{ $t('Ingen forslag er tilgjengelige for dette spørsmålet - skriv svaret ditt nøyaktig og send det inn.') }}
           </div>
 
-          <div v-if="showDropdown" class="guess-results" style="position:absolute; bottom:100%; left:0; right:0; margin-bottom:6px; max-height:220px; overflow-y:auto;">
-            <button
-              v-for="opt in filteredOptions"
-              :key="opt"
-              type="button"
-              class="guess-result-row"
-              @click="select(opt)"
-            >{{ opt }}</button>
-            <div v-if="!filteredOptions.length" class="guess-result-row" style="opacity:0.6; font-style:italic;">{{ $t('Ingen treff') }}</div>
-          </div>
 
           <button type="submit" class="btn btn-primary" :disabled="!canSubmit" style="margin-top:16px; width:100%;">
             {{ $t('Send inn') }}
@@ -114,7 +114,7 @@ onMounted(() => {
 const filteredOptions = computed(() => {
   const term = value.value.trim().toLowerCase()
   if (term.length >= 3) {
-    return allOptions.value.filter(o => o.toLowerCase().includes(term)).slice(0, 8)
+    return allOptions.value.filter(o => o.toLowerCase().includes(term)).slice(0, 30)
   }
   if (term.length === 2) {
     // Below the normal "contains" threshold (too noisy at 2 characters across

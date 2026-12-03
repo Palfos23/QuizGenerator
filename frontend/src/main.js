@@ -5,8 +5,10 @@ import './styles/design.css'
 import './styles/palettes.css'
 import './styles/motion.css'
 import { initPalette } from './services/palette'
+import { installSuggestKeys } from './services/suggestKeys'
 
 initPalette()
+installSuggestKeys()
 
 
 // The English catalog (if that's the chosen language) has to be loaded before any app module runs: some

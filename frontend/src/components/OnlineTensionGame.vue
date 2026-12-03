@@ -80,6 +80,16 @@
                     autocapitalize="off"
                     spellcheck="false"
                   />
+                  <div v-if="showDropdown" class="guess-results">
+                    <button
+                      v-for="opt in filteredOptions"
+                      :key="opt"
+                      type="button"
+                      class="guess-result-row"
+                      @click="select(opt)"
+                    >{{ opt }}</button>
+                    <div v-if="!filteredOptions.length" class="guess-result-row" style="opacity:0.6; font-style:italic;">{{ $t('Ingen treff') }}</div>
+                  </div>
                 </div>
                 <!-- Say what's going on with the suggestion list instead of just showing nothing -->
                 <div v-if="optionsStatus === 'loading'" style="color:var(--text-dim); font-size:0.85rem; margin-top:8px;">
@@ -94,16 +104,6 @@
                   {{ $t('Ingen forslag er tilgjengelige for dette spørsmålet - skriv svaret ditt nøyaktig og send det inn.') }}
                 </div>
 
-                <div v-if="showDropdown" class="guess-results" style="margin-top:6px; max-height:220px; overflow-y:auto;">
-                  <button
-                    v-for="opt in filteredOptions"
-                    :key="opt"
-                    type="button"
-                    class="guess-result-row"
-                    @click="select(opt)"
-                  >{{ opt }}</button>
-                  <div v-if="!filteredOptions.length" class="guess-result-row" style="opacity:0.6; font-style:italic;">{{ $t('Ingen treff') }}</div>
-                </div>
                 <button type="submit" class="btn btn-primary" :disabled="!canSubmit || submitting" style="margin-top:16px; width:100%;">
                   {{ submitting ? $t('Sender inn…') : $t('Send inn') }}
                 </button>
@@ -208,7 +208,7 @@ const { options: allOptions, status: optionsStatus, unavailable: optionsUnavaila
 const filteredOptions = computed(() => {
   const term = value.value.trim().toLowerCase()
   if (term.length >= 3) {
-    return allOptions.value.filter(o => o.toLowerCase().includes(term)).slice(0, 8)
+    return allOptions.value.filter(o => o.toLowerCase().includes(term)).slice(0, 30)
   }
   if (term.length === 2) {
     // Below the normal "contains" threshold (too noisy at 2 characters across

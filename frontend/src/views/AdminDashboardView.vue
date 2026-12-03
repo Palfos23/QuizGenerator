@@ -1,5 +1,5 @@
 <template>
-  <div class="dash">
+  <div v-spotlight="'.dash-card'" class="dash">
     <header class="dash-head">
       <div>
         <h1 class="dash-title">{{ greeting }}</h1>
@@ -97,7 +97,10 @@ import { t as _t, locale } from '../i18n'
 import auth from '../services/auth'
 import AppIcon from '../components/AppIcon.vue'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
+import spotlight from '../directives/spotlight'
 import { adminOverview, loadAdminOverview } from '../services/adminOverview'
+
+const vSpotlight = spotlight // light follows the mouse over the cards (dark palettes - see directives/spotlight.js)
 
 // The admin dashboard's start page: what's waiting (each line goes straight to where it's done), and how the app is doing.
 const o = computed(() => adminOverview.data)
@@ -230,6 +233,7 @@ const chartTotal = computed(() => (o.value?.activity || []).reduce((n, d) => n +
 .dash-refresh:hover:not(:disabled) { border-color: var(--primary); }
 
 .dash-card {
+  position: relative;
   background: linear-gradient(160deg, var(--ink-raised), rgb(var(--paper-rgb) / 0.4));
   border: 1px solid rgb(var(--fg-rgb) / 0.07);
   border-radius: var(--radius-xl);

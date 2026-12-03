@@ -1665,7 +1665,12 @@ mark {
   border: 1px solid var(--border);
   border-top: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  overflow: hidden;
+  /* type to narrow it down, or scroll - about six rows show at once (see services/suggestKeys.js for the keys) */
+  max-height: 288px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--gold-rgb) / 0.4) transparent;
   background: var(--ink-raised);
   box-shadow: none;
 }
@@ -1683,6 +1688,9 @@ mark {
   transition: background 0.1s ease;
 }
 .guess-result-row:hover { background: rgb(var(--gold-rgb) / 0.08); }
+.guess-result-row.is-active { background: rgb(var(--gold-rgb) / 0.16); }
+/* clears the sticky top bar when a phone scrolls the box up for its list (services/suggestKeys.js) */
+.guess-box input { scroll-margin-top: 84px; }
 
 .tension-standings-list {
   display: flex;
