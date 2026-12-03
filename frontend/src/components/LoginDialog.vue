@@ -19,17 +19,18 @@
   
           <template v-if="!loggingIn">
             <div class="landing-login-head">
-              <h2>{{ tab === 'register' ? $t('Opprett konto') : $t('Logg inn') }}</h2>
-              <p>{{ loginDialog.state.reason || (tab === 'register' ? $t('Opprett en gratis konto for å lagre poengene og quizene dine.') : $t('Logg inn for å lagre poengene og quizene dine.')) }}</p>
+              <template v-if="passwordStage === 'forgot'">
+                <h2>{{ $t('Glemt passord') }}</h2>
+                <p>{{ $t('Skriv e-postadressen din, så sender vi en lenke der du kan lage et nytt passord.') }}</p>
+              </template>
+              <template v-else>
+                <h2>{{ tab === 'register' ? $t('Opprett konto') : $t('Logg inn') }}</h2>
+                <p>{{ loginDialog.state.reason || (tab === 'register' ? $t('Opprett en gratis konto for å lagre poengene og quizene dine.') : $t('Logg inn for å lagre poengene og quizene dine.')) }}</p>
+              </template>
             </div>
 
-            <!-- Signing in and making an account are equals here: most people who arrive from the landing page have no account yet. -->
-            <div class="login-tabs" role="tablist">
-              <button type="button" role="tab" class="login-tab" :class="{ 'is-on': tab === 'signin' }" :aria-selected="tab === 'signin'" @click="passwordStage = 'signin'">{{ $t('Logg inn') }}</button>
-              <button type="button" role="tab" class="login-tab" :class="{ 'is-on': tab === 'register' }" :aria-selected="tab === 'register'" @click="switchToRegister">{{ $t('Ny konto') }}</button>
-            </div>
-
-            <!-- Google: the one primary button, for signing in and for a new account alike.
+            <!-- Google: for signing in and for a new account alike - drawn as a quiet outlined button so the form's own
+                 filled button is the one main action in the dialog.
                  Google's own rendered button keeps changing appearance out from under us (a
                  filled_black pill on first paint, then Chrome silently swaps it for its own
                  native, unstylable "Continue as ..." card once it spots an existing session -
@@ -41,7 +42,9 @@
                  Until the optional cookies are accepted there is no Google script and so no overlay:
                  then our own button takes the click and asks for that consent first (below),
                  instead of the dialog opening on a cookie notice. -->
-            <template v-if="clientIdConfigured">
+            <!-- Hidden (not removed) while resetting a password - that is about the email account only, and keeping it
+                 in the page keeps Google's rendered button alive for when they go back. -->
+            <div v-if="clientIdConfigured" v-show="passwordStage !== 'forgot'">
               <div v-if="askGoogleConsent" class="login-consent">
                 <p>{{ $t('Innlogging med Google laster Googles eget skript, som kan sette informasjonskapsler på Googles domene.') }}</p>
                 <div class="login-consent-actions">
@@ -67,7 +70,7 @@
               <p v-if="googleNudge && googleLive && !askGoogleConsent" class="login-google-hint" role="status">{{ $t('Klart - trykk på knappen for å velge Google-konto.') }}</p>
 
               <div class="landing-login-divider"><span>{{ $t('eller med e-post') }}</span></div>
-            </template>
+            </div>
             <p v-else style="color:var(--text-dim); font-size:0.85rem; text-align:center;">
               {{ $t('Google-innlogging er ikke satt opp ennå - sett') }} <code>VITE_GOOGLE_CLIENT_ID</code> {{ $t('i frontendens') }}
               <code>.env</code> {{ $t('-fil.') }}
@@ -83,10 +86,11 @@
                   <div class="field">
                     <label>{{ $t('E-post') }}<input type="email" v-model="loginEmail" autocomplete="email" :placeholder="$t('du@eksempel.no')" /></label>
                   </div>
-                  <div class="field">
+                  <div class="field login-pw-field">
                     <label>{{ $t('Passord') }}<input type="password" v-model="loginPassword" autocomplete="current-password" :placeholder="$t('Passordet ditt')" /></label>
+                    <a href="#" class="login-forgot" @click.prevent="passwordStage = 'forgot'">{{ $t('Glemt passord?') }}</a>
                   </div>
-                  <button type="submit" class="btn btn-secondary" style="width:100%;" :disabled="passwordBusy" :aria-busy="passwordBusy">
+                  <button type="submit" class="btn btn-primary login-submit" :disabled="passwordBusy" :aria-busy="passwordBusy">
                     {{ passwordBusy ? $t('Logger inn…') : $t('Logg inn') }}
                   </button>
                 </form>
@@ -112,9 +116,6 @@
                     <a href="#" @click.prevent="openChangeEmail(loginEmail)">{{ $t('Skrev du feil e-postadresse? Endre den') }}</a>
                   </p>
                 </template>
-                <p class="login-form-link">
-                  <a href="#" @click.prevent="passwordStage = 'forgot'">{{ $t('Glemt passord?') }}</a>
-                </p>
               </template>
 
               <template v-else-if="passwordStage === 'register'">
@@ -129,7 +130,7 @@
                     <div class="field">
                       <label>{{ $t('Passord') }}<input type="password" v-model="registerPassword" autocomplete="new-password" :placeholder="$t('Minst 8 tegn')" /></label>
                     </div>
-                    <button type="submit" class="btn btn-secondary" style="width:100%;" :disabled="passwordBusy" :aria-busy="passwordBusy">
+                    <button type="submit" class="btn btn-primary login-submit" :disabled="passwordBusy" :aria-busy="passwordBusy">
                       {{ passwordBusy ? $t('Oppretter konto…') : $t('Opprett konto') }}
                     </button>
                   </form>
@@ -159,7 +160,7 @@
                   <div class="field">
                     <label>{{ $t('E-post') }}<input type="email" v-model="forgotEmail" autocomplete="email" :placeholder="$t('du@eksempel.no')" /></label>
                   </div>
-                  <button class="btn btn-secondary" style="width:100%;" :disabled="passwordBusy || !forgotEmail.trim()" @click="submitForgotPassword">
+                  <button class="btn btn-primary login-submit" :disabled="passwordBusy || !forgotEmail.trim()" @click="submitForgotPassword">
                     {{ passwordBusy ? $t('Sender…') : $t('Send lenke for å nullstille') }}
                   </button>
                 </template>
@@ -172,10 +173,16 @@
               </template>
             </div>
 
-            <!-- Joining a friend's game needs no account at all - a quiet way out, not a third big button. -->
-            <p class="login-guest">
-              {{ $t('Har du en romkode?') }}
-              <router-link to="/join" @click="close">{{ $t('Bli med uten konto') }} →</router-link>
+            <!-- Signing in or making an account: one line at the bottom switches between them (it used to be two tabs
+                 at the top, one more choice before anything else). Joining a game with a room code lives on the front
+                 page, not here. -->
+            <p v-if="passwordStage === 'register'" class="login-switch">
+              {{ $t('Har du allerede konto?') }}
+              <a href="#" @click.prevent="passwordStage = 'signin'">{{ $t('Logg inn') }}</a>
+            </p>
+            <p v-else-if="passwordStage === 'signin'" class="login-switch">
+              {{ $t('Ny her?') }}
+              <a href="#" @click.prevent="switchToRegister">{{ $t('Lag en gratis konto') }}</a>
             </p>
           </template>
       </section>
@@ -479,14 +486,20 @@ async function submitForgotPassword() {
 .login-modal .landing-login-head h2 { text-align: left; }
 .login-modal:focus { outline: none; }
 
-/* Sign in / new account: two halves of one control */
-.login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: var(--radius-md); background: rgb(var(--fg-rgb) / 0.07); }
-.login-tab { min-height: 38px; padding: 0 10px; border: none; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--text-dim); font: inherit; font-weight: 600; font-size: 0.92rem; cursor: pointer; }
-.login-tab:hover { color: var(--text); }
-.login-tab.is-on { background: var(--ink-raised); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(var(--fg-rgb) / 0.12); }
+/* Calm labels: sentence case instead of the app's spaced-out capitals, which made the small form look busy */
+.login-modal .field { margin-bottom: 14px; }
+.login-modal .field label { text-transform: none; letter-spacing: normal; font-size: 0.88rem; color: var(--text); }
+.login-pw-field { position: relative; }
+.login-forgot { position: absolute; top: 0; right: 0; font-size: 0.82rem; color: var(--text-dim); }
+.login-forgot:hover { color: var(--text); }
+.login-submit { width: 100%; margin-top: 4px; }
 
-/* The Google button is the primary action: full width, a touch taller than the rest */
+/* Google: full width, outlined - the form's filled button is the main action */
 .login-modal .google-btn-slot { width: 100%; height: 50px; }
+.login-modal .google-fake-btn { background: transparent; color: var(--text); border: 1px solid rgb(var(--fg-rgb) / 0.22); border-radius: var(--radius-md); }
+.login-modal .google-btn-slot:hover .google-fake-btn { background: rgb(var(--fg-rgb) / 0.06); }
+.login-modal .google-btn-slot:active .google-fake-btn { background: rgb(var(--fg-rgb) / 0.1); }
+.login-modal .google-fake-btn-icon { background: none; padding: 0; width: 18px; height: 18px; }
 .login-modal .google-fake-btn:disabled { opacity: 0.7; cursor: progress; }
 .login-modal .google-btn-slot.is-nudging .google-fake-btn { outline: 2px solid var(--gold); outline-offset: 3px; }
 .login-google-hint { margin: 10px 0 0; text-align: center; font-size: 0.85rem; color: var(--gold-ink); }
@@ -495,14 +508,12 @@ async function submitForgotPassword() {
 .login-consent-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
 .login-form-link { margin: 10px 0 0; text-align: center; font-size: 0.9rem; }
-.login-guest { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.9rem; color: var(--text-dim); }
-.login-guest a { font-weight: 600; white-space: nowrap; }
+.login-switch { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.9rem; color: var(--text-dim); }
+.login-switch a { font-weight: 600; color: var(--text); white-space: nowrap; }
 
-/* On a phone the dialog is a sheet anchored to the bottom, so a taller tab would push the tabs away from
-   the thumb that just pressed them - keep the form area as tall as its tallest tab there. */
+/* On a phone the dialog is a sheet anchored to the bottom, so the switch line at the bottom stays under the thumb
+   whichever form is showing - the sheet grows upwards. (It used to keep a fixed height for the old tabs at the top.) */
 @media (max-width: 760px) {
-  .login-form-area { min-height: 304px; }
-  .login-tabs { margin-bottom: 14px; }
-  .login-guest { margin-top: 12px; padding-top: 12px; }
+  .login-switch { margin-top: 12px; padding-top: 12px; }
 }
 </style>

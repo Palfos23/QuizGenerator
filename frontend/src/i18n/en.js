@@ -1,5 +1,10 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Glemt passord": "Forgot password",
+ "Skriv e-postadressen din, så sender vi en lenke der du kan lage et nytt passord.": "Enter your email address and we'll send you a link to set a new password.",
+ "Har du allerede konto?": "Already have an account?",
+ "Ny her?": "New here?",
+ "Lag en gratis konto": "Create a free account",
  "Spill rent": "Play fair",
  "Ikke google, spør noen eller bruk AI underveis. Juks er ikke gøy - verken for deg selv eller for alle som spiller ærlig.": "Don't google, ask anyone or use AI while you play. Cheating isn't fun - not for you, and not for everyone who plays honestly.",
  "Vi i Quizzes kan ikke se om noen jukser, så det er opp til deg. Trenger du hjelp til et svar, så kan du det faktisk ikke - og da er det bedre å innse det og heller lære noe nytt når fasiten kommer.": "We at Quizzes can't tell if someone cheats, so it's up to you. If you need help with an answer, you don't actually know it - and then it's better to admit that and learn something new when the answers come out.",
