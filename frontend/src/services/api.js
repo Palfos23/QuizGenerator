@@ -3,6 +3,7 @@ import auth from './auth'
 import adventAdmin from './adventAdmin'
 import router from '../router'
 import { lang } from '../i18n'
+import { carriesSubjectNames, loadSubjectNames, localizeSubjectNames, subjectNamesActive } from './subjectNames'
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
@@ -26,7 +27,15 @@ client.interceptors.request.use(config => {
 })
 
 client.interceptors.response.use(
-  response => response,
+  async response => {
+    // Norwegian names for subjects (films, countries...) in the games - see subjectNames.js. Admin pages edit
+    // the stored English names, so they get them untouched.
+    if (subjectNamesActive && response.data && typeof response.data === 'object' && carriesSubjectNames(response.config?.url)) {
+      await loadSubjectNames()
+      response.data = localizeSubjectNames(response.data)
+    }
+    return response
+  },
   error => {
     // a password the server turns away (403 - never 401, which would log the admin out) puts the password prompt back
     if (error.response?.status === 403 && String(error.config?.url || '').startsWith('/admin/advent')) {
@@ -493,6 +502,10 @@ export default {
   },
   adminCreateAthlete(payload) {
     return client.post('/admin/athletes', payload).then(r => r.data)
+  },
+  // only the Norwegian names: [{ id, nameNo }] - see AdminAthletesView's CSV import
+  adminUpdateNorwegianNames(names) {
+    return client.put('/admin/athletes/norwegian-names', names).then(r => r.data)
   },
   adminCreateAthletesBulk(payloads) {
     return client.post('/admin/athletes/bulk', payloads).then(r => r.data)

@@ -49,6 +49,8 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**").permitAll()
                         // anyone can see which categories exist before logging in (nice for a landing page)
                         .requestMatchers("/api/quiz/categories").permitAll()
+                        // Norwegian names of subjects (films, countries...) - public, shown on every game page
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/subject-names").permitAll()
                         // admin question-bank management: ADMIN role only
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // online multiplayer rooms (create/join/play): USER, ADMIN, or a

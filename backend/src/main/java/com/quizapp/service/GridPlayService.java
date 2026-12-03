@@ -265,28 +265,18 @@ public class GridPlayService {
         List<Athlete> pool = grid.isEntireCategoryPool()
                 ? (term.isEmpty()
                         ? athleteRepository.findBySport(grid.getSport())
-                        : athleteRepository.findBySportAndNameContainingIgnoreCase(grid.getSport(), term))
+                        : athleteRepository.searchBySportAndEitherName(grid.getSport(), term))
                 : grid.getCandidates().stream().map(GridCandidate::getAthlete).collect(Collectors.toList());
         return pool.stream()
-                .filter(a -> term.isEmpty() || a.getName().toLowerCase().contains(term))
+                .filter(a -> term.isEmpty() || SubjectNameService.nameContains(a, term))
                 .sorted(term.isEmpty() ? java.util.Comparator.comparing(Athlete::getName)
-                        : java.util.Comparator.<Athlete>comparingInt(a -> matchRank(a.getName(), term))
+                        : java.util.Comparator.<Athlete>comparingInt(a -> SubjectNameService.matchRank(a, term))
                                 .thenComparing(Athlete::getName))
                 .map(AthleteService::toDto)
                 .limit(5)
                 .collect(Collectors.toList());
     }
 
-    // Lower is more relevant - an exact match should never lose its spot in the
-    // top 8 to a weaker "contains" match just because of how the candidates
-    // happened to be ordered, which is especially likely once a pool is large
-    // enough that many entries share a common substring.
-    private int matchRank(String name, String term) {
-        String lower = name.toLowerCase();
-        if (lower.equals(term)) return 0;
-        if (lower.startsWith(term)) return 1;
-        return 2;
-    }
 
     /**
      * Starting state for a multiplayer (local pass-and-play) game on this grid - all

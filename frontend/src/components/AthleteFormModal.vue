@@ -6,7 +6,11 @@
       <div v-if="localError" class="banner error">{{ localError }}</div>
 
       <div class="field">
-        <label>{{ $t('Navn') }}<input type="text" v-model="local.name" :placeholder="$t('f.eks. Harry Kane eller Gudfaren')" /></label>
+        <label>{{ $t('Navn (engelsk)') }}<input type="text" v-model="local.name" :placeholder="$t('f.eks. Harry Kane eller The Godfather')" /></label>
+      </div>
+
+      <div class="field">
+        <label>{{ $t('Norsk navn') }} <span class="picker-hint">{{ $t('bare hvis det er annerledes på norsk - la stå tomt ellers') }}</span><input type="text" v-model="local.nameNo" :placeholder="$t('f.eks. Gudfaren')" /></label>
       </div>
 
       <div class="field">
@@ -103,7 +107,7 @@ const localError = ref('')
 const local = reactive(props.athlete
   ? { ...props.athlete, additionalPhotos: (props.athlete.additionalPhotos || []).map(p => ({ ...p })),
       additionalDescriptions: (props.athlete.additionalDescriptions || []).map(d => ({ ...d })) }
-  : { name: '', sport: '', team: '', photoUrl: '', additionalPhotos: [], additionalDescriptions: [] })
+  : { name: '', nameNo: '', sport: '', team: '', photoUrl: '', additionalPhotos: [], additionalDescriptions: [] })
 
 function addPhoto() {
   local.additionalPhotos.push({ photoUrl: '', label: '' })

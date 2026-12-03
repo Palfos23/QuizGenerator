@@ -209,7 +209,7 @@ public class AthleteService {
         List<Athlete> filtered = pool.stream()
                 .filter(a -> team == null || team.isBlank() || (a.getTeam() != null && a.getTeam().equalsIgnoreCase(team)))
                 .filter(a -> nameContains == null || nameContains.isBlank()
-                        || a.getName().toLowerCase().contains(nameContains.toLowerCase()))
+                        || SubjectNameService.nameContains(a, nameContains.toLowerCase()))
                 .collect(Collectors.toList());
         return toDtosWithPhotos(filtered);
     }
@@ -389,10 +389,12 @@ public class AthleteService {
     public AthleteDto create(AthleteDto dto) {
         Athlete athlete = new Athlete();
         athlete.setName(dto.getName());
+        athlete.setNameNo(SubjectNameService.cleanNorwegianName(dto.getNameNo(), dto.getName()));
         athlete.setSport(dto.getSport());
         athlete.setTeam(dto.getTeam());
         athlete.setPhotoUrl(dto.getPhotoUrl());
         athlete = athleteRepository.save(athlete);
+        SubjectNameService.invalidate();
         applyAdditionalPhotos(athlete, dto.getAdditionalPhotos());
         applyAdditionalDescriptions(athlete, dto.getAdditionalDescriptions());
         return toDtoWithPhotos(athlete);
@@ -409,10 +411,12 @@ public class AthleteService {
         List<Athlete> athletes = dtos.stream().map(dto -> {
             Athlete athlete = new Athlete();
             athlete.setName(dto.getName());
+            athlete.setNameNo(SubjectNameService.cleanNorwegianName(dto.getNameNo(), dto.getName()));
             athlete.setSport(dto.getSport());
             athlete.setTeam(dto.getTeam());
             return athlete;
         }).collect(Collectors.toList());
+        SubjectNameService.invalidate();
         return athleteRepository.saveAll(athletes).stream().map(AthleteService::toDto).collect(Collectors.toList());
     }
 
@@ -427,13 +431,35 @@ public class AthleteService {
                     "Et annet emne med navnet \"" + newName + "\" finnes allerede i \"" + dto.getSport() + "\".");
         }
         athlete.setName(newName);
+        athlete.setNameNo(SubjectNameService.cleanNorwegianName(dto.getNameNo(), newName));
         athlete.setSport(dto.getSport());
         athlete.setTeam(dto.getTeam());
         athlete.setPhotoUrl(dto.getPhotoUrl());
         athlete = athleteRepository.save(athlete);
+        SubjectNameService.invalidate();
         applyAdditionalPhotos(athlete, dto.getAdditionalPhotos());
         applyAdditionalDescriptions(athlete, dto.getAdditionalDescriptions());
         return toDtoWithPhotos(athlete);
+    }
+
+    /**
+     * Sets only the Norwegian names - the subjects page's "import Norwegian names" (a CSV exported from the same
+     * page, with a filled-in nameNo column). Matched by id; an unknown id is skipped. Returns how many changed.
+     */
+    @Transactional
+    public int updateNorwegianNames(List<AthleteDto> names) {
+        Map<Long, String> wanted = new LinkedHashMap<>();
+        for (AthleteDto n : names) if (n.getId() != null) wanted.put(n.getId(), n.getNameNo());
+        int changed = 0;
+        for (Athlete a : athleteRepository.findAllById(wanted.keySet())) {
+            String next = SubjectNameService.cleanNorwegianName(wanted.get(a.getId()), a.getName());
+            if (!java.util.Objects.equals(next, a.getNameNo())) {
+                a.setNameNo(next);
+                changed++;
+            }
+        }
+        SubjectNameService.invalidate();
+        return changed;
     }
 
     private List<Grid> findGridsReferencingAthlete(Long athleteId) {
@@ -516,12 +542,14 @@ public class AthleteService {
         imposterTileRepository.clearReplacedAthlete(id);
         athletePhotoRepository.deleteByAthlete_Id(id);
         athleteRepository.deleteById(id);
+        SubjectNameService.invalidate();
     }
 
     static AthleteDto toDto(Athlete a) {
         AthleteDto dto = new AthleteDto();
         dto.setId(a.getId());
         dto.setName(a.getName());
+        dto.setNameNo(a.getNameNo());
         dto.setSport(a.getSport());
         dto.setTeam(a.getTeam());
         dto.setPhotoUrl(a.getPhotoUrl());

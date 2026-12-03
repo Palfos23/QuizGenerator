@@ -44,7 +44,13 @@ public class AdminAthleteController {
         return athleteService.update(id, dto);
     }
 
-    // Data-quality scan for the "Duplicate subjects" Insights page - see
+    // The subjects page's "import Norwegian names": [{id, nameNo}, ...] - only the Norwegian names change.
+    @PutMapping("/norwegian-names")
+    public java.util.Map<String, Integer> updateNorwegianNames(@RequestBody List<AthleteDto> names) {
+        return java.util.Map.of("changed", athleteService.updateNorwegianNames(names));
+    }
+
+        // Data-quality scan for the "Duplicate subjects" Insights page - see
     // AthleteService#findDuplicateGroups for the actual detection logic.
     @GetMapping("/duplicates")
     public List<com.quizapp.dto.AthleteDuplicateGroupDto> duplicates(

@@ -11,6 +11,15 @@ import java.util.List;
 public interface AthleteRepository extends JpaRepository<Athlete, Long> {
     List<Athlete> findBySport(String sport);
 
+    // Subjects with a Norwegian name of their own (see SubjectNameService).
+    List<Athlete> findByNameNoIsNotNull();
+
+    // A player's search in one category - on the (English) name or the Norwegian one.
+    @Query("SELECT a FROM Athlete a WHERE a.sport = :sport AND (lower(a.name) LIKE lower(concat('%', :term, '%'))"
+            + " OR lower(a.nameNo) LIKE lower(concat('%', :term, '%')))")
+    List<Athlete> searchBySportAndEitherName(@org.springframework.data.repository.query.Param("sport") String sport,
+                                             @org.springframework.data.repository.query.Param("term") String term);
+
     // Names only - answer-box suggestions never need the full Athlete rows, and a sport can
     // have thousands of them. The ignore-case/trim variant is only a fallback for when the
     // exact lookup finds nothing (a stored sport name that's drifted from the athletes' own).

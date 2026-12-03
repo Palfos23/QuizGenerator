@@ -21,13 +21,17 @@ public class TensionOnlineService {
     private final RoomService roomService;
     private final GamePlayEventService gamePlayEventService;
 
+    private final SubjectNameService subjectNameService;
+
     public TensionOnlineService(GameRoomRepository gameRoomRepository,
                                  TensionRoomStateRepository roomStateRepository,
                                  TensionParticipantStateRepository participantStateRepository,
                                  TensionRoundAnswerRepository roundAnswerRepository,
                                  TensionQuestionService tensionQuestionService,
                                  RoomService roomService,
-                                 GamePlayEventService gamePlayEventService) {
+                                 GamePlayEventService gamePlayEventService,
+                                 SubjectNameService subjectNameService) {
+        this.subjectNameService = subjectNameService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -228,6 +232,10 @@ public class TensionOnlineService {
             Map<Long, Integer> scoreByParticipant = new HashMap<>();
             for (TensionRoundAnswer ra : roundAnswers) {
                 String needle = ra.getAnswerText().trim().toLowerCase();
+                // an answer written with a subject's Norwegian name counts as its English one
+                if (!safeByText.containsKey(needle) && !tensionByText.containsKey(needle)) {
+                    needle = subjectNameService.toBaseName(ra.getAnswerText().trim()).trim().toLowerCase();
+                }
                 int score;
                 boolean matchedTension = false;
                 if (safeByText.containsKey(needle)) {
@@ -275,7 +283,8 @@ public class TensionOnlineService {
 
         String trimmed = answerText.trim();
         boolean duplicate = currentView.getAnswersSoFar().stream()
-                .anyMatch(a -> a.getAnswerText().equalsIgnoreCase(trimmed));
+                .anyMatch(a -> a.getAnswerText().equalsIgnoreCase(trimmed)
+                        || subjectNameService.toBaseName(a.getAnswerText()).trim().equalsIgnoreCase(subjectNameService.toBaseName(trimmed).trim()));
         if (duplicate) {
             throw new IllegalStateException("Det svaret er allerede brukt av en annen spiller denne runden.");
         }

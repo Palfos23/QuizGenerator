@@ -1,5 +1,17 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Navn (engelsk)": "Name (English)",
+ "Norsk navn": "Norwegian name",
+ "bare hvis det er annerledes på norsk - la stå tomt ellers": "only if it's different in Norwegian - leave it empty otherwise",
+ "f.eks. Harry Kane eller The Godfather": "e.g. Harry Kane or The Godfather",
+ "f.eks. Gudfaren": "e.g. Gudfaren",
+ "Uten eget norsk navn": "Without a Norwegian name",
+ "Med eget norsk navn": "With a Norwegian name",
+ "Norsk: {0}": "Norwegian: {0}",
+ "Får norsk navn": "Gets a Norwegian name",
+ "Norsk navn fjernes": "Norwegian name removed",
+ "Emner som finnes fra før hoppes over - men har fila en nameNo-kolonne, får de det norske navnet derfra. Last ned CSV, fyll inn nameNo og importer den igjen for å legge inn mange norske navn på en gang.": "Subjects that already exist are skipped - but if the file has a nameNo column, they get their Norwegian name from it. Download the CSV, fill in nameNo and import it again to add many Norwegian names at once.",
+ "(group, photoUrl og nameNo er valgfrie) - \"group\" er det som passer til kategorien: lag, regissør, nasjonalitet, studio, hva som helst. Kategorien må være en av:": "(group, photoUrl and nameNo optional) - \"group\" is whatever fits the category: team, director, nationality, studio, anything. Category must be one of:",
  "Glemt passord": "Forgot password",
  "Skriv e-postadressen din, så sender vi en lenke der du kan lage et nytt passord.": "Enter your email address and we'll send you a link to set a new password.",
  "Har du allerede konto?": "Already have an account?",

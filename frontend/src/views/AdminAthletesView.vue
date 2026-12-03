@@ -28,6 +28,15 @@
           </select>
         </label>
       </div>
+      <div class="field" style="margin-bottom:0; flex:1; min-width:160px;">
+        <label>{{ $t('Norsk navn') }}
+          <select v-model="nameNoFilter">
+            <option value="ALL">{{ $t('Alle') }}</option>
+            <option value="MISSING">{{ $t('Uten eget norsk navn') }}</option>
+            <option value="SET">{{ $t('Med eget norsk navn') }}</option>
+          </select>
+        </label>
+      </div>
     </div>
 
     <LoadingSkeleton v-if="loading" />
@@ -57,7 +66,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
               </span>
             </td>
-            <td>{{ a.name }}</td>
+            <td>
+              {{ a.name }}
+              <span v-if="a.nameNo" class="athlete-name-no" :title="$t('Norsk navn')">{{ $t('Norsk: {0}', [a.nameNo]) }}</span>
+            </td>
             <td>{{ sportLabel(a.sport) }}</td>
             <td>{{ a.team }}</td>
             <td style="white-space:nowrap;">
@@ -113,7 +125,10 @@
       <div class="modal" style="max-width:640px;">
         <h2 style="margin-top:0;">{{ $t('Importer fra CSV') }}</h2>
         <p class="page-subtitle">
-          {{ $t('Forventede kolonner:') }} <code>name, category, group, photoUrl</code> {{ $t('(group og photoUrl er valgfrie) - "group" er det som passer til kategorien: lag, regissør, nasjonalitet, studio, hva som helst. Kategorien må være en av:') }} {{ gridCategories.categories.value.join(', ') }}.
+          {{ $t('Emner som finnes fra før hoppes over - men har fila en nameNo-kolonne, får de det norske navnet derfra. Last ned CSV, fyll inn nameNo og importer den igjen for å legge inn mange norske navn på en gang.') }}
+        </p>
+        <p class="page-subtitle">
+          {{ $t('Forventede kolonner:') }} <code>name, category, group, photoUrl, nameNo</code> {{ $t('(group, photoUrl og nameNo er valgfrie) - "group" er det som passer til kategorien: lag, regissør, nasjonalitet, studio, hva som helst. Kategorien må være en av:') }} {{ gridCategories.categories.value.join(', ') }}.
         </p>
 
         <div v-if="importRows.length" style="max-height:320px; overflow-y:auto; margin-bottom:16px;">
@@ -123,10 +138,11 @@
             </thead>
             <tbody>
               <tr v-for="(row, i) in importRows" :key="i" :class="{ 'tension-row-trap': !row.valid }">
-                <td>{{ row.name }}</td>
+                <td>{{ row.name }}<span v-if="row.nameNo" class="athlete-name-no">{{ $t('Norsk: {0}', [row.nameNo]) }}</span></td>
                 <td>{{ row.sport }}</td>
                 <td>{{ row.team }}</td>
-                <td style="color: var(--coral); font-size:0.85rem;">{{ row.valid ? '' : row.error }}</td>
+                <td v-if="row.update" style="font-size:0.85rem;">{{ row.nameNo ? $t('Får norsk navn') : $t('Norsk navn fjernes') }}</td>
+                <td v-else style="color: var(--coral); font-size:0.85rem;">{{ row.valid ? '' : row.error }}</td>
               </tr>
             </tbody>
           </table>
@@ -166,6 +182,7 @@ const loading = ref(true)
 const error = ref('')
 const searchText = ref('')
 const sportFilter = ref('ALL')
+const nameNoFilter = ref('ALL')
 
 const showModal = ref(false)
 const editingAthlete = ref(null)
@@ -235,6 +252,7 @@ function onFileSelected(event) {
     const sportIdx = header.indexOf('category') !== -1 ? header.indexOf('category') : header.indexOf('sport')
     const teamIdx = header.indexOf('group') !== -1 ? header.indexOf('group') : header.indexOf('team')
     const photoIdx = header.indexOf('photourl')
+    const nameNoIdx = header.indexOf('nameno')
 
     if (nameIdx === -1 || sportIdx === -1) {
       error.value = _t('CSV trenger minst kolonnene "name" og "sport".')
@@ -242,7 +260,7 @@ function onFileSelected(event) {
     }
 
     const validSports = gridCategories.categories.value
-    const existingKeys = new Set(athletes.value.map(a => `${a.sport}::${a.name.trim().toLowerCase()}`))
+    const existingByKey = new Map(athletes.value.map(a => [`${a.sport}::${a.name.trim().toLowerCase()}`, a]))
     const seenInFile = new Set()
 
     importRows.value = lines.slice(1).map(line => {
@@ -256,17 +274,28 @@ function onFileSelected(event) {
       const sport = matchedSport || rawSport
       const team = teamIdx !== -1 ? (cells[teamIdx] || '') : ''
       const photoUrl = photoIdx !== -1 ? (cells[photoIdx] || '') : ''
+      const nameNo = nameNoIdx !== -1 ? (cells[nameNoIdx] || '').trim() : ''
       const key = `${sport}::${name.trim().toLowerCase()}`
+      const existing = existingByKey.get(key)
+      // a subject that's already here only gets its Norwegian name from the file (when the file has that column)
+      if (existing && nameNoIdx !== -1 && !seenInFile.has(key)) {
+        const current = existing.nameNo || ''
+        const next = nameNo === existing.name ? '' : nameNo
+        if (next !== current) {
+          seenInFile.add(key)
+          return { name, sport, team: existing.team, photoUrl: '', nameNo: next, id: existing.id, update: true, valid: true, error: '' }
+        }
+      }
 
       let rowError = ''
       if (!name) rowError = _t('Mangler navn')
       else if (!matchedSport) rowError = _t('Ugyldig kategori (må være en av: {0})', [validSports.join(', ')])
-      else if (existingKeys.has(key)) rowError = _t('Duplikat - finnes allerede')
+      else if (existing) rowError = _t('Duplikat - finnes allerede')
       else if (seenInFile.has(key)) rowError = _t('Duplikat - gjentatt i denne filen')
 
       if (!rowError) seenInFile.add(key)
 
-      return { name, sport, team, photoUrl, valid: !rowError, error: rowError }
+      return { name, sport, team, photoUrl, nameNo, valid: !rowError, error: rowError }
     })
     showImportPreview.value = true
   }
@@ -288,9 +317,9 @@ function downloadCsv() {
     return
   }
 
-  const lines = ['name,category,group,photoUrl']
+  const lines = ['name,category,group,photoUrl,nameNo']
   for (const a of rows) {
-    lines.push([csvEscape(a.name), csvEscape(a.sport), csvEscape(a.team), csvEscape(a.photoUrl)].join(','))
+    lines.push([csvEscape(a.name), csvEscape(a.sport), csvEscape(a.team), csvEscape(a.photoUrl), csvEscape(a.nameNo)].join(','))
   }
 
   const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
@@ -315,11 +344,21 @@ async function confirmImport() {
   importProgress.value = 0
   let failed = 0
   const toImport = importRows.value.filter(r => r.valid)
+  const updates = toImport.filter(r => r.update)
 
-  for (const row of toImport) {
+  if (updates.length) {
+    try {
+      await api.adminUpdateNorwegianNames(updates.map(r => ({ id: r.id, nameNo: r.nameNo || null })))
+    } catch (e) {
+      failed += updates.length
+    }
+    importProgress.value += updates.length
+  }
+
+  for (const row of toImport.filter(r => !r.update)) {
     try {
       await api.adminCreateAthlete({
-        name: row.name, sport: row.sport, team: row.team || null, photoUrl: row.photoUrl || null
+        name: row.name, sport: row.sport, team: row.team || null, photoUrl: row.photoUrl || null, nameNo: row.nameNo || null
       })
     } catch (e) {
       failed++
@@ -340,7 +379,9 @@ const filteredAthletes = computed(() => {
   const term = searchText.value.trim().toLowerCase()
   return athletes.value.filter(a => {
     if (sportFilter.value !== 'ALL' && a.sport !== sportFilter.value) return false
-    if (term && !`${a.name} ${a.team || ''}`.toLowerCase().includes(term)) return false
+    if (nameNoFilter.value === 'MISSING' && a.nameNo) return false
+    if (nameNoFilter.value === 'SET' && !a.nameNo) return false
+    if (term && !`${a.name} ${a.nameNo || ''} ${a.team || ''}`.toLowerCase().includes(term)) return false
     return true
   })
 })
@@ -351,7 +392,7 @@ const pagedAthletes = computed(() => {
   const start = (page.value - 1) * PAGE_SIZE
   return filteredAthletes.value.slice(start, start + PAGE_SIZE)
 })
-watch([searchText, sportFilter], () => { page.value = 1 })
+watch([searchText, sportFilter, nameNoFilter], () => { page.value = 1 })
 
 const route = useRoute()
 onMounted(() => {
@@ -430,3 +471,7 @@ async function confirmForceDelete() {
   }
 }
 </script>
+
+<style scoped>
+.athlete-name-no { display: block; font-size: 0.8rem; color: var(--text-dim); }
+</style>

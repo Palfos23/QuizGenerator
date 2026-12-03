@@ -31,6 +31,20 @@ public class Athlete {
     @Column(name = "photo_url", length = 1000)
     private String photoUrl;
 
+    // The Norwegian name, only when it differs from `name` (which is English - e.g. a film's English title).
+    // Empty means "the same in Norwegian". Players with the app in Norwegian see this one, and can search and
+    // answer with either (see SubjectNameService).
+    @Column(name = "name_no")
+    private String nameNo;
+
+    public String getNameNo() {
+        return nameNo;
+    }
+
+    public void setNameNo(String nameNo) {
+        this.nameNo = nameNo;
+    }
+
     public String getPhotoUrl() {
         return photoUrl;
     }

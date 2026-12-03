@@ -206,24 +206,18 @@ public class LineupPlayService {
         List<Athlete> pool = lineup.isEntireCategoryPool()
                 ? (term.isEmpty()
                         ? athleteRepository.findBySport(Lineup.CATEGORY)
-                        : athleteRepository.findBySportAndNameContainingIgnoreCase(Lineup.CATEGORY, term))
+                        : athleteRepository.searchBySportAndEitherName(Lineup.CATEGORY, term))
                 : lineup.getCandidates().stream().map(LineupCandidate::getAthlete).collect(Collectors.toList());
         return pool.stream()
-                .filter(a -> term.isEmpty() || a.getName().toLowerCase().contains(term))
+                .filter(a -> term.isEmpty() || SubjectNameService.nameContains(a, term))
                 .sorted(term.isEmpty() ? Comparator.comparing(Athlete::getName)
-                        : Comparator.<Athlete>comparingInt(a -> matchRank(a.getName(), term))
+                        : Comparator.<Athlete>comparingInt(a -> SubjectNameService.matchRank(a, term))
                                 .thenComparing(Athlete::getName))
                 .map(AthleteService::toDto)
                 .limit(5)
                 .collect(Collectors.toList());
     }
 
-    private int matchRank(String name, String term) {
-        String lower = name.toLowerCase();
-        if (lower.equals(term)) return 0;
-        if (lower.startsWith(term)) return 1;
-        return 2;
-    }
 
     /**
      * Starting state for a local pass-and-play multiplayer game on this board - all

@@ -126,4 +126,18 @@ class BullseyeOnlineServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("for sent");
     }
+
+    @Test
+    void aGuessWithTheNorwegianNameCountsAsTheSubject() {
+        GameRoom room = startTwoPlayerRoom();
+        String english = bullseyeOnlineService.getState(room, HOST).getEntries().get(0).getAthleteName();
+        Athlete subject = athleteRepository.findAll().stream().filter(a -> a.getName().equals(english)).findFirst().orElseThrow();
+        subject.setNameNo("Norsk navn " + System.nanoTime());
+        athleteRepository.save(subject);
+        SubjectNameService.invalidate();
+
+        BullseyeOnlineStateDto after = bullseyeOnlineService.submitAnswer(room, HOST, "  " + subject.getNameNo().toUpperCase() + " ");
+
+        assertThat(after.getAnswersSoFar()).extracting(a -> a.getGuessedName()).containsExactly(english);
+    }
 }

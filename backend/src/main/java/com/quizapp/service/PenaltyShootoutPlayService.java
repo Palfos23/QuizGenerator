@@ -99,22 +99,16 @@ public class PenaltyShootoutPlayService {
         String term = nameContains == null ? "" : nameContains.trim().toLowerCase();
         List<Athlete> pool = term.isEmpty()
                 ? athleteRepository.findBySport(PenaltyShootout.CATEGORY)
-                : athleteRepository.findBySportAndNameContainingIgnoreCase(PenaltyShootout.CATEGORY, term);
+                : athleteRepository.searchBySportAndEitherName(PenaltyShootout.CATEGORY, term);
         return pool.stream()
                 .sorted(term.isEmpty() ? Comparator.comparing(Athlete::getName)
-                        : Comparator.<Athlete>comparingInt(a -> matchRank(a.getName(), term))
+                        : Comparator.<Athlete>comparingInt(a -> SubjectNameService.matchRank(a, term))
                                 .thenComparing(Athlete::getName))
                 .map(AthleteService::toDto)
                 .limit(5)
                 .collect(Collectors.toList());
     }
 
-    private int matchRank(String name, String term) {
-        String lower = name.toLowerCase();
-        if (lower.equals(term)) return 0;
-        if (lower.startsWith(term)) return 1;
-        return 2;
-    }
 
     /** Stateless guess check - the client tracks which kicks are already revealed. */
     @Transactional(readOnly = true)

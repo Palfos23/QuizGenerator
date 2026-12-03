@@ -46,4 +46,18 @@ class RequestLanguageTest {
         assertThat(MessageTranslations.toEnglish("Bare verten kan starte spillet.")).isEqualTo("Only the host can start the game.");
         assertThat(MessageTranslations.toEnglish("Noe helt ukjent")).isEqualTo("Noe helt ukjent");
     }
+
+    @Test
+    void theAdventChangeRequestAndLengthLimitMessagesHaveEnglish() {
+        assertThat(MessageTranslations.toEnglish("Setningen må skrives nøyaktig som vist."))
+                .isEqualTo("The sentence must be typed exactly as shown.");
+        assertThat(MessageTranslations.toEnglish("Begrunnelsen kan ikke være lengre enn 500 tegn."))
+                .isEqualTo("The reason can't be longer than 500 characters.");
+        assertThat(MessageTranslations.toEnglish("Navnet ditt må ha minst 2 tegn."))
+                .isEqualTo("Your name needs at least 2 characters.");
+        assertThat(MessageTranslations.toEnglish("«Oslo» er allerede samlet under dette svaret."))
+                .isEqualTo("«Oslo» is already grouped under this answer.");
+        assertThat(MessageTranslations.toEnglish("Et år kan ha høyst 5 hint."))
+                .isEqualTo("A year can have at most 5 hints.");
+    }
 }

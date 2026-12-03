@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted } from 'vue'
 import api from '../services/api'
+import { localizeSubjectNames } from '../services/subjectNames'
 
 // The socket libraries are only fetched once a game room actually connects, not with every page. Besides
 // the smaller download, sockjs-client registers an 'unload' listener the moment it loads, which Chrome now
@@ -194,7 +195,7 @@ export function createRoomChannel(topicPath, { poll, onMessage }) {
         clearTimeout(connectTimeoutTimer)
         stopFallbackPolling()
         subscription = stompClient.subscribe(topicPath, message => {
-          onMessage(JSON.parse(message.body))
+          onMessage(localizeSubjectNames(JSON.parse(message.body)))
         })
         poll() // catch up on anything missed while not connected
       },

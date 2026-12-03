@@ -14,6 +14,16 @@ public class AthleteDto {
     private String sport;
 
     private String team;
+    // Norwegian name when it differs from the (English) name - null/blank means the same in both languages.
+    private String nameNo;
+
+    public String getNameNo() {
+        return nameNo;
+    }
+
+    public void setNameNo(String nameNo) {
+        this.nameNo = nameNo;
+    }
 
     private String photoUrl;
 

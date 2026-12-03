@@ -44,6 +44,8 @@ public class BullseyeOnlineService {
     private final RoomService roomService;
     private final GamePlayEventService gamePlayEventService;
 
+    private final SubjectNameService subjectNameService;
+
     public BullseyeOnlineService(GameRoomRepository gameRoomRepository,
                                   BullseyeRoomStateRepository roomStateRepository,
                                   BullseyeParticipantStateRepository participantStateRepository,
@@ -51,7 +53,9 @@ public class BullseyeOnlineService {
                                   BullseyeQuestionRepository bullseyeQuestionRepository,
                                   BullseyePlayService bullseyePlayService,
                                   RoomService roomService,
-                                  GamePlayEventService gamePlayEventService) {
+                                  GamePlayEventService gamePlayEventService,
+                                  SubjectNameService subjectNameService) {
+        this.subjectNameService = subjectNameService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -253,7 +257,8 @@ public class BullseyeOnlineService {
             throw new IllegalStateException("Det er ikke din tur.");
         }
 
-        String trimmed = guessedName.trim();
+        // a Norwegian subject name counts as the subject itself - stored as the English name every entry uses
+        String trimmed = subjectNameService.toBaseName(guessedName.trim()).trim();
         boolean duplicate = currentView.getAnswersSoFar().stream()
                 .anyMatch(a -> a.getGuessedName().equalsIgnoreCase(trimmed));
         if (duplicate) {
