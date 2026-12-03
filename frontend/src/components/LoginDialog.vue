@@ -82,12 +82,15 @@
                  Always on show (it used to unfold on a click, which made the whole dialog jump). -->
             <div class="login-form-area">
               <template v-if="passwordStage === 'signin'">
-                <form @submit.prevent="submitPasswordLogin">
+                <!-- name/id and autocomplete="username" + "current-password" are what password managers (Chrome, Safari,
+                     iCloud Keychain, 1Password ...) look for to offer saving and filling in the login - "email" alone
+                     isn't paired with the password by all of them. -->
+                <form id="login-form" name="login" method="post" action="#" @submit.prevent="submitPasswordLogin">
                   <div class="field">
-                    <label>{{ $t('E-post') }}<input type="email" v-model="loginEmail" autocomplete="email" :placeholder="$t('du@eksempel.no')" /></label>
+                    <label>{{ $t('E-post') }}<input id="login-email" name="email" type="email" v-model="loginEmail" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" :placeholder="$t('du@eksempel.no')" /></label>
                   </div>
                   <div class="field login-pw-field">
-                    <label>{{ $t('Passord') }}<input type="password" v-model="loginPassword" autocomplete="current-password" :placeholder="$t('Passordet ditt')" /></label>
+                    <label>{{ $t('Passord') }}<input id="login-password" name="password" type="password" v-model="loginPassword" autocomplete="current-password" :placeholder="$t('Passordet ditt')" /></label>
                     <a href="#" class="login-forgot" @click.prevent="passwordStage = 'forgot'">{{ $t('Glemt passord?') }}</a>
                   </div>
                   <button type="submit" class="btn btn-primary login-submit" :disabled="passwordBusy" :aria-busy="passwordBusy">
@@ -120,15 +123,15 @@
 
               <template v-else-if="passwordStage === 'register'">
                 <template v-if="!registerSent">
-                  <form @submit.prevent="submitRegister">
+                  <form id="register-form" name="register" method="post" action="#" @submit.prevent="submitRegister">
                     <div class="field">
-                      <label>{{ $t('Navn') }}<input type="text" v-model="registerName" autocomplete="name" :placeholder="$t('Navnet ditt')" /></label>
+                      <label>{{ $t('Navn') }}<input id="register-name" name="name" type="text" v-model="registerName" autocomplete="name" :placeholder="$t('Navnet ditt')" /></label>
                     </div>
                     <div class="field">
-                      <label>{{ $t('E-post') }}<input type="email" v-model="registerEmail" autocomplete="email" :placeholder="$t('du@eksempel.no')" /></label>
+                      <label>{{ $t('E-post') }}<input id="register-email" name="email" type="email" v-model="registerEmail" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" :placeholder="$t('du@eksempel.no')" /></label>
                     </div>
                     <div class="field">
-                      <label>{{ $t('Passord') }}<input type="password" v-model="registerPassword" autocomplete="new-password" :placeholder="$t('Minst 8 tegn')" /></label>
+                      <label>{{ $t('Passord') }}<input id="register-password" name="new-password" type="password" v-model="registerPassword" autocomplete="new-password" :placeholder="$t('Minst 8 tegn')" /></label>
                     </div>
                     <button type="submit" class="btn btn-primary login-submit" :disabled="passwordBusy" :aria-busy="passwordBusy">
                       {{ passwordBusy ? $t('Oppretter konto…') : $t('Opprett konto') }}

@@ -5,16 +5,19 @@
 
     <div v-if="error" class="banner error">{{ error }}</div>
 
-    <div class="field">
-      <label>{{ $t('Brukernavn') }}<input type="text" v-model="username" @keyup.enter="submit" autocomplete="username" /></label>
-    </div>
-    <div class="field">
-      <label>{{ $t('Passord') }}<input type="password" v-model="password" @keyup.enter="submit" autocomplete="current-password" /></label>
-    </div>
+    <!-- A real form with a submit button: browsers only offer to save a password after a form is submitted. -->
+    <form id="admin-login-form" name="admin-login" method="post" action="#" @submit.prevent="submit">
+      <div class="field">
+        <label>{{ $t('Brukernavn') }}<input id="admin-username" name="username" type="text" v-model="username" autocomplete="username" autocapitalize="off" spellcheck="false" /></label>
+      </div>
+      <div class="field">
+        <label>{{ $t('Passord') }}<input id="admin-password" name="password" type="password" v-model="password" autocomplete="current-password" /></label>
+      </div>
 
-    <button class="btn btn-primary" :disabled="loading" @click="submit">
-      {{ loading ? $t('Logger inn…') : $t('Logg inn') }}
-    </button>
+      <button type="submit" class="btn btn-primary" :disabled="loading">
+        {{ loading ? $t('Logger inn…') : $t('Logg inn') }}
+      </button>
+    </form>
 
     <p style="margin-top:24px;">
       <router-link to="/" style="color:var(--text-dim); font-size:0.85rem;">
