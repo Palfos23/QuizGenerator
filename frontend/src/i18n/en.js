@@ -1,5 +1,9 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "«{0}» passer ikke i kategorien «{1}» - derfor ingen poeng.": "“{0}” doesn't fit the category “{1}” - so no points.",
+ "{0} passer ikke i kategorien «{1}» - derfor ingen poeng.": "{0} don't fit the category “{1}” - so no points.",
+ "Traff spillmesteren: {0}": "Hit the game master: {0}",
+ "Passer ikke i kategorien: {0}": "Doesn't fit the category: {0}",
  "Ingen motstander": "No opponent",
  "f.eks. mest brukte XI gjennom en sesong - da vises bare laget, uten resultat": "e.g. the most-used XI over a season - then only the team is shown, with no score",
  "Laget må fylles ut.": "The team must be filled in.",
@@ -3025,7 +3029,6 @@ export default {
  "Skriv 4 forskjellige svar som passer kategorien, men som du tror spillmesteren IKKE har valgt. Svar som ikke passer kategorien, gir 0 poeng.": "Write 4 different answers that fit the category but that you think the game master did NOT pick. Answers that don't fit the category give 0 points.",
  "traff spillmesteren": "matched the game master",
  "passer ikke i kategorien": "doesn't fit the category",
- "Minst ett av svarene dine passet ikke i kategorien - derfor ingen poeng.": "At least one of your answers didn't fit the category - so no points.",
  "Andre svar som passer kategorien (valgfritt)": "Other answers that fit the category (optional)",
  "Ett svar per linje": "One answer per line",
  "Alle de 4 svarene til en spiller må passe kategorien for å få 5 poeng - ellers kunne man bare skrive tull. Dine egne svar passer alltid. Legg inn andre svar som passer her; svar som ikke står her, regnes som feil til du godkjenner dem i gjennomgangen. Listen kan utvides selv etter at spillere har svart.": "All 4 of a player's answers must fit the category to get 5 points - otherwise they could just write nonsense. Your own answers always fit. Add other fitting answers here; answers that aren't listed count as not fitting until you approve them in the review. The list can be extended even after players have answered.",

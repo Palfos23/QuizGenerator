@@ -143,8 +143,9 @@ public final class AdventDto {
      * One player's entry, for the game master: who, when, the four answers and which hidden answer each was read as
      * (-1 = none), and the points it gives now.
      */
+    /** fits: on upside-down doors, whether each answer fits the category (null on every other kind of door). */
     public record ReviewPlayerDto(String name, java.time.Instant submittedAt, List<String> answers, List<Integer> matches,
-                                  boolean risky, boolean jokerUsed, int points) {}
+                                  List<Boolean> fits, boolean risky, boolean jokerUsed, int points) {}
 
     /**
      * Read this text as hidden answer answerIndex (0-3), as no match (-1), on upside-down doors as "fits the category" (-2),

@@ -160,7 +160,9 @@
           <div class="adv-points-l">{{ $t('poeng¦poeng', [Math.abs(detail.result.points)]) }}</div>
           <ul class="adv-breakdown">
             <li>{{ $t('{0} av 4 treff', [detail.result.matches]) }}<template v-if="detail.type === 'ONE_OF_FOUR'"> ({{ detail.result.matches ? $t('du traff gullsvaret!') : $t('ingen treff på gullsvaret') }})</template></li>
-            <li v-if="detail.type === 'OPPOSITE' && detail.result.matches === 0 && detail.result.answerFits && detail.result.answerFits.includes(false)">{{ $t('Minst ett av svarene dine passet ikke i kategorien - derfor ingen poeng.') }}</li>
+            <li v-if="unfitAnswers.length" class="adv-breakdown-bad">{{ unfitAnswers.length === 1
+              ? $t('«{0}» passer ikke i kategorien «{1}» - derfor ingen poeng.', [unfitAnswers[0], detail.category])
+              : $t('{0} passer ikke i kategorien «{1}» - derfor ingen poeng.', [unfitAnswers.map(a => '«' + a + '»').join(', '), detail.category]) }}</li>
             <li v-if="detail.result.wildcardHit"><AppIcon name="star" /> {{ $t('Du traff wildcard: +3 poeng') }}</li>
             <li v-if="detail.entry?.risky"><AppIcon name="dice" /> {{ $t('Du satset') }}</li>
             <li v-if="detail.result.jokerBonus > 0"><AppIcon name="cards" /> {{ $t('Jokeren ga deg +{0} poeng', [detail.result.jokerBonus]) }}</li>
@@ -344,6 +346,13 @@ function mark(i) {
   }
   return { sym: hit ? '✓' : '✕', cls: hit ? 'is-ok' : 'is-bad', note: '' }
 }
+
+// Upside-down doors: the answers that cost the door because they don't fit the category (named in the summary).
+const unfitAnswers = computed(() => {
+  const d = detail.value
+  if (d?.type !== 'OPPOSITE' || !d.entry || !d.result?.answerFits) return []
+  return d.entry.answers.filter((_, i) => matchOf(i) < 0 && d.result.answerFits[i] === false)
+})
 
 function matchOf(i) {
   return detail.value?.result?.answerMatches?.[i] ?? -1
@@ -531,6 +540,7 @@ async function share() {
 .adv-points { font-family: var(--font-display); font-weight: 700; font-size: 4rem; line-height: 1; color: var(--teal-ink, var(--teal)); }
 .adv-points.is-neg { color: var(--coral-ink, var(--coral)); }
 .adv-points-l { color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; margin-bottom: 10px; }
+.adv-breakdown-bad { color: var(--coral); font-weight: 600; }
 .adv-breakdown { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
 
 .adv-list { padding: 8px 14px; }

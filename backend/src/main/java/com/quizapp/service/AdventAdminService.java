@@ -226,7 +226,7 @@ public class AdventAdminService {
         AdventScoring.DayResult result = d.isReady() ? AdventScoring.DayResult.compute(d, entries, corrections) : null;
         int gm = result != null ? result.gamemasterPoints : 0;
         return new ReviewDto(n, d.getCategory(), d.getType().name(), hidden, entries.size(), d.isApproved(), closed, gm, items,
-                players(entries, result), complaints(d.getId()));
+                players(entries, result, d.getType()), complaints(d.getId()));
     }
 
     static List<ReviewAnswerDto> grouped(List<ReviewAnswerDto> items, List<String> hidden) {
@@ -412,7 +412,7 @@ public class AdventAdminService {
     }
 
     // Who answered what, earliest first - the per-answer list above says how each spelling is read, this says by whom.
-    private List<ReviewPlayerDto> players(List<AdventEntry> entries, AdventScoring.DayResult result) {
+    private List<ReviewPlayerDto> players(List<AdventEntry> entries, AdventScoring.DayResult result, AdventType type) {
         Map<Long, String> names = userRepository.findAllById(entries.stream().map(AdventEntry::getUserId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(AppUser::getId, this::displayName));
         return entries.stream()
@@ -421,8 +421,13 @@ public class AdventAdminService {
                     AdventScoring.EntryResult er = result == null ? null : result.byUser.get(e.getUserId());
                     List<Integer> matches = er == null ? e.getAnswers().stream().map(a -> -1).collect(Collectors.toList())
                             : Arrays.stream(er.answerMatches()).boxed().collect(Collectors.toList());
+                    List<Boolean> fits = null;
+                    if (er != null && er.answerFits() != null && type == AdventType.OPPOSITE) {
+                        fits = new ArrayList<>();
+                        for (boolean f : er.answerFits()) fits.add(f);
+                    }
                     return new ReviewPlayerDto(names.getOrDefault(e.getUserId(), "?"), e.getSubmittedAt(), e.getAnswers(), matches,
-                            e.isRisky(), e.isJokerUsed(), er == null ? 0 : er.points());
+                            fits, e.isRisky(), e.isJokerUsed(), er == null ? 0 : er.points());
                 })
                 .collect(Collectors.toList());
     }

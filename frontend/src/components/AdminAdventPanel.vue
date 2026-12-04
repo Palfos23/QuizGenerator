@@ -243,9 +243,10 @@
                     v-for="(ans, i) in p.answers"
                     :key="i"
                     class="adm-chip"
-                    :class="{ 'is-hit': p.matches[i] >= 0, 'is-opposite': review.type === 'OPPOSITE' }"
-                    :title="p.matches[i] >= 0 ? '= ' + review.hidden[p.matches[i]] : $t('ikke treff')"
-                  >{{ ans }}</span>
+                    :class="{ 'is-hit': p.matches[i] >= 0, 'is-opposite': review.type === 'OPPOSITE', 'is-unfit': unfit(p, i) }"
+                    :title="p.matches[i] >= 0 ? '= ' + review.hidden[p.matches[i]] : unfit(p, i) ? $t('passer ikke i kategorien') : $t('ikke treff')"
+                  ><span v-if="unfit(p, i)" class="adm-chip-x" aria-hidden="true">✕</span>{{ ans }}</span>
+                  <small v-if="review.type === 'OPPOSITE' && whyZero(p)" class="adm-player-why">{{ whyZero(p) }}</small>
                 </div>
                 <div class="adm-player-points" :class="{ 'is-neg': p.points < 0 }">{{ $t('{0} p', [p.points]) }}</div>
               </div>
@@ -578,6 +579,22 @@ function selectValue(a) {
   return a.decision === null || a.decision === undefined ? 'auto' : String(a.decision)
 }
 
+// Upside-down doors: an answer that is not one of the game master's and doesn't fit the category costs the player the door.
+function unfit(p, i) {
+  return review.value.type === 'OPPOSITE' && p.matches[i] < 0 && p.fits?.[i] === false
+}
+
+// Why a player got nothing on an upside-down door - hitting the game master, writing something outside the category, or both.
+function whyZero(p) {
+  if (p.points !== 0) return ''
+  const hits = p.answers.filter((_, i) => p.matches[i] >= 0)
+  const outside = p.answers.filter((_, i) => unfit(p, i))
+  const parts = []
+  if (hits.length) parts.push(_t('Traff spillmesteren: {0}', [hits.join(', ')]))
+  if (outside.length) parts.push(_t('Passer ikke i kategorien: {0}', [outside.join(', ')]))
+  return parts.join(' · ')
+}
+
 function readLabel(a) {
   if (a.matchedIndex >= 0) return `= ${review.value.hidden[a.matchedIndex]}`
   if (review.value.type === 'OPPOSITE') return a.fits ? _t('passer, ikke treff') : _t('passer ikke')
@@ -738,6 +755,9 @@ async function approve(approved) {
 .adm-chip { padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; background: rgb(var(--fg-rgb) / 0.06); color: var(--text-dim); }
 .adm-chip.is-hit { background: rgb(var(--teal-rgb) / 0.16); color: var(--teal); font-weight: 600; }
 .adm-chip.is-hit.is-opposite { background: rgb(var(--coral-rgb) / 0.16); color: var(--coral); }
+.adm-chip.is-unfit { background: transparent; color: var(--coral); box-shadow: inset 0 0 0 1px rgb(var(--coral-rgb) / 0.6); text-decoration: line-through; text-decoration-color: rgb(var(--coral-rgb) / 0.7); }
+.adm-chip-x { margin-right: 4px; font-size: 0.72rem; text-decoration: none; display: inline-block; }
+.adm-player-why { flex-basis: 100%; font-size: 0.78rem; color: var(--coral); }
 .adm-player-points { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-player-points.is-neg { color: var(--coral); }
 .adm-status { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; margin-top: 18px; padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--rule); background: rgb(var(--fg-rgb) / 0.04); }
