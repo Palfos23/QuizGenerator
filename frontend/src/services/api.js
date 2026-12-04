@@ -226,6 +226,10 @@ export default {
   adminDeleteQuestion(id) {
     return client.delete(`/admin/questions/${id}`)
   },
+  // A question's picture fetched by our own server, for hosts that don't let the browser read it onto a canvas.
+  adminQuestionPhoto(questionId) {
+    return client.get(`/admin/images/question/${questionId}`, { responseType: 'blob' }).then(r => r.data)
+  },
   adminUploadImage(file) {
     const formData = new FormData()
     formData.append('file', file)

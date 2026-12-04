@@ -3148,7 +3148,7 @@ export default {
  "Mørk": "Dark",
  "Prosentene teller bare svar som er rettet, så rett ventende svar først.": "The percentages only count graded answers, so grade the waiting ones first.",
  "Dagens luke med kategori og regler. Spillmesterens svar og navn fra topplisten vises aldri.": "Today's door with its category and rules. The game master's answers and names from the leaderboard are never shown.",
- "Bildet til spørsmål {0} kunne ikke hentes. Last det opp i spørsmålsredigeringen og prøv igjen.": "The picture for question {0} couldn't be fetched. Upload it in the question editor and try again.",
+ "Bildet til spørsmål {0} kunne ikke hentes. Sjekk bildelenken i spørsmålsredigeringen, eller last opp bildet der.": "The picture for question {0} couldn't be fetched. Check the picture link in the question editor, or upload the picture there.",
  "Last ned alle ({0})": "Download all ({0})",
  "Del§AdminSocial": "Share",
  "Last ned dette bildet": "Download this image",

@@ -55,6 +55,22 @@ public class PdfPhotoLoader {
         return toPdfImage(download(photoUrl));
     }
 
+    /**
+     * The picture as PNG bytes, for the admin's social media slides, which can't read it straight from a host that
+     * doesn't allow other sites to. Always decoded and re-encoded, so only a real picture is ever passed on.
+     */
+    public byte[] loadAsPng(String photoUrl) throws IOException, InterruptedException {
+        byte[] bytes = download(photoUrl);
+        if (looksLikeSvg(bytes)) {
+            return rasterizeSvg(bytes);
+        }
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(bytes));
+        if (decoded == null) {
+            throw new IOException("unsupported image format");
+        }
+        return toPng(decoded);
+    }
+
     private byte[] download(String photoUrl) throws IOException, InterruptedException {
         URI uri = URI.create(photoUrl.trim());
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);

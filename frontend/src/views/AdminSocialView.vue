@@ -32,7 +32,7 @@
     </section>
 
     <div v-if="error" class="banner error">{{ error }}</div>
-    <div v-if="missingImages.length" class="banner error">{{ $t('Bildet til spørsmål {0} kunne ikke hentes. Last det opp i spørsmålsredigeringen og prøv igjen.', [missingImages.join(', ')]) }}</div>
+    <div v-if="missingImages.length" class="banner error">{{ $t('Bildet til spørsmål {0} kunne ikke hentes. Sjekk bildelenken i spørsmålsredigeringen, eller last opp bildet der.', [missingImages.join(', ')]) }}</div>
     <LoadingSkeleton v-if="loading" />
     <p v-else-if="emptyText" class="so-none">{{ emptyText }}</p>
 
@@ -177,9 +177,9 @@ async function loadQuiz() {
     questions = list
     const percent = Object.fromEntries(stats.filter(s => s.players > 0).map(s => [s.questionId, s.percentCorrect]))
     items.value = wantAnswers
-      ? list.map(q => ({ label: q.questionText, answer: q.answer, percent: percent[q.id] ?? null, photoUrl: q.photoUrl }))
+      ? list.map(q => ({ questionId: q.id, label: q.questionText, answer: q.answer, percent: percent[q.id] ?? null, photoUrl: q.photoUrl }))
       : []
-    const loaded = await Promise.all(list.map(q => loadImage(q.photoUrl)))
+    const loaded = await Promise.all(list.map(q => loadImage(q.photoUrl, q.id)))
     if (run !== loadRun) return
     missingImages.value = list.map((q, i) => (q.photoUrl && !loaded[i] ? i + 1 : null)).filter(Boolean)
     caption.value = wantAnswers ? answerCaption(items.value) : questionCaption(list.length)

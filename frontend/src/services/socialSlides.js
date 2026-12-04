@@ -1,5 +1,6 @@
 // TikTok / Instagram slides (1080x1920), drawn straight onto a canvas in the browser: today's questions, yesterday's
 // answers and today's advent door. The text on the slides is always Norwegian, whatever language the admin page is in.
+import api from './api'
 
 export const WIDTH = 1080
 export const HEIGHT = 1920
@@ -42,19 +43,41 @@ export async function loadFonts() {
 
 const imageCache = new Map()
 
-/** A picture that may be drawn on a canvas and exported again, or null when its host doesn't allow that. */
-export function loadImage(url) {
+function decode(src) {
+  return new Promise(resolve => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+async function fetchImage(url, questionId) {
+  // straight from the host when it lets us draw and export the picture, otherwise by way of our own server
+  const direct = await decode(url)
+  if (direct) return direct
+  try {
+    const local = URL.createObjectURL(await api.adminQuestionPhoto(questionId))
+    const img = await decode(local)
+    URL.revokeObjectURL(local)
+    return img
+  } catch (e) {
+    return null
+  }
+}
+
+/** A question's picture, ready to draw, or null when it can't be fetched. */
+export function loadImage(url, questionId) {
   if (!url) return Promise.resolve(null)
-  if (!imageCache.has(url)) {
-    imageCache.set(url, new Promise(resolve => {
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      img.onload = () => resolve(img)
-      img.onerror = () => { imageCache.delete(url); resolve(null) }
-      img.src = url
+  const key = `${questionId} ${url}`
+  if (!imageCache.has(key)) {
+    imageCache.set(key, fetchImage(url, questionId).then(img => {
+      if (!img) imageCache.delete(key) // try again next time
+      return img
     }))
   }
-  return imageCache.get(url)
+  return imageCache.get(key)
 }
 
 // ------------------------------------------------------------------ drawing helpers
@@ -255,7 +278,7 @@ function questionCard(ctx, q, n, img, scale) {
 }
 
 export async function questionSlides({ questions, date, theme }) {
-  const images = await Promise.all(questions.map(q => loadImage(q.photoUrl)))
+  const images = await Promise.all(questions.map(q => loadImage(q.photoUrl, q.id)))
   const ctx = scratch()
   const cards = questions.map((q, i) => fitted(scale => questionCard(ctx, q, i + 1, images[i], scale)))
 
@@ -313,9 +336,9 @@ function answerCard(ctx, item, img, scale) {
   return { n, height, draw }
 }
 
-/** items: [{ label, answer, percent (null = no figure), photoUrl }] in quiz order. */
+/** items: [{ questionId, label, answer, percent (null = no figure), photoUrl }] in quiz order. */
 export async function answerSlides({ items, date, theme }) {
-  const images = await Promise.all(items.map(i => loadImage(i.photoUrl)))
+  const images = await Promise.all(items.map(i => loadImage(i.photoUrl, i.questionId)))
   const ctx = scratch()
   const cards = items.map((item, i) => fitted(scale => answerCard(ctx, { ...item, n: i + 1 }, images[i], scale)))
   const hardest = hardestOf(items)
