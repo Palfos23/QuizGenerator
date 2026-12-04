@@ -33,11 +33,11 @@
           class="jb-team"
           :class="{ 'is-picking': state.phase === 'board' && state.picking === t.id, 'is-leader': leaderIds.includes(t.id) && maxScore > 0 }"
         >
-          <button type="button" class="jb-team-main" title="Gi dette laget valget" @click="state.picking = t.id">
+          <button type="button" class="jb-team-main" title="Gi dette laget turen" @click="state.picking = t.id">
             <span class="jb-team-name">{{ t.name }}</span>
             <span v-if="t.players" class="jb-team-players">{{ t.players }}</span>
             <span class="jb-team-score" :class="{ 'is-neg': t.score < 0 }">{{ t.score }}</span>
-            <span v-if="state.phase === 'board' && state.picking === t.id" class="jb-team-turn">velger</span>
+            <span v-if="state.phase === 'board' && state.picking === t.id" class="jb-team-turn">sin tur</span>
           </button>
           <div class="jb-adjust">
             <button type="button" :aria-label="'Trekk 100 fra ' + t.name" @click="score(t, -100, 'justert')">−100</button>
@@ -114,21 +114,15 @@
       <!-- one tile, opened -->
       <div v-if="tile" class="jb-overlay" role="dialog" aria-modal="true" :aria-label="tileCat.name + ' ' + tile.value">
         <div class="jb-overlay-top">
-          <span class="jb-kicker">{{ tileCat.name }} · {{ tile.value }}</span>
+          <span class="jb-kicker">{{ tileCat.name }} · {{ tile.value }} · {{ byId(doubleTeam)?.name }} svarer</span>
           <button v-if="!touched" type="button" class="jb-tool" @click="closeTile(false)">Feil rute - lukk</button>
         </div>
 
         <!-- a double: the team that picked it bets first -->
         <template v-if="tile.double && !doubleReady">
           <h2 class="jb-double">Dobbel!</h2>
-          <p class="jb-lead">Laget som valgte ruta, svarer alene og satser selv.</p>
+          <p class="jb-lead">{{ byId(doubleTeam)?.name }} satser selv hvor mye de vil spille om. Riktig svar gir innsatsen, feil svar koster den.</p>
           <div class="jb-wagers jb-wagers--one">
-            <label class="jb-wager">
-              <span>Lag</span>
-              <select v-model="doubleTeam">
-                <option v-for="t in state.teams" :key="t.id" :value="t.id">{{ t.name }}</option>
-              </select>
-            </label>
             <label class="jb-wager">
               <span>Innsats <small>maks {{ doubleMax }}</small></span>
               <input v-model.number="doubleWager" type="number" min="0" :max="doubleMax" step="100" inputmode="numeric" />
@@ -264,14 +258,15 @@ const tileKey = ref(0)
 const shown = ref(false)
 const marks = reactive({})
 const doubleReady = ref(false)
-const doubleTeam = ref(null)
+const doubleTeam = ref(null) // the team answering the open tile (whose turn it was)
 const doubleWager = ref(0)
 
 const minusOnWrong = computed(() => state.minusOnWrong || !!tile.value?.double)
 const doubleMax = computed(() => Math.max(byId(doubleTeam.value)?.score || 0, 500))
 const clampDouble = computed(() => Math.min(Math.max(0, Math.round(doubleWager.value || 0)), doubleMax.value))
 const worth = computed(() => (tile.value?.double ? clampDouble.value : tile.value?.value || 0))
-const judgeTeams = computed(() => (tile.value?.double ? state.teams.filter(t => t.id === doubleTeam.value) : state.teams))
+// one team answers each tile: the one whose turn it is
+const judgeTeams = computed(() => state.teams.filter(t => t.id === doubleTeam.value))
 const anyOk = computed(() => Object.values(marks).includes('ok'))
 const touched = computed(() => shown.value || Object.keys(marks).length > 0 || doubleReady.value)
 
@@ -304,8 +299,9 @@ function closeTile(used) {
   if (!tile.value) return
   if (used) {
     tile.value.used = true
-    const winner = Object.keys(marks).find(id => marks[id] === 'ok')
-    if (winner) state.picking = winner
+    // the teams take turns, right or wrong
+    const i = state.teams.findIndex(t => t.id === doubleTeam.value)
+    state.picking = state.teams[(i + 1) % state.teams.length]?.id ?? null
   }
   open.value = null
 }
@@ -464,7 +460,7 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 .jb-final, .jb-end { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2vh, 24px); text-align: center; }
 .jb-final-cat { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 5vw, 5rem); }
 .jb-wagers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; width: min(820px, 100%); }
-.jb-wagers--one { grid-template-columns: repeat(2, minmax(0, 220px)); justify-content: center; }
+.jb-wagers--one { grid-template-columns: minmax(0, 260px); justify-content: center; }
 .jb-wager { display: grid; gap: 6px; background: rgb(0 0 0 / 0.25); padding: 12px; border-radius: 12px; text-align: left; font-weight: 700; }
 .jb-wager small { color: var(--jb-dim); font-weight: 500; margin-left: 4px; }
 .jb-wager input, .jb-wager select { margin: 0; width: 100%; font: inherit; font-size: 1.3rem; padding: 8px 10px; border-radius: 8px; border: 1px solid rgb(246 241 227 / 0.3); background: rgb(0 0 0 / 0.3); color: var(--jb-text); }

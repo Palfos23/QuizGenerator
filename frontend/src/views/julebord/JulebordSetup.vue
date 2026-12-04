@@ -30,7 +30,7 @@
           <button type="button" class="btn btn-secondary btn-sm" :disabled="state.categories.length >= 6" @click="addCategory">+ Kategori</button>
         </div>
       </div>
-      <p class="jbs-hint">Hver kategori har fem ruter fra 100 til 500. Kryss av for «Dobbel» på én eller to ruter: laget som velger den, satser selv hvor mye.</p>
+      <p class="jbs-hint">Hver kategori har fem ruter fra 100 til 500. Lagene svarer annenhver gang. Kryss av for «Dobbel» på én eller to ruter: laget som har turen, satser selv hvor mye.</p>
 
       <div class="jbs-tabs" role="tablist">
         <button
