@@ -133,6 +133,8 @@ const routes = [
   { path: '/admin/daily-quiz-answers', name: 'admin-daily-quiz-answers', component: AdminDailyQuizAnswersView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-preview', name: 'admin-daily-quiz-preview', component: AdminDailyQuizPreviewView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/social', name: 'admin-social', component: () => import('../views/AdminSocialView.vue'), meta: { requiresAuth: true, requiresAdmin: true } },
+  // Julebord 2026: a one-evening category board, hidden (no menu link), admin only. Delete this line and views/julebord/ afterwards.
+  { path: '/admin/julebord', name: 'admin-julebord', component: () => import('../views/julebord/JulebordView.vue'), meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-review', name: 'admin-daily-quiz-review', component: AdminDailyQuizReviewView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-day/:id', name: 'admin-daily-quiz-day', component: AdminDailyQuizDayView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-review/:id', name: 'admin-daily-quiz-attempt', component: AdminDailyQuizAttemptView, meta: { requiresAuth: true, requiresAdmin: true } },
