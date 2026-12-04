@@ -12,6 +12,10 @@ import java.util.Map;
 public final class MessageTranslations {
     private static final Map<String, String> FRAGMENTS = new LinkedHashMap<>();
     static {
+        FRAGMENTS.put("Du kan ikke stemme på din egen klage.", "You can't vote on your own complaint.");
+        FRAGMENTS.put("Du kan ikke stemme på et svar du selv skrev.", "You can't vote on an answer you wrote yourself.");
+        FRAGMENTS.put("Lever quizen først, så kan du se hva andre har klaget på.", "Hand in the quiz first, then you can see what others have complained about.");
+        FRAGMENTS.put("Fant ikke klagen.", "Couldn't find the complaint.");
         FRAGMENTS.put("Du kan be om ny vurdering når quizen din er ferdig rettet.", "You can ask for another look once your quiz has been fully graded.");
         FRAGMENTS.put("Du har allerede bedt om ny vurdering av dette svaret.", "You've already asked for another look at this answer.");
         FRAGMENTS.put("Dette svaret kan du ikke be om ny vurdering av.", "You can't ask for another look at this answer.");

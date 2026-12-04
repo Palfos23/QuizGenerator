@@ -50,6 +50,7 @@ public class AccountService {
     private final DailyQuizResultRepository dailyQuizResultRepository;
     private final AdventDayRepository adventDayRepository;
     private final DailyQuizComplaintRepository dailyQuizComplaintRepository;
+    private final com.quizapp.repository.DailyQuizComplaintVoteRepository dailyQuizComplaintVoteRepository;
     private final AdventEntryRepository adventEntryRepository;
     private final AdventProfileRepository adventProfileRepository;
     private final com.quizapp.repository.AdventComplaintRepository adventComplaintRepository;
@@ -72,6 +73,7 @@ public class AccountService {
                            DailyQuizResultRepository dailyQuizResultRepository,
                            AdventDayRepository adventDayRepository,
                            DailyQuizComplaintRepository dailyQuizComplaintRepository,
+                           com.quizapp.repository.DailyQuizComplaintVoteRepository dailyQuizComplaintVoteRepository,
                            AdventEntryRepository adventEntryRepository,
                            AdventProfileRepository adventProfileRepository,
                            com.quizapp.repository.AdventComplaintRepository adventComplaintRepository,
@@ -97,6 +99,7 @@ public class AccountService {
         this.dailyQuizResultRepository = dailyQuizResultRepository;
         this.adventDayRepository = adventDayRepository;
         this.dailyQuizComplaintRepository = dailyQuizComplaintRepository;
+        this.dailyQuizComplaintVoteRepository = dailyQuizComplaintVoteRepository;
         this.adventEntryRepository = adventEntryRepository;
         this.adventProfileRepository = adventProfileRepository;
         this.adventComplaintRepository = adventComplaintRepository;
@@ -271,6 +274,9 @@ public class AccountService {
         gridAttemptRepository.deleteAll(gridAttemptRepository.findByUser_Email(email));
         lineupAttemptRepository.deleteAll(lineupAttemptRepository.findByUser_Email(email));
         // Answers reference their attempt with a non-nullable FK - must go first.
+        // my votes on other players' complaints, and everyone's votes on mine (they reference my complaints)
+        dailyQuizComplaintVoteRepository.deleteByUserId(user.getId());
+        dailyQuizComplaintVoteRepository.deleteByAttemptIds(dailyQuizAttemptRepository.findByUser_Email(email).stream().map(a -> a.getId()).toList());
         dailyQuizAttemptRepository.findByUser_Email(email).forEach(a -> {
             dailyQuizComplaintRepository.deleteByAnswer_Attempt_Id(a.getId()); // complaints reference the answers
             dailyQuizAnswerRepository.deleteByAttempt_Id(a.getId());

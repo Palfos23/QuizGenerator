@@ -171,6 +171,11 @@
               <!-- Disagree with how this one was graded? -->
               <div v-if="!underReview && a.verdict === 'INCORRECT' && !a.yearQuestion && (a.canComplain || a.complaintStatus)" class="dq-complaint">
                 <p v-if="a.complaintStatus === 'OPEN'" class="dq-complaint-status">⏳ {{ $t('Du har bedt om ny vurdering - en administrator ser på det.') }}</p>
+                <!-- what the other players think (they vote under their own result) -->
+                <div v-if="a.complaintStatus && (a.complaintVotesYes + a.complaintVotesNo) > 0" class="dq-complaint-votes">
+                  <div class="dq-complaint-bar"><i :style="{ width: votePct(a) + '%' }"></i><b :style="{ width: (100 - votePct(a)) + '%' }"></b></div>
+                  <span>{{ $t('{0} av {1} spillere mener svaret bør godtas', [a.complaintVotesYes, a.complaintVotesYes + a.complaintVotesNo]) }}</span>
+                </div>
                 <p v-else-if="a.complaintStatus === 'ACCEPTED'" class="dq-complaint-status is-ok">✓ {{ $t('Klagen din ble godtatt - svaret regnes nå som riktig.') }}</p>
                 <p v-else-if="a.complaintStatus === 'REJECTED'" class="dq-complaint-status">
                   {{ $t('Klagen din ble ikke tatt til følge.') }}<template v-if="a.complaintNote"> «{{ a.complaintNote }}»</template>
@@ -207,6 +212,8 @@
             </div>
           </article>
         </div>
+
+        <DailyQuizComplaintVotes v-if="state.setId" :set-id="state.setId" />
       </template>
     </template>
 
@@ -259,6 +266,7 @@ import toast from '../services/toast'
 import LoadingState from '../components/LoadingState.vue'
 import DailyQuizScoreboardModal from '../components/DailyQuizScoreboardModal.vue'
 import DailyQuizEasyMeter from '../components/DailyQuizEasyMeter.vue'
+import DailyQuizComplaintVotes from '../components/DailyQuizComplaintVotes.vue'
 import { useEscapeKey } from '../composables/useEscapeKey'
 
 const route = useRoute()
@@ -355,6 +363,7 @@ const submitting = ref(false)
 const showSubmitConfirm = ref(false)
 
 // ---- asking for another look at a wrong answer ----
+const votePct = a => Math.round(a.complaintVotesYes / Math.max(1, a.complaintVotesYes + a.complaintVotesNo) * 100)
 const complaintFor = ref(null) // the answer whose complaint form is open
 const complaintText = ref('')
 const complaining = ref(false)

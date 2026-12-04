@@ -17,6 +17,8 @@ public interface DailyQuizComplaintRepository extends JpaRepository<DailyQuizCom
 
     List<DailyQuizComplaint> findByAnswer_Attempt_Id(Long attemptId);
 
+    List<DailyQuizComplaint> findByAnswer_Attempt_Set_Id(Long setId);
+
     long countByAnswer_Attempt_Id(Long attemptId);
 
     List<DailyQuizComplaint> findByAnswer_IdInAndStatus(Collection<Long> answerIds, DailyQuizComplaint.Status status);

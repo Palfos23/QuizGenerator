@@ -475,6 +475,10 @@ a.dq-row:hover, .dq-row--link:hover {
 .dq-complaint-form textarea { width: 100%; padding: 9px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius-sm); background: var(--field-bg); color: var(--text); font: inherit; resize: vertical; }
 .dq-complaint-form textarea:focus { outline: none; box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.18); }
 .dq-complaint-actions { display: flex; gap: 8px; }
+.dq-complaint-votes { display: grid; gap: 5px; margin-top: 8px; font-size: 0.82rem; color: var(--text-dim); max-width: 340px; }
+.dq-complaint-bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: rgb(var(--fg-rgb) / 0.08); }
+.dq-complaint-bar i { display: block; background: var(--teal); }
+.dq-complaint-bar b { display: block; background: var(--coral); }
 .dq-complaint-hint { margin: 0 0 12px; color: var(--text-dim); font-size: 0.92rem; }
 
 .dq-result-list { display: flex; flex-direction: column; gap: 10px; }

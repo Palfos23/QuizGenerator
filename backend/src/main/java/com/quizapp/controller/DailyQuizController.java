@@ -1,5 +1,6 @@
 package com.quizapp.controller;
 
+import com.quizapp.dto.DailyQuizComplaintVoteDto;
 import com.quizapp.dto.DailyQuizPlayStateDto;
 import com.quizapp.dto.DailyQuizScoreboardDto;
 import com.quizapp.dto.DailyQuizSetSummaryDto;
@@ -35,6 +36,19 @@ public class DailyQuizController {
     public DailyQuizPlayStateDto complain(@PathVariable Long id, @PathVariable Long answerId,
                                           @RequestBody DailyQuizReviewDto.ComplaintRequest request, Authentication authentication) {
         return complaintService.complain(id, answerId, authentication.getName(), request.comment());
+    }
+
+    // The other players' complaints on a quiz you've handed in, to vote on ("should this answer count?").
+    @GetMapping("/{id}/complaint-votes")
+    public List<DailyQuizComplaintVoteDto> complaintVotes(@PathVariable Long id, Authentication authentication) {
+        return complaintService.votesFor(id, authentication.getName());
+    }
+
+    // approve true/false, or null to take the vote back; answers with the quiz's list again.
+    @PutMapping("/complaints/{complaintId}/vote")
+    public List<DailyQuizComplaintVoteDto> vote(@PathVariable Long complaintId, @RequestBody DailyQuizComplaintVoteDto.VoteRequest request,
+                                                Authentication authentication) {
+        return complaintService.vote(complaintId, authentication.getName(), request.approve());
     }
 
     // Open to everyone (see SecurityConfig): a visitor can read and answer today's questions before

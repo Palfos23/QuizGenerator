@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.dto.DailyQuizComplaintVoteDto;
 import com.quizapp.dto.DailyQuizPlayStateDto;
 import com.quizapp.dto.DailyQuizReviewDto;
 import com.quizapp.exception.ResourceNotFoundException;
@@ -8,15 +9,20 @@ import com.quizapp.model.DailyQuizAnswerVerdict;
 import com.quizapp.model.DailyQuizAttempt;
 import com.quizapp.model.DailyQuizAttemptStatus;
 import com.quizapp.model.DailyQuizComplaint;
+import com.quizapp.model.DailyQuizComplaintVote;
 import com.quizapp.model.DailyQuizDecisionSource;
 import com.quizapp.repository.DailyQuizAnswerRepository;
 import com.quizapp.repository.DailyQuizAttemptRepository;
 import com.quizapp.repository.DailyQuizComplaintRepository;
+import com.quizapp.repository.DailyQuizComplaintVoteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -38,10 +44,13 @@ public class DailyQuizComplaintService {
     private final DailyQuizService dailyQuizService;
     private final DailyQuizReviewService reviewService;
     private final AdminNotificationService adminNotificationService;
+    private final DailyQuizComplaintVoteRepository voteRepository;
 
     public DailyQuizComplaintService(DailyQuizComplaintRepository complaintRepository, DailyQuizAnswerRepository answerRepository,
                                      DailyQuizAttemptRepository attemptRepository, DailyQuizService dailyQuizService,
-                                     DailyQuizReviewService reviewService, AdminNotificationService adminNotificationService) {
+                                     DailyQuizReviewService reviewService, AdminNotificationService adminNotificationService,
+                                     DailyQuizComplaintVoteRepository voteRepository) {
+        this.voteRepository = voteRepository;
         this.complaintRepository = complaintRepository;
         this.answerRepository = answerRepository;
         this.attemptRepository = attemptRepository;
@@ -95,18 +104,116 @@ public class DailyQuizComplaintService {
         return dailyQuizService.getPlayState(setId, userEmail);
     }
 
+    // ------------------------------------------------------------------ votes
+
+    /**
+     * The other complaints on a quiz, for a player who has handed it in: "should this answer count?". Never their own,
+     * and never one about an answer they wrote themselves (they would be voting for their own points). Counts stay
+     * hidden until they've voted, can't vote, or the admin has decided.
+     */
+    @Transactional(readOnly = true)
+    public List<DailyQuizComplaintVoteDto> votesFor(Long setId, String userEmail) {
+        DailyQuizAttempt mine = requireHandedIn(setId, userEmail);
+        Long userId = mine.getUser().getId();
+        List<DailyQuizComplaint> others = complaintRepository.findByAnswer_Attempt_Set_Id(setId).stream()
+                .filter(c -> !c.getAnswer().getAttempt().getId().equals(mine.getId()))
+                .toList();
+        if (others.isEmpty()) return List.of();
+        List<Long> ids = others.stream().map(DailyQuizComplaint::getId).toList();
+        Map<Long, long[]> tallies = voteRepository.tallies(ids);
+        Map<Long, Boolean> myVotes = voteRepository.findByComplaint_IdInAndUserId(ids, userId).stream()
+                .collect(Collectors.toMap(v -> v.getComplaint().getId(), DailyQuizComplaintVote::isApprove));
+        // my own answer per question, to spot a complaint about the same answer I gave
+        Map<Long, String> myKeys = answerRepository.findByAttempt_IdOrderByIdAsc(mine.getId()).stream()
+                .collect(Collectors.toMap(a -> a.getQuestion().getId(), a -> AnswerText.key(a.getAnswerText()), (a, b) -> a));
+        List<Long> order = mine.getSet().getQuestionIds();
+        return others.stream()
+                .map(c -> toVoteDto(c, order, myKeys, myVotes.get(c.getId()), tallies.get(c.getId())))
+                .sorted(Comparator.comparingInt(DailyQuizComplaintVoteDto::questionNumber).thenComparing(DailyQuizComplaintVoteDto::complaintId))
+                .toList();
+    }
+
+    /** approve null takes the vote back. Answers with the whole list again, now with this complaint's counts. */
+    @Transactional
+    public List<DailyQuizComplaintVoteDto> vote(Long complaintId, String userEmail, Boolean approve) {
+        DailyQuizComplaint complaint = complaintRepository.findById(complaintId)
+                .filter(c -> !DailyQuizService.isExpired(c.getAnswer().getAttempt().getSet().getQuizDate()))
+                .orElseThrow(() -> new ResourceNotFoundException("Fant ikke klagen."));
+        Long setId = complaint.getAnswer().getAttempt().getSet().getId();
+        DailyQuizAttempt mine = requireHandedIn(setId, userEmail);
+        if (complaint.getAnswer().getAttempt().getId().equals(mine.getId())) {
+            throw new IllegalStateException("Du kan ikke stemme på din egen klage.");
+        }
+        if (complaint.getStatus() != DailyQuizComplaint.Status.OPEN) {
+            throw new IllegalStateException("Denne klagen er allerede avgjort.");
+        }
+        if (wroteSameAnswer(mine, complaint)) {
+            throw new IllegalStateException("Du kan ikke stemme på et svar du selv skrev.");
+        }
+        Long userId = mine.getUser().getId();
+        DailyQuizComplaintVote existing = voteRepository.findByComplaint_IdAndUserId(complaintId, userId).orElse(null);
+        if (approve == null) {
+            if (existing != null) voteRepository.delete(existing);
+        } else {
+            DailyQuizComplaintVote v = existing != null ? existing : new DailyQuizComplaintVote();
+            v.setComplaint(complaint);
+            v.setUserId(userId);
+            v.setApprove(approve);
+            voteRepository.save(v);
+        }
+        voteRepository.flush();
+        return votesFor(setId, userEmail);
+    }
+
+    private DailyQuizAttempt requireHandedIn(Long setId, String userEmail) {
+        DailyQuizAttempt mine = attemptRepository.findBySet_IdAndUser_Email(setId, userEmail)
+                .filter(a -> !DailyQuizService.isExpired(a.getSet().getQuizDate()))
+                .orElseThrow(() -> new IllegalStateException("Lever quizen først, så kan du se hva andre har klaget på."));
+        if (mine.getStatus() == DailyQuizAttemptStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Lever quizen først, så kan du se hva andre har klaget på.");
+        }
+        return mine;
+    }
+
+    private boolean wroteSameAnswer(DailyQuizAttempt mine, DailyQuizComplaint complaint) {
+        Long questionId = complaint.getAnswer().getQuestion().getId();
+        String key = AnswerText.key(complaint.getAnswer().getAnswerText());
+        return answerRepository.findByAttempt_IdOrderByIdAsc(mine.getId()).stream()
+                .anyMatch(a -> a.getQuestion().getId().equals(questionId) && AnswerText.key(a.getAnswerText()).equals(key));
+    }
+
+    private DailyQuizComplaintVoteDto toVoteDto(DailyQuizComplaint c, List<Long> order, Map<Long, String> myKeys, Boolean myVote, long[] tally) {
+        DailyQuizAnswer a = c.getAnswer();
+        Long questionId = a.getQuestion().getId();
+        boolean open = c.getStatus() == DailyQuizComplaint.Status.OPEN;
+        boolean sameAsMine = Objects.equals(myKeys.get(questionId), AnswerText.key(a.getAnswerText()));
+        boolean canVote = open && !sameAsMine;
+        String reason = !open ? null : sameAsMine ? "SAME_ANSWER" : null;
+        boolean showCounts = myVote != null || !canVote;
+        long yes = tally == null ? 0 : tally[0];
+        long no = tally == null ? 0 : tally[1];
+        int number = order.indexOf(questionId) + 1;
+        return new DailyQuizComplaintVoteDto(c.getId(), number, a.getQuestion().getQuestionText(), a.getAnswerText(),
+                a.getQuestion().getAnswer(), c.getComment(), c.getStatus().name(), myVote, canVote, reason,
+                showCounts ? yes : null, showCounts ? no : null);
+    }
+
     // ------------------------------------------------------------------ admin
 
     @Transactional(readOnly = true)
     public List<DailyQuizReviewDto.Complaint> listOpen() {
-        return complaintRepository.findByStatusOrderByCreatedAtAsc(DailyQuizComplaint.Status.OPEN).stream()
+        List<DailyQuizComplaint> open = complaintRepository.findByStatusOrderByCreatedAtAsc(DailyQuizComplaint.Status.OPEN).stream()
                 .filter(c -> !DailyQuizService.isExpired(c.getAnswer().getAttempt().getSet().getQuizDate()))
+                .toList();
+        Map<Long, long[]> tallies = voteRepository.tallies(open.stream().map(DailyQuizComplaint::getId).toList());
+        return open.stream()
                 .map(c -> {
+                    long[] t = tallies.getOrDefault(c.getId(), new long[2]);
                     DailyQuizAnswer a = c.getAnswer();
                     return new DailyQuizReviewDto.Complaint(c.getId(), c.getCreatedAt(), a.getAttempt().getUser().getName(),
                             a.getAttempt().getSet().getQuizDate(), a.getQuestion().getId(), a.getQuestion().getQuestionText(),
                             a.getQuestion().getAnswer(), a.getAnswerText(), c.getComment(),
-                            a.getDecidedBy() == null ? null : a.getDecidedBy().name());
+                            a.getDecidedBy() == null ? null : a.getDecidedBy().name(), t[0], t[1]);
                 })
                 .collect(Collectors.toList());
     }

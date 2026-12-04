@@ -13,6 +13,7 @@ import com.quizapp.repository.AppUserRepository;
 import com.quizapp.repository.DailyQuizAnswerRepository;
 import com.quizapp.repository.DailyQuizAnswerRuleRepository;
 import com.quizapp.repository.DailyQuizComplaintRepository;
+import com.quizapp.repository.DailyQuizComplaintVoteRepository;
 import com.quizapp.repository.DailyQuizExclusionRepository;
 import com.quizapp.repository.DailyQuizAttemptRepository;
 import com.quizapp.repository.DailyQuizQuestionUseRepository;
@@ -83,6 +84,7 @@ public class DailyQuizService {
     private final DailyQuizQuestionUseRepository questionUseRepository;
     private final DailyQuizAnswerRuleRepository answerRuleRepository;
     private final DailyQuizComplaintRepository complaintRepository;
+    private final DailyQuizComplaintVoteRepository complaintVoteRepository;
     private final DailyQuizExclusionRepository exclusionRepository;
     private final TopicalQuestionService topicalQuestionService;
 
@@ -97,6 +99,7 @@ public class DailyQuizService {
                              DailyQuizQuestionUseRepository questionUseRepository,
                              DailyQuizAnswerRuleRepository answerRuleRepository,
                              DailyQuizComplaintRepository complaintRepository,
+                             DailyQuizComplaintVoteRepository complaintVoteRepository,
                              DailyQuizExclusionRepository exclusionRepository,
                              TopicalQuestionService topicalQuestionService) {
         this.setRepository = setRepository;
@@ -110,6 +113,7 @@ public class DailyQuizService {
         this.questionUseRepository = questionUseRepository;
         this.answerRuleRepository = answerRuleRepository;
         this.complaintRepository = complaintRepository;
+        this.complaintVoteRepository = complaintVoteRepository;
         this.exclusionRepository = exclusionRepository;
         this.topicalQuestionService = topicalQuestionService;
     }
@@ -277,6 +281,7 @@ public class DailyQuizService {
 
         // Children before parents: answers -> attempts -> sets.
         if (!attemptIds.isEmpty()) {
+            complaintVoteRepository.deleteByAttemptIds(attemptIds); // votes reference the complaints
             complaintRepository.deleteByAnswer_Attempt_IdIn(attemptIds); // they reference the answers
             answerRepository.deleteByAttempt_IdIn(attemptIds);
         }
@@ -478,6 +483,8 @@ public class DailyQuizService {
                 ? complaintRepository.findByAnswer_Attempt_Id(attempt.getId()).stream().collect(Collectors.toMap(c -> c.getAnswer().getId(), c -> c))
                 : Map.of();
         int complaintsLeft = graded ? Math.max(0, DailyQuizComplaintService.MAX_COMPLAINTS_PER_ATTEMPT - complaints.size()) : 0;
+        // what the other players think of my complaints (shown under each, without a vote of my own)
+        Map<Long, long[]> complaintTallies = complaintVoteRepository.tallies(complaints.values().stream().map(DailyQuizComplaint::getId).toList());
         result.setComplaintsLeft(complaintsLeft);
         List<DailyQuizResultDto.AnswerResultDto> rows = new ArrayList<>();
         for (int i = 0; i < answers.size(); i++) {
@@ -501,6 +508,9 @@ public class DailyQuizService {
                 if (complaint != null) {
                     row.setComplaintStatus(complaint.getStatus().name());
                     row.setComplaintNote(complaint.getAdminNote());
+                    long[] t = complaintTallies.getOrDefault(complaint.getId(), new long[2]);
+                    row.setComplaintVotesYes(t[0]);
+                    row.setComplaintVotesNo(t[1]);
                 }
                 row.setCanComplain(complaint == null && complaintsLeft > 0 && DailyQuizComplaintService.isComplainable(a));
             }

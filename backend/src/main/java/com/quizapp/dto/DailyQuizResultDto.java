@@ -69,6 +69,13 @@ public class DailyQuizResultDto {
         private boolean canComplain; // a wrong answer, on a graded quiz, with complaints to spare and none sent for it yet
         private String complaintStatus; // null = no complaint; OPEN / ACCEPTED / REJECTED
         private String complaintNote; // what the admin wrote when turning it down
+        private long complaintVotesYes; // other players who think the answer should count
+        private long complaintVotesNo;
+
+        public long getComplaintVotesYes() { return complaintVotesYes; }
+        public void setComplaintVotesYes(long complaintVotesYes) { this.complaintVotesYes = complaintVotesYes; }
+        public long getComplaintVotesNo() { return complaintVotesNo; }
+        public void setComplaintVotesNo(long complaintVotesNo) { this.complaintVotesNo = complaintVotesNo; }
 
         public AnswerResultDto() {
         }
