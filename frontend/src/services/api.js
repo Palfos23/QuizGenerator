@@ -822,14 +822,6 @@ export default {
   complainAboutDailyQuizAnswer(setId, answerId, comment) {
     return client.post(`/daily-quiz/${setId}/answers/${answerId}/complaint`, { comment }).then(r => r.data)
   },
-  // the other players' complaints on a quiz you've handed in, to vote on
-  getDailyQuizComplaintVotes(setId) {
-    return client.get(`/daily-quiz/${setId}/complaint-votes`).then(r => r.data)
-  },
-  // approve true/false, or null to take the vote back; answers with the quiz's list again
-  voteOnDailyQuizComplaint(complaintId, approve) {
-    return client.put(`/daily-quiz/complaints/${complaintId}/vote`, { approve }).then(r => r.data)
-  },
 
   // --- Daily quiz: admin per-answer review and complaints ---
   adminGetDailyQuizAnswerGroups() {

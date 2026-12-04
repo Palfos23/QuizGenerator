@@ -35,8 +35,7 @@ public final class DailyQuizReviewDto {
     public record ComplaintRequest(String comment) {}
 
     public record Complaint(Long id, Instant createdAt, String playerName, LocalDate quizDate, Long questionId, String questionText,
-                            String correctAnswer, String playerAnswer, String comment, String decidedBy,
-                            long votesYes, long votesNo) {}
+                            String correctAnswer, String playerAnswer, String comment, String decidedBy) {}
 
     public record AcceptComplaintRequest(boolean remember) {}
 

@@ -133,13 +133,8 @@
         <span>{{ $t('Ingen spillere venter på ny vurdering.') }}</span>
       </div>
 
-      <div v-if="complaints.length > 1" class="rq-c-sort" role="group" :aria-label="$t('Sortering')">
-        <span>{{ $t('Sortering') }}</span>
-        <button v-for="o in COMPLAINT_SORTS" :key="o.value" type="button" class="rq-c-sort-btn" :class="{ 'is-on': complaintSort === o.value }" :aria-pressed="complaintSort === o.value" @click="complaintSort = o.value">{{ o.label }}</button>
-      </div>
-
       <TransitionGroup name="rq-list" tag="div">
-        <article v-for="c in sortedComplaints" :key="c.id" class="rq-complaint">
+        <article v-for="c in complaints" :key="c.id" class="rq-complaint">
           <header class="rq-c-head">
             <strong>{{ c.playerName }}</strong>
             <span class="rq-count">{{ formatLong(c.quizDate) }}</span>
@@ -151,15 +146,6 @@
             <div class="rq-c-box rq-c-box--given"><span>{{ $t('Spillerens svar:') }}</span><strong>{{ c.playerAnswer }}</strong></div>
           </div>
           <blockquote v-if="c.comment" class="rq-c-comment">«{{ c.comment }}»</blockquote>
-          <!-- what the other players think - a hint, the decision is still yours -->
-          <div class="rq-c-votes">
-            <template v-if="voteTotal(c)">
-              <div class="rq-c-bar" aria-hidden="true"><i :style="{ width: votePct(c) + '%' }"></i><b :style="{ width: (100 - votePct(c)) + '%' }"></b></div>
-              <span class="rq-c-votes-text"><strong>{{ votePct(c) }} %</strong> {{ $t('ja') }} · {{ $t('{0} stemme¦{0} stemmer', [voteTotal(c)]) }}</span>
-            </template>
-            <span v-else class="rq-c-votes-text">{{ $t('Ingen stemmer ennå') }}</span>
-            <span v-if="voteBadge(c)" class="rq-c-badge" :class="'is-' + voteBadge(c)">{{ VOTE_BADGES[voteBadge(c)] }}</span>
-          </div>
           <div class="rq-c-actions">
             <button class="btn btn-primary btn-sm" @click="acceptComplaint(c)">✓ {{ $t('Godta svaret') }}</button>
             <label class="rq-switch rq-switch--small">
@@ -330,35 +316,6 @@ watch(mode, async value => {
 
 // ---- complaints ----
 
-// Other players' votes: "likely" = at least 10 votes and 80 % yes, "against" = at least 10 and 20 % or less.
-const VOTES_NEEDED = 10
-const voteTotal = c => (c.votesYes || 0) + (c.votesNo || 0)
-const votePct = c => (voteTotal(c) ? Math.round((c.votesYes / voteTotal(c)) * 100) : 0)
-function voteBadge(c) {
-  const n = voteTotal(c)
-  if (!n) return null
-  if (n < VOTES_NEEDED) return 'few'
-  if (votePct(c) >= 80) return 'likely'
-  if (votePct(c) <= 20) return 'against'
-  return 'split'
-}
-const VOTE_BADGES = { likely: _t('Sannsynlig riktig'), few: _t('For få stemmer'), against: _t('Flertall mot'), split: _t('Delte meninger') }
-const COMPLAINT_SORTS = [
-  { value: 'agree', label: _t('Mest enighet først') },
-  { value: 'oldest', label: _t('Eldste først') },
-  { value: 'votes', label: _t('Flest stemmer') }
-]
-const complaintSort = ref('agree')
-const BADGE_RANK = { likely: 0, split: 1, few: 2, null: 3, against: 4 }
-const sortedComplaints = computed(() => {
-  const list = [...complaints.value] // the server sends them oldest first
-  if (complaintSort.value === 'votes') return list.sort((a, b) => voteTotal(b) - voteTotal(a))
-  if (complaintSort.value === 'agree') {
-    return list.sort((a, b) => BADGE_RANK[voteBadge(a)] - BADGE_RANK[voteBadge(b)] || votePct(b) - votePct(a) || voteTotal(b) - voteTotal(a))
-  }
-  return list
-})
-
 async function loadComplaints() {
   try {
     complaints.value = await api.adminListDailyQuizComplaints()
@@ -498,19 +455,6 @@ function decidedLabel(source) {
 .rq-pop-enter-from, .rq-pop-leave-to { transform: translateY(14px); opacity: 0; }
 
 /* ---------- complaints ---------- */
-.rq-c-sort { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.85rem; color: var(--text-dim); }
-.rq-c-sort > span { margin-right: 4px; }
-.rq-c-sort-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-.rq-c-sort-btn.is-on { border-color: var(--primary); background: rgb(var(--primary-rgb) / 0.14); color: var(--primary); }
-.rq-c-votes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 0.85rem; color: var(--text-dim); }
-.rq-c-votes-text strong { color: var(--text); }
-.rq-c-bar { display: flex; width: 140px; height: 8px; border-radius: 999px; overflow: hidden; background: rgb(var(--fg-rgb) / 0.08); }
-.rq-c-bar i { display: block; background: var(--teal); }
-.rq-c-bar b { display: block; background: var(--coral); }
-.rq-c-badge { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
-.rq-c-badge.is-likely { background: rgb(var(--teal-rgb) / 0.16); color: var(--teal-ink, var(--teal)); }
-.rq-c-badge.is-against { background: rgb(var(--coral-rgb) / 0.14); color: var(--coral-ink, var(--coral)); }
-.rq-c-badge.is-few, .rq-c-badge.is-split { background: rgb(var(--fg-rgb) / 0.08); color: var(--text-dim); }
 .rq-complaint { border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--ink-raised); padding: 16px 18px; margin-bottom: 12px; }
 .rq-c-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .rq-c-q { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 10px; }
