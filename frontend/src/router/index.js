@@ -132,6 +132,7 @@ const routes = [
   { path: '/admin/question-submissions', name: 'admin-question-submissions', component: AdminSubmissionsView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-answers', name: 'admin-daily-quiz-answers', component: AdminDailyQuizAnswersView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-preview', name: 'admin-daily-quiz-preview', component: AdminDailyQuizPreviewView, meta: { requiresAuth: true, requiresAdmin: true } },
+  { path: '/admin/social', name: 'admin-social', component: () => import('../views/AdminSocialView.vue'), meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-review', name: 'admin-daily-quiz-review', component: AdminDailyQuizReviewView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-day/:id', name: 'admin-daily-quiz-day', component: AdminDailyQuizDayView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-review/:id', name: 'admin-daily-quiz-attempt', component: AdminDailyQuizAttemptView, meta: { requiresAuth: true, requiresAdmin: true } },
