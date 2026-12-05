@@ -22,7 +22,10 @@ public class DailyQuizAnswerRule {
     @Column(name = "question_id", nullable = false)
     private Long questionId;
 
-    @Column(name = "normalized_text", nullable = false, length = 200)
+    /** The longest answer that can be remembered (the column's length); longer answers are only decided, never remembered. */
+    public static final int MAX_TEXT_LENGTH = 200;
+
+    @Column(name = "normalized_text", nullable = false, length = MAX_TEXT_LENGTH)
     private String normalizedText;
 
     @Column(nullable = false)

@@ -238,6 +238,21 @@ class DailyQuizAnswerReviewTest {
     }
 
     @Test
+    void aVeryLongAnswerCanBeDecidedWithRememberOnButIsNotRemembered() {
+        Question q = question("Bergen");
+        DailyQuizSet set = set(q);
+        AppUser a = user("Anna");
+        String song = "Jeg tok min nystemte citar i hende, Bergen, det Handelens sete ".repeat(12);
+        submit(set, a, song);
+
+        int changed = reviewService.decideGroup(q.getId(), song, true, true);
+
+        assertThat(changed).isEqualTo(1);
+        assertThat(attempt(set, a).getScore()).isEqualTo(1);
+        assertThat(ruleRepository.findByQuestionIdIn(List.of(q.getId()))).as("too long to remember").isEmpty();
+    }
+
+    @Test
     void aBatchOfDecisionsIsAppliedInOneGoAcrossQuestions() {
         Question q1 = question("Stavanger");
         Question q2 = question("Oslo");

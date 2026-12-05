@@ -398,6 +398,9 @@ public class DailyQuizReviewService {
     public int decideGroup(Long questionId, String text, boolean correct, boolean remember) {
         String key = AnswerText.key(text);
         if (key.isEmpty()) throw new IllegalArgumentException("Mangler svaret.");
+        // a very long answer (a whole song, say) can't be stored as a rule, and nobody will write it word for word
+        // again anyway - so it's decided for the players who wrote it, just not remembered
+        if (key.length() > DailyQuizAnswerRule.MAX_TEXT_LENGTH) remember = false;
         if (remember) {
             DailyQuizAnswerRule rule = ruleRepository.findByQuestionIdAndNormalizedText(questionId, key).orElseGet(DailyQuizAnswerRule::new);
             rule.setQuestionId(questionId);

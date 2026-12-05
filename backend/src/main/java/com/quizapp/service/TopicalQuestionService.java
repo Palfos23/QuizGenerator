@@ -170,7 +170,7 @@ public class TopicalQuestionService {
     /** Other answers that count as right: stored as remembered "correct" answer rules, like the review page does. */
     private void saveAlternatives(Long questionId, List<String> alternatives) {
         Set<String> wanted = (alternatives == null ? List.<String>of() : alternatives).stream()
-                .map(AnswerText::key).filter(k -> !k.isEmpty())
+                .map(AnswerText::key).filter(k -> !k.isEmpty() && k.length() <= DailyQuizAnswerRule.MAX_TEXT_LENGTH)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         List<DailyQuizAnswerRule> existing = ruleRepository.findByQuestionIdIn(List.of(questionId));
         ruleRepository.deleteAll(existing.stream().filter(r -> r.isCorrect() && !wanted.contains(r.getNormalizedText())).collect(Collectors.toList()));
