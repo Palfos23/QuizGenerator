@@ -1,7 +1,10 @@
-// The party board's whole state: kept in this browser only (localStorage), never sent anywhere.
-import { reactive, watch } from 'vue'
+// The category board's working copy and the game in progress: kept in this browser (localStorage). A signed-in user
+// can also save the board itself (not the game) to their account - boardId is then the saved board it came from.
+import { computed, reactive, watch } from 'vue'
+import { t as _t } from '../../i18n'
 
-const KEY = 'julebord_show_v1'
+const KEY = 'kategoribrett_v1'
+const OLD_KEY = 'julebord_show_v1' // the admin-only julebord page this grew out of
 export const VALUES = [100, 200, 300, 400, 500]
 
 let nextId = 1
@@ -21,23 +24,32 @@ export function emptyTeam(name) {
 
 function fresh() {
   return {
-    title: 'Julequizen',
-    minusOnWrong: false,
+    title: '',
+    rules: 'classic', // classic: every team may answer | turns: the teams take turns
+    minusOnWrong: false, // only for 'turns' - classic always takes the value off a wrong answer
     timerSeconds: 30,
-    teams: [emptyTeam('Lag 1'), emptyTeam('Lag 2')],
-    categories: [emptyCategory('Kategori 1'), emptyCategory('Kategori 2'), emptyCategory('Kategori 3'), emptyCategory('Kategori 4'), emptyCategory('Kategori 5')],
+    teams: [emptyTeam(_t('Lag {0}', [1])), emptyTeam(_t('Lag {0}', [2]))],
+    categories: [1, 2, 3, 4, 5].map(n => emptyCategory(_t('Kategori {0}', [n]))),
     final: { enabled: true, category: '', q: '', a: '' },
     // the game itself
     phase: 'setup', // setup | board | final | end
     picking: null, // team id that chooses the next tile
-    log: [] // { teamId, delta, label } - newest last, for undo
+    log: [], // { teamId, delta, label } - newest last, for undo
+    // saving
+    boardId: null, // the saved board this is (null: only in this browser)
+    savedAs: null // exportContent() as JSON when last saved or opened - to tell if there are unsaved changes
   }
 }
 
 function load() {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) return { ...fresh(), ...JSON.parse(raw) }
+    const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY)
+    if (raw) {
+      const old = JSON.parse(raw)
+      // the julebord page had no rule choice: its teams took turns
+      if (!old.rules) old.rules = 'turns'
+      return { ...fresh(), ...old }
+    }
   } catch { /* a broken save starts over */ }
   return fresh()
 }
@@ -45,8 +57,18 @@ function load() {
 export const state = reactive(load())
 
 watch(state, s => {
-  try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* full storage: keep playing */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s))
+    localStorage.removeItem(OLD_KEY)
+  } catch { /* full storage: keep playing */ }
 }, { deep: true })
+
+/** Whether the board differs from what was last saved to (or opened from) the account. */
+export const unsaved = computed(() => JSON.stringify(exportContent()) !== state.savedAs)
+export function markSaved(id) {
+  state.boardId = id
+  state.savedAs = JSON.stringify(exportContent())
+}
 
 export function replaceState(next) {
   const base = fresh()
@@ -62,6 +84,7 @@ export function resetAll() {
 export function exportContent() {
   return {
     title: state.title,
+    rules: state.rules,
     minusOnWrong: state.minusOnWrong,
     timerSeconds: state.timerSeconds,
     teams: state.teams.map(t => ({ name: t.name, players: t.players })),
@@ -70,13 +93,15 @@ export function exportContent() {
   }
 }
 
-export function importContent(data) {
-  if (!data || !Array.isArray(data.categories)) throw new Error('Fila ser ikke ut som et julebord-brett.')
+/** Replaces the board with this content (from a file, the account or the sample) and starts a fresh game. */
+export function importContent(data, boardId = null) {
+  if (!data || !Array.isArray(data.categories)) throw new Error(_t('Fila ser ikke ut som et kategoribrett.'))
   replaceState({
-    title: data.title || 'Julequizen',
+    title: data.title || '',
+    rules: data.rules === 'turns' ? 'turns' : 'classic',
     minusOnWrong: !!data.minusOnWrong,
     timerSeconds: Number(data.timerSeconds) || 30,
-    teams: (data.teams || []).map(t => ({ ...emptyTeam(t.name || 'Lag'), players: t.players || '' })),
+    teams: (data.teams || []).map((t, i) => ({ ...emptyTeam(t.name || _t('Lag {0}', [i + 1])), players: t.players || '' })),
     categories: data.categories.map(c => ({
       id: uid(),
       name: c.name || '',
@@ -84,6 +109,7 @@ export function importContent(data) {
     })),
     final: { enabled: true, category: '', q: '', a: '', ...(data.final || {}) }
   })
+  if (boardId) markSaved(boardId)
 }
 
 /** A small, filled-in board to try the game with. */
@@ -91,6 +117,7 @@ export function loadSample() {
   const cat = (name, rows) => ({ name, tiles: rows.map(([q, a], i) => ({ value: VALUES[i], q, a, image: '', double: false })) })
   const sample = {
     title: 'Julequizen',
+    rules: 'classic',
     teams: [{ name: 'Nissene', players: '' }, { name: 'Reinsdyrene', players: '' }],
     categories: [
       cat('Jul i Norge', [
@@ -107,15 +134,15 @@ export function loadSample() {
         ['Hvem spiller Buddy i filmen «Elf»?', 'Will Ferrell'],
         ['Hvilken film fra 1946 handler om George Bailey?', '«It\'s a Wonderful Life»']
       ]),
-      cat('Kontoret', [
-        ['Hvem kommer alltid først på jobb?', '(Fyll inn selv)'],
-        ['Hva er det mest brukte ordet i møtene våre?', '(Fyll inn selv)'],
-        ['Hvem har lengst fartstid her?', '(Fyll inn selv)'],
-        ['Hvilket år ble firmaet startet?', '(Fyll inn selv)'],
-        ['Hvem sa: «…»?', '(Fyll inn selv)']
+      cat('Musikk', [
+        ['Hvem sang «Last Christmas» i 1984?', 'Wham!'],
+        ['Hvilket norsk band ga ut «Take On Me»?', 'a-ha'],
+        ['Hvor mange strenger har en vanlig gitar?', '6'],
+        ['Med hvilken sang vant Alexander Rybak Eurovision i 2009?', '«Fairytale»'],
+        ['Hvem skrev melodien til «Ja, vi elsker»?', 'Rikard Nordraak']
       ]),
       cat('2026', [
-        ['Hvilket land arrangerte vinter-OL i 2026 (sammen med en annen by)?', 'Italia (Milano-Cortina)'],
+        ['Hvilket land arrangerte vinter-OL i 2026?', 'Italia (Milano og Cortina)'],
         ['Hvilke tre land arrangerte fotball-VM for menn i 2026?', 'USA, Canada og Mexico'],
         ['Hvilket år arrangerte Norge sist vinter-OL - og hvor?', '1994, Lillehammer'],
         ['Hvilken dato er julaften i 2026 - og hvilken ukedag?', 'Torsdag 24. desember'],

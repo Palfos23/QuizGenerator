@@ -230,7 +230,8 @@ const PLAYER_MENUS = [
       { to: '/grid-battle', label: 'Grid Battle', key: 'gridBattle' },
       { to: '/starting-xi-battle', label: 'XI Battle', key: 'startingXiBattle' },
       { to: '/bullseye', label: 'Bullseye', key: 'bullseye' },
-      { to: '/flashback', label: 'Flashback', key: 'flashback' }
+      { to: '/flashback', label: 'Flashback', key: 'flashback' },
+      { to: '/kategoribrett', label: _t('Kategoribrettet'), key: null }
     ]
   },
   // Everything that's yours, last in the bar, with making a new quiz first. (Desktop only - on phones "Mine quizer" is

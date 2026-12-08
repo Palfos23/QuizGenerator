@@ -3,25 +3,25 @@
     <!-- ============================================================ setup -->
     <template v-if="state.phase === 'setup'">
       <header class="dq-hero">
-        <span class="dq-eyebrow">Julebord · bare for admin</span>
-        <h1 class="dq-title">Kategoribrettet</h1>
-        <p class="dq-sub">Legg inn lag og spørsmål, og trykk «Start spillet». Under spillet styrer du alt fra denne maskinen mens storskjermen viser det samme. Siden finnes ikke i menyen og lagrer ingenting på serveren.</p>
+        <span class="dq-eyebrow">{{ $t('Selskapsspill') }}</span>
+        <h1 class="dq-title">{{ $t('Kategoribrettet') }}</h1>
+        <p class="dq-sub">{{ $t('Lag ditt eget brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du styrer alt fra én maskin mens de andre ser på.') }}</p>
       </header>
-      <JulebordSetup @start="start" />
+      <CategoryBoardSetup @start="start" />
     </template>
 
     <!-- ============================================================ the show -->
     <div v-else ref="stage" class="jb" :class="{ 'is-full': isFull }">
-      <div class="jb-snow" aria-hidden="true"><i v-for="n in 24" :key="n" :style="flake(n)"></i></div>
+      <div v-if="december" class="jb-snow" aria-hidden="true"><i v-for="n in 24" :key="n" :style="flake(n)"></i></div>
 
       <header class="jb-top">
-        <h1 class="jb-title">{{ state.title }}</h1>
+        <h1 class="jb-title">{{ state.title || $t('Kategoribrettet') }}</h1>
         <div class="jb-tools">
-          <button type="button" class="jb-tool" :disabled="!state.log.length" :title="lastLogLabel" @click="undo">↶ Angre poeng</button>
-          <button v-if="state.phase === 'board' && state.final.enabled" type="button" class="jb-tool" @click="startFinal">Til finalen</button>
-          <button v-if="state.phase !== 'board'" type="button" class="jb-tool" @click="state.phase = 'board'">Brettet</button>
-          <button type="button" class="jb-tool" @click="toSetup">Oppsett</button>
-          <button type="button" class="jb-tool" @click="toggleFull">{{ isFull ? 'Avslutt fullskjerm' : 'Fullskjerm' }}</button>
+          <button type="button" class="jb-tool" :disabled="!state.log.length" :title="lastLogLabel" @click="undo">↶ {{ $t('Angre poeng') }}</button>
+          <button v-if="state.phase === 'board' && state.final.enabled" type="button" class="jb-tool" @click="startFinal">{{ $t('Til finalen') }}</button>
+          <button v-if="state.phase !== 'board'" type="button" class="jb-tool" @click="state.phase = 'board'">{{ $t('Brettet') }}</button>
+          <button type="button" class="jb-tool" @click="toSetup">{{ $t('Oppsett') }}</button>
+          <button type="button" class="jb-tool" @click="toggleFull">{{ isFull ? $t('Avslutt fullskjerm') : $t('Fullskjerm') }}</button>
         </div>
       </header>
 
@@ -33,15 +33,15 @@
           class="jb-team"
           :class="{ 'is-picking': state.phase === 'board' && state.picking === t.id, 'is-leader': leaderIds.includes(t.id) && maxScore > 0 }"
         >
-          <button type="button" class="jb-team-main" title="Gi dette laget turen" @click="state.picking = t.id">
+          <button type="button" class="jb-team-main" :title="state.rules === 'turns' ? $t('Gi dette laget turen') : $t('Gi dette laget valget')" @click="state.picking = t.id">
             <span class="jb-team-name">{{ t.name }}</span>
             <span v-if="t.players" class="jb-team-players">{{ t.players }}</span>
             <span class="jb-team-score" :class="{ 'is-neg': t.score < 0 }">{{ t.score }}</span>
-            <span v-if="state.phase === 'board' && state.picking === t.id" class="jb-team-turn">sin tur</span>
+            <span v-if="state.phase === 'board' && state.picking === t.id" class="jb-team-turn">{{ state.rules === 'turns' ? $t('sin tur') : $t('velger') }}</span>
           </button>
           <div class="jb-adjust">
-            <button type="button" :aria-label="'Trekk 100 fra ' + t.name" @click="score(t, -100, 'justert')">−100</button>
-            <button type="button" :aria-label="'Gi 100 til ' + t.name" @click="score(t, 100, 'justert')">+100</button>
+            <button type="button" :aria-label="$t('Trekk 100 fra {0}', [t.name])" @click="score(t, -100, $t('justert'))">−100</button>
+            <button type="button" :aria-label="$t('Gi 100 til {0}', [t.name])" @click="score(t, 100, $t('justert'))">+100</button>
           </div>
         </div>
       </div>
@@ -64,47 +64,47 @@
         </template>
       </div>
       <div v-if="state.phase === 'board' && boardDone" class="jb-done">
-        <p>Brettet er tomt!</p>
-        <button v-if="state.final.enabled" type="button" class="jb-big" @click="startFinal">Til finalen →</button>
-        <button v-else type="button" class="jb-big" @click="state.phase = 'end'">Kår vinneren →</button>
+        <p>{{ $t('Brettet er tomt!') }}</p>
+        <button v-if="state.final.enabled" type="button" class="jb-big" @click="startFinal">{{ $t('Til finalen →') }}</button>
+        <button v-else type="button" class="jb-big" @click="state.phase = 'end'">{{ $t('Kår vinneren →') }}</button>
       </div>
 
       <!-- the final -->
       <section v-if="state.phase === 'final'" class="jb-final">
-        <span class="jb-kicker">Finale</span>
-        <h2 class="jb-final-cat">{{ state.final.category || 'Siste spørsmål' }}</h2>
+        <span class="jb-kicker">{{ $t('Finale') }}</span>
+        <h2 class="jb-final-cat">{{ state.final.category || $t('Siste spørsmål') }}</h2>
 
         <template v-if="finalStep === 'wager'">
-          <p class="jb-lead">Hvert lag satser så mye de tør av poengene sine. Riktig svar gir innsatsen, feil svar koster den.</p>
+          <p class="jb-lead">{{ $t('Hvert lag satser så mye de tør av poengene sine. Riktig svar gir innsatsen, feil svar koster den.') }}</p>
           <div class="jb-wagers">
             <label v-for="t in state.teams" :key="t.id" class="jb-wager">
-              <span>{{ t.name }} <small>maks {{ Math.max(0, t.score) }}</small></span>
+              <span>{{ t.name }} <small>{{ $t('maks {0}', [Math.max(0, t.score)]) }}</small></span>
               <input v-model.number="finalWagers[t.id]" type="number" min="0" :max="Math.max(0, t.score)" step="100" inputmode="numeric" />
             </label>
           </div>
-          <button type="button" class="jb-big" @click="finalStep = 'question'">Vis spørsmålet →</button>
+          <button type="button" class="jb-big" @click="finalStep = 'question'">{{ $t('Vis spørsmålet →') }}</button>
         </template>
 
         <template v-else>
           <p class="jb-question">{{ state.final.q }}</p>
           <Countdown :seconds="state.timerSeconds" />
           <p v-if="finalShown" class="jb-answer">{{ state.final.a }}</p>
-          <button v-else type="button" class="jb-big" @click="finalShown = true">Vis svaret</button>
+          <button v-else type="button" class="jb-big" @click="finalShown = true">{{ $t('Vis svaret') }}</button>
           <div class="jb-judge">
             <div v-for="t in state.teams" :key="t.id" class="jb-judge-row">
-              <span class="jb-judge-name">{{ t.name }} <small>satset {{ wagerOf(t) }}</small></span>
-              <button type="button" class="jb-ok" :class="{ 'is-on': finalMarks[t.id] === 'ok' }" :disabled="!!finalMarks[t.id]" @click="markFinal(t, 'ok')">✓ Riktig</button>
-              <button type="button" class="jb-no" :class="{ 'is-on': finalMarks[t.id] === 'no' }" :disabled="!!finalMarks[t.id]" @click="markFinal(t, 'no')">✗ Feil</button>
+              <span class="jb-judge-name">{{ t.name }} <small>{{ $t('satset {0}', [wagerOf(t)]) }}</small></span>
+              <button type="button" class="jb-ok" :class="{ 'is-on': finalMarks[t.id] === 'ok' }" :disabled="!!finalMarks[t.id]" @click="markFinal(t, 'ok')">✓ {{ $t('Riktig') }}</button>
+              <button type="button" class="jb-no" :class="{ 'is-on': finalMarks[t.id] === 'no' }" :disabled="!!finalMarks[t.id]" @click="markFinal(t, 'no')">✗ {{ $t('Feil') }}</button>
             </div>
           </div>
-          <button type="button" class="jb-big" @click="state.phase = 'end'">Kår vinneren →</button>
+          <button type="button" class="jb-big" @click="state.phase = 'end'">{{ $t('Kår vinneren →') }}</button>
         </template>
       </section>
 
       <!-- the end -->
       <section v-if="state.phase === 'end'" class="jb-end">
-        <span class="jb-kicker">Vinneren er</span>
-        <h2 class="jb-winner">{{ winners.map(t => t.name).join(' og ') }}</h2>
+        <span class="jb-kicker">{{ winners.length > 1 ? $t('Delt seier') : $t('Vinneren er') }}</span>
+        <h2 class="jb-winner">{{ winners.map(t => t.name).join(' & ') }}</h2>
         <p v-if="winners.length === 1 && winners[0].players" class="jb-lead">{{ winners[0].players }}</p>
         <ol class="jb-ranking">
           <li v-for="t in ranking" :key="t.id"><span>{{ t.name }}</span><strong>{{ t.score }}</strong></li>
@@ -114,38 +114,39 @@
       <!-- one tile, opened -->
       <div v-if="tile" class="jb-overlay" role="dialog" aria-modal="true" :aria-label="tileCat.name + ' ' + tile.value">
         <div class="jb-overlay-top">
-          <span class="jb-kicker">{{ tileCat.name }} · {{ tile.value }} · {{ byId(doubleTeam)?.name }} svarer</span>
-          <button v-if="!touched" type="button" class="jb-tool" @click="closeTile(false)">Feil rute - lukk</button>
+          <span class="jb-kicker">{{ tileCat.name }} · {{ tile.value }}<template v-if="soloAnswer"> · {{ $t('{0} svarer', [byId(answerer)?.name]) }}</template></span>
+          <button v-if="!touched" type="button" class="jb-tool" @click="closeTile(false)">{{ $t('Feil rute - lukk') }}</button>
         </div>
 
         <!-- a double: the team that picked it bets first -->
         <template v-if="tile.double && !doubleReady">
-          <h2 class="jb-double">Dobbel!</h2>
-          <p class="jb-lead">{{ byId(doubleTeam)?.name }} satser selv hvor mye de vil spille om. Riktig svar gir innsatsen, feil svar koster den.</p>
+          <h2 class="jb-double">{{ $t('Dobbel!') }}</h2>
+          <p class="jb-lead">{{ $t('{0} svarer alene og satser selv hvor mye de vil spille om. Riktig svar gir innsatsen, feil svar koster den.', [byId(answerer)?.name]) }}</p>
           <div class="jb-wagers jb-wagers--one">
             <label class="jb-wager">
-              <span>Innsats <small>maks {{ doubleMax }}</small></span>
+              <span>{{ $t('Innsats') }} <small>{{ $t('maks {0}', [doubleMax]) }}</small></span>
               <input v-model.number="doubleWager" type="number" min="0" :max="doubleMax" step="100" inputmode="numeric" />
             </label>
           </div>
-          <button type="button" class="jb-big" :disabled="!doubleTeam" @click="doubleReady = true">Vis spørsmålet →</button>
+          <button type="button" class="jb-big" :disabled="!answerer" @click="doubleReady = true">{{ $t('Vis spørsmålet →') }}</button>
         </template>
 
         <template v-else>
-          <p class="jb-question">{{ tile.q || '(tom rute)' }}</p>
+          <p class="jb-question">{{ tile.q || $t('(tom rute)') }}</p>
           <img v-if="tile.image" :src="tile.image" alt="" class="jb-image" />
           <Countdown :key="tileKey" :seconds="state.timerSeconds" />
           <p v-if="shown" class="jb-answer">{{ tile.a }}</p>
-          <button v-else type="button" class="jb-big" @click="shown = true">Vis svaret <small>(mellomrom)</small></button>
+          <button v-else type="button" class="jb-big" @click="shown = true">{{ $t('Vis svaret') }} <small>{{ $t('(mellomrom)') }}</small></button>
 
           <div class="jb-judge">
             <div v-for="t in judgeTeams" :key="t.id" class="jb-judge-row">
-              <span class="jb-judge-name">{{ t.name }}<small v-if="tile.double"> satset {{ clampDouble }}</small></span>
-              <button type="button" class="jb-ok" :class="{ 'is-on': marks[t.id] === 'ok' }" :disabled="!!marks[t.id] || anyOk" @click="mark(t, 'ok')">✓ Riktig{{ ' +' + worth }}</button>
-              <button type="button" class="jb-no" :class="{ 'is-on': marks[t.id] === 'no' }" :disabled="!!marks[t.id] || anyOk" @click="mark(t, 'no')">✗ Feil{{ minusOnWrong ? ' −' + worth : '' }}</button>
+              <span class="jb-judge-name">{{ t.name }}<small v-if="tile.double"> {{ $t('satset {0}', [clampDouble]) }}</small></span>
+              <button type="button" class="jb-ok" :class="{ 'is-on': marks[t.id] === 'ok' }" :disabled="!!marks[t.id] || anyOk" @click="mark(t, 'ok')">✓ {{ $t('Riktig') }} +{{ worth }}</button>
+              <button type="button" class="jb-no" :class="{ 'is-on': marks[t.id] === 'no' }" :disabled="!!marks[t.id] || anyOk" @click="mark(t, 'no')">✗ {{ $t('Feil') }}{{ minusOnWrong ? ' −' + worth : '' }}</button>
             </div>
           </div>
-          <button type="button" class="jb-big jb-big--quiet" @click="closeTile(true)">Tilbake til brettet</button>
+          <p v-if="!soloAnswer && !anyOk" class="jb-lead jb-lead--small">{{ $t('Laget som rekker opp hånda først, svarer. Svarer de feil, kan et annet lag prøve.') }}</p>
+          <button type="button" class="jb-big jb-big--quiet" @click="closeTile(true)">{{ $t('Tilbake til brettet') }}</button>
         </template>
       </div>
     </div>
@@ -154,8 +155,9 @@
 
 <script setup>
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import JulebordSetup from './JulebordSetup.vue'
+import CategoryBoardSetup from './CategoryBoardSetup.vue'
 import { state } from './store'
+import { t as _t } from '../../i18n'
 
 // ---- a countdown bar the host starts when the teams may answer
 const Countdown = defineComponent({
@@ -175,12 +177,12 @@ const Countdown = defineComponent({
     onBeforeUnmount(stop)
     return () => h('div', { class: 'jb-timer' }, [
       left.value === null
-        ? h('button', { type: 'button', class: 'jb-tool', onClick: run }, `Start nedtelling (${props.seconds} s)`)
+        ? h('button', { type: 'button', class: 'jb-tool', onClick: run }, _t('Start nedtelling ({0} s)', [props.seconds]))
         : h('div', { class: ['jb-timer-bar', { 'is-out': left.value <= 0 }] }, [
             h('span', { style: { width: (left.value / props.seconds) * 100 + '%' } }),
-            h('b', {}, left.value <= 0 ? 'Tiden er ute!' : Math.ceil(left.value) + ' s')
+            h('b', {}, left.value <= 0 ? _t('Tiden er ute!') : Math.ceil(left.value) + ' s')
           ]),
-      left.value !== null ? h('button', { type: 'button', class: 'jb-tool', onClick: run }, 'På nytt') : null
+      left.value !== null ? h('button', { type: 'button', class: 'jb-tool', onClick: run }, _t('På nytt')) : null
     ])
   }
 })
@@ -210,7 +212,7 @@ function start() {
   state.phase = 'board'
 }
 function toSetup() {
-  if (!confirm('Gå til oppsettet? Poengene står, men «Start spillet» der begynner på nytt fra null.')) return
+  if (!confirm(_t('Gå til oppsettet? Poengene står, men «Start spillet» der begynner på nytt fra null.'))) return
   closeTile(false)
   state.phase = 'setup'
 }
@@ -240,7 +242,7 @@ function undo() {
 const lastLogLabel = computed(() => {
   const last = state.log[state.log.length - 1]
   if (!last) return ''
-  return `Angre ${last.delta > 0 ? '+' : ''}${last.delta} til ${byId(last.teamId)?.name || '?'} (${last.label})`
+  return _t('Angre {0} til {1} ({2})', [(last.delta > 0 ? '+' : '') + last.delta, byId(last.teamId)?.name || '?', last.label])
 })
 const maxScore = computed(() => Math.max(...state.teams.map(t => t.score)))
 const leaderIds = computed(() => state.teams.filter(t => t.score === maxScore.value).map(t => t.id))
@@ -258,15 +260,21 @@ const tileKey = ref(0)
 const shown = ref(false)
 const marks = reactive({})
 const doubleReady = ref(false)
-const doubleTeam = ref(null) // the team answering the open tile (whose turn it was)
+const answerer = ref(null) // the team that picked the open tile (whose turn it was)
 const doubleWager = ref(0)
 
-const minusOnWrong = computed(() => state.minusOnWrong || !!tile.value?.double)
-const doubleMax = computed(() => Math.max(byId(doubleTeam.value)?.score || 0, 500))
+// Classic rules: every team may answer (the host marks whoever was first), a wrong answer costs the value and another
+// team may try, a right one ends the tile and gives the choice of the next. Taking turns: only the team whose turn it
+// is answers, and the turn moves on whatever happens. A double is always the picking team's alone.
+const classic = computed(() => state.rules !== 'turns')
+const soloAnswer = computed(() => !classic.value || !!tile.value?.double)
+const minusOnWrong = computed(() => classic.value || state.minusOnWrong || !!tile.value?.double)
+const topValue = computed(() => Math.max(0, ...state.categories.flatMap(c => c.tiles.map(t => t.value))))
+// on a double you may bet all you have, or up to the board's top value if that's more
+const doubleMax = computed(() => Math.max(byId(answerer.value)?.score || 0, topValue.value))
 const clampDouble = computed(() => Math.min(Math.max(0, Math.round(doubleWager.value || 0)), doubleMax.value))
 const worth = computed(() => (tile.value?.double ? clampDouble.value : tile.value?.value || 0))
-// one team answers each tile: the one whose turn it is
-const judgeTeams = computed(() => state.teams.filter(t => t.id === doubleTeam.value))
+const judgeTeams = computed(() => (soloAnswer.value ? state.teams.filter(t => t.id === answerer.value) : state.teams))
 const anyOk = computed(() => Object.values(marks).includes('ok'))
 const touched = computed(() => shown.value || Object.keys(marks).length > 0 || doubleReady.value)
 
@@ -274,7 +282,7 @@ function openTile(ci, row) {
   const t = state.categories[ci].tiles[row]
   if (!t) return
   if (t.used) {
-    if (!confirm(`Åpne «${state.categories[ci].name} ${t.value}» igjen?`)) return
+    if (!confirm(_t('Åpne «{0} {1}» igjen?', [state.categories[ci].name, t.value]))) return
     t.used = false
   }
   open.value = { ci, row }
@@ -282,7 +290,7 @@ function openTile(ci, row) {
   shown.value = false
   Object.keys(marks).forEach(k => delete marks[k])
   doubleReady.value = false
-  doubleTeam.value = state.picking ?? state.teams[0]?.id
+  answerer.value = state.picking ?? state.teams[0]?.id
   doubleWager.value = Math.min(1000, doubleMax.value)
 }
 function mark(team, verdict) {
@@ -299,9 +307,15 @@ function closeTile(used) {
   if (!tile.value) return
   if (used) {
     tile.value.used = true
-    // the teams take turns, right or wrong
-    const i = state.teams.findIndex(t => t.id === doubleTeam.value)
-    state.picking = state.teams[(i + 1) % state.teams.length]?.id ?? null
+    if (classic.value) {
+      // a right answer takes the choice; nobody right - the same team picks again
+      const winner = Object.keys(marks).find(id => marks[id] === 'ok')
+      if (winner) state.picking = winner
+    } else {
+      // the teams take turns, right or wrong
+      const i = state.teams.findIndex(t => t.id === answerer.value)
+      state.picking = state.teams[(i + 1) % state.teams.length]?.id ?? null
+    }
   }
   open.value = null
 }
@@ -321,7 +335,7 @@ const wagerOf = t => Math.min(Math.max(0, Math.round(finalWagers[t.id] || 0)), M
 function markFinal(team, verdict) {
   finalMarks[team.id] = verdict
   const w = wagerOf(team)
-  score(team, verdict === 'ok' ? w : -w, 'finale')
+  score(team, verdict === 'ok' ? w : -w, _t('finale'))
 }
 
 // ---- keys: space shows the answer, escape leaves an untouched tile
@@ -331,7 +345,8 @@ function onKey(e) {
   if (e.key === 'Escape' && !touched.value) closeTile(false)
 }
 
-// a few snowflakes behind the board
+// a few snowflakes behind the board - in December
+const december = new Date().getMonth() === 11
 const flake = n => ({
   left: ((n * 37) % 100) + '%',
   animationDelay: -((n * 1.7) % 14) + 's',
@@ -432,6 +447,7 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 .jb-double { margin: 0; font-family: var(--font-display); font-size: clamp(3rem, 9vw, 9rem); color: var(--jb-gold); animation: jb-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes jb-pulse { to { transform: scale(1.06); text-shadow: 0 0 40px rgb(240 195 90 / 0.5); } }
 .jb-lead { margin: 0; color: var(--jb-dim); font-size: clamp(0.95rem, 1.4vw, 1.3rem); max-width: 50ch; }
+.jb-lead--small { font-size: clamp(0.85rem, 1.1vw, 1.05rem); }
 
 .jb-big { border: none; background: var(--jb-gold); color: #2a1d00; font: inherit; font-weight: 800; font-size: clamp(1rem, 1.5vw, 1.4rem); padding: 12px 28px; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 0 #b8892a; }
 .jb-big small { font-weight: 600; opacity: 0.65; font-size: 0.75em; }

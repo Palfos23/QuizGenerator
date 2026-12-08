@@ -121,6 +121,32 @@ class RoomCleanupServiceTest {
         assertThat(gameRoomRepository.findById(roomId)).isEmpty();
     }
 
+    @Test
+    void theHourlySweepDeletesAStaleRoomWithGameStateToo() {
+        // the sweep calls deleteRoomById from inside the service, past the @Transactional proxy - it must still work
+        Athlete a = athleteRepository.save(newAthlete("Sweep Athlete A " + System.nanoTime()));
+        Athlete b = athleteRepository.save(newAthlete("Sweep Athlete B " + System.nanoTime()));
+        BullseyeQuestionRequest request = new BullseyeQuestionRequest();
+        request.setTitle("Sweep test question " + System.nanoTime());
+        request.setSport("Football");
+        request.setTargetValue(10);
+        request.setStatLabel("goals");
+        request.setEntries(List.of(entry(a.getId(), 8), entry(b.getId(), 12)));
+        bullseyeAdminService.create(request);
+
+        GameRoom room = roomService.createRoomShell(RoomGameType.BULLSEYE, HOST, "Host", null);
+        roomService.join(room.getRoomCode(), GUEST, "Guest", null);
+        room = roomService.findByCode(room.getRoomCode());
+        bullseyeOnlineService.startGame(room, HOST);
+        room = roomService.findByCode(room.getRoomCode());
+        room.setCreatedAt(java.time.Instant.now().minus(java.time.Duration.ofDays(2)));
+        gameRoomRepository.save(room);
+
+        roomCleanupService.cleanup();
+
+        assertThat(gameRoomRepository.findById(room.getId())).isEmpty();
+    }
+
     private Athlete newAthlete(String name) {
         Athlete a = new Athlete();
         a.setName(name);

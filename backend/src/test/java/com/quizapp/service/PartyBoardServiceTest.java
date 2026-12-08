@@ -1,0 +1,127 @@
+package com.quizapp.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.quizapp.dto.PartyBoardDto.*;
+import com.quizapp.exception.ResourceNotFoundException;
+import com.quizapp.model.AppUser;
+import com.quizapp.repository.AppUserRepository;
+import com.quizapp.repository.PartyBoardRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest
+class PartyBoardServiceTest {
+
+    @Autowired private PartyBoardService service;
+    @Autowired private PartyBoardRepository repository;
+    @Autowired private AppUserRepository userRepository;
+    @Autowired private ObjectMapper json;
+
+    private final List<AppUser> users = new ArrayList<>();
+
+    @AfterEach
+    void cleanUp() {
+        users.forEach(u -> repository.deleteAll(repository.findByOwnerUserIdOrderByUpdatedAtDesc(u.getId())));
+        userRepository.deleteAll(users);
+        users.clear();
+    }
+
+    private AppUser user(String name) {
+        AppUser u = new AppUser();
+        u.setEmail("board-" + name + "-" + System.nanoTime() + "@example.com");
+        u.setName(name);
+        AppUser saved = userRepository.save(u);
+        users.add(saved);
+        return saved;
+    }
+
+    private static Content board(String title) {
+        List<Category> cats = IntStream.range(0, 5).mapToObj(i -> new Category("Kategori " + i,
+                IntStream.range(0, 5).mapToObj(j -> new Tile((j + 1) * 100, " Spørsmål " + j + " ", "Svar", "", j == 3 && i == 2)).toList())).toList();
+        return new Content(title, "classic", false, 30, List.of(new Team("Nissene", "Ola, Kari"), new Team("Reinsdyrene", "")),
+                cats, new Final(true, "Jul", "Hvor bor nissen?", "Nordpolen"));
+    }
+
+    @Test
+    void aBoardIsSavedCleanedAndListedForItsOwnerOnly() {
+        AppUser ada = user("Ada"), bo = user("Bo");
+
+        Board saved = service.create(ada.getEmail(), board("  Julebord  "));
+
+        assertThat(saved.content().title()).isEqualTo("Julebord");
+        assertThat(saved.content().categories().get(0).tiles().get(0).q()).as("trimmed").isEqualTo("Spørsmål 0");
+        assertThat(service.get(ada.getEmail(), saved.id()).content().categories().get(2).tiles().get(3).doubleTile()).isTrue();
+        assertThat(service.mine(ada.getEmail())).singleElement().satisfies(s -> {
+            assertThat(s.title()).isEqualTo("Julebord");
+            assertThat(s.categories()).isEqualTo(5);
+            assertThat(s.questions()).isEqualTo(25);
+        });
+        assertThat(service.mine(bo.getEmail())).isEmpty();
+        assertThatThrownBy(() -> service.get(bo.getEmail(), saved.id())).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.update(bo.getEmail(), saved.id(), board("Mitt nå"))).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.delete(bo.getEmail(), saved.id())).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void updatingAndDeletingWork() {
+        AppUser ada = user("Ada");
+        Board saved = service.create(ada.getEmail(), board("Første"));
+
+        service.update(ada.getEmail(), saved.id(), board("Andre"));
+        assertThat(service.get(ada.getEmail(), saved.id()).content().title()).isEqualTo("Andre");
+
+        service.delete(ada.getEmail(), saved.id());
+        assertThat(service.mine(ada.getEmail())).isEmpty();
+    }
+
+    @Test
+    void theJsonUsesTheSameNamesAsTheGame() throws Exception {
+        String text = json.writeValueAsString(board("Navn"));
+        assertThat(text).contains("\"double\":").contains("\"final\":").doesNotContain("doubleTile").doesNotContain("finalRound");
+        Content back = json.readValue(text, Content.class);
+        assertThat(back.finalRound().a()).isEqualTo("Nordpolen");
+    }
+
+    @Test
+    void tooLongTextOddLinksAndTooManyCategoriesAreRefused() {
+        AppUser ada = user("Ada");
+        Content b = board("Navn");
+        Tile tooLong = new Tile(100, "x".repeat(401), "a", "", false);
+        Content longQuestion = new Content("Navn", "classic", false, 30, b.teams(),
+                List.of(new Category("K", List.of(tooLong))), b.finalRound());
+        assertThatThrownBy(() -> service.create(ada.getEmail(), longQuestion)).isInstanceOf(IllegalArgumentException.class);
+
+        Content badLink = new Content("Navn", "classic", false, 30, b.teams(),
+                List.of(new Category("K", List.of(new Tile(100, "q", "a", "javascript:alert(1)", false)))), b.finalRound());
+        assertThatThrownBy(() -> service.create(ada.getEmail(), badLink)).isInstanceOf(IllegalArgumentException.class);
+
+        List<Category> seven = IntStream.range(0, 7).mapToObj(i -> new Category("K" + i, List.of())).toList();
+        Content tooMany = new Content("Navn", "classic", false, 30, b.teams(), seven, b.finalRound());
+        assertThatThrownBy(() -> service.create(ada.getEmail(), tooMany)).isInstanceOf(IllegalArgumentException.class);
+
+        Content noName = new Content("  ", "classic", false, 30, b.teams(), b.categories(), b.finalRound());
+        assertThatThrownBy(() -> service.create(ada.getEmail(), noName)).isInstanceOf(IllegalArgumentException.class);
+
+        Content oddRules = new Content("Navn", "anything", false, 30, b.teams(), b.categories(), b.finalRound());
+        assertThatThrownBy(() -> service.create(ada.getEmail(), oddRules)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(service.mine(ada.getEmail())).isEmpty();
+    }
+
+    @Test
+    void aUserCanHaveAtMostTwentyBoards() {
+        AppUser ada = user("Ada");
+        for (int i = 0; i < PartyBoardService.MAX_BOARDS; i++) service.create(ada.getEmail(), board("Brett " + i));
+
+        assertThatThrownBy(() -> service.create(ada.getEmail(), board("Ett for mye"))).isInstanceOf(IllegalStateException.class);
+        assertThat(service.mine(ada.getEmail())).hasSize(PartyBoardService.MAX_BOARDS);
+    }
+}

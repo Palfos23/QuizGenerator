@@ -54,6 +54,7 @@ public class AccountService {
     private final AdventProfileRepository adventProfileRepository;
     private final com.quizapp.repository.AdventComplaintRepository adventComplaintRepository;
     private final com.quizapp.repository.AdventChangeRequestRepository adventChangeRequestRepository;
+    private final com.quizapp.repository.PartyBoardRepository partyBoardRepository;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter loginRateLimiter;
     private final JwtService jwtService;
@@ -76,6 +77,7 @@ public class AccountService {
                            AdventProfileRepository adventProfileRepository,
                            com.quizapp.repository.AdventComplaintRepository adventComplaintRepository,
                            com.quizapp.repository.AdventChangeRequestRepository adventChangeRequestRepository,
+                           com.quizapp.repository.PartyBoardRepository partyBoardRepository,
                            PasswordEncoder passwordEncoder,
                            LoginRateLimiter loginRateLimiter,
                            JwtService jwtService,
@@ -101,6 +103,7 @@ public class AccountService {
         this.adventProfileRepository = adventProfileRepository;
         this.adventComplaintRepository = adventComplaintRepository;
         this.adventChangeRequestRepository = adventChangeRequestRepository;
+        this.partyBoardRepository = partyBoardRepository;
         this.passwordEncoder = passwordEncoder;
         this.loginRateLimiter = loginRateLimiter;
     }
@@ -283,6 +286,8 @@ public class AccountService {
         adventComplaintRepository.deleteByUserId(user.getId());
         adventChangeRequestRepository.deleteByUserId(user.getId());
         adventProfileRepository.deleteById(user.getId());
+        // their own category boards
+        partyBoardRepository.deleteByOwnerUserId(user.getId());
         // Leagues: out of every league (one they ran passes to the next member), and their league scores go too
         leagueService.removeUser(user.getId());
 

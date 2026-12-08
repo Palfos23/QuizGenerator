@@ -124,6 +124,9 @@ const routes = [
   { path: '/admin/bullseye', name: 'admin-bullseye', component: AdminBullseyeView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/penalty-shootout', name: 'penalty-shootout', component: PenaltyShootoutView, meta: { requiresAuth: true } },
   { path: '/admin/penalty-shootouts', name: 'admin-penalty-shootouts', component: AdminPenaltyShootoutsView, meta: { requiresAuth: true, requiresAdmin: true } },
+  // A category board run from one screen. Open to everyone (the game runs in the browser); saving boards needs an account.
+  { path: '/kategoribrett', name: 'category-board', component: () => import('../views/kategoribrett/CategoryBoardView.vue') },
+  { path: '/admin/julebord', redirect: '/kategoribrett' },
   { path: '/flashback', name: 'flashback', component: FlashbackView, meta: { requiresAuth: true } },
   { path: '/admin/flashback', name: 'admin-flashback', component: AdminFlashbackView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/tension-questions', name: 'admin-tension-questions', component: AdminTensionQuestionsView, meta: { requiresAuth: true, requiresAdmin: true } },
@@ -133,8 +136,6 @@ const routes = [
   { path: '/admin/daily-quiz-answers', name: 'admin-daily-quiz-answers', component: AdminDailyQuizAnswersView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-preview', name: 'admin-daily-quiz-preview', component: AdminDailyQuizPreviewView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/social', name: 'admin-social', component: () => import('../views/AdminSocialView.vue'), meta: { requiresAuth: true, requiresAdmin: true } },
-  // Julebord 2026: a one-evening category board, hidden (no menu link), admin only. Delete this line and views/julebord/ afterwards.
-  { path: '/admin/julebord', name: 'admin-julebord', component: () => import('../views/julebord/JulebordView.vue'), meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-review', name: 'admin-daily-quiz-review', component: AdminDailyQuizReviewView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-day/:id', name: 'admin-daily-quiz-day', component: AdminDailyQuizDayView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/daily-quiz-review/:id', name: 'admin-daily-quiz-attempt', component: AdminDailyQuizAttemptView, meta: { requiresAuth: true, requiresAdmin: true } },

@@ -177,7 +177,8 @@ const dashboardSectionDefs = [
       { to: '/bullseye', icon: 'target', title: 'Bullseye', description: _t('Alle svarer, den med lavest poengsum slås ut hver runde, til én spiller er igjen.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] },
       // No standalone card for Penalty Shootout - it's reached from the XI
       // Battle card above instead, not as its own destination.
-      { to: '/flashback', icon: 'medal', title: 'Flashback', description: _t('Gjett det nøyaktige året ut fra et hint - det blir lettere hver runde, men poengene venter ikke.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] }
+      { to: '/flashback', icon: 'medal', title: 'Flashback', description: _t('Gjett det nøyaktige året ut fra et hint - det blir lettere hver runde, men poengene venter ikke.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] },
+      { to: '/kategoribrett', icon: 'grid', title: _t('Kategoribrettet'), description: _t('Lag ditt eget brett med kategorier og spørsmål, del inn i lag og spill på storskjerm - perfekt til julebord og quizkvelder.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] }
     ]
   },
   {

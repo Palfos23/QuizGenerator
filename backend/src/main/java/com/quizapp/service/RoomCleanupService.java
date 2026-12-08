@@ -8,7 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -42,6 +44,10 @@ public class RoomCleanupService {
     private final FlashbackParticipantStateRepository flashbackParticipantStateRepository;
     private final FlashbackRoundGuessRepository flashbackRoundGuessRepository;
 
+    // The hourly sweep calls deleteRoomById from inside this class, which skips Spring's @Transactional proxy - so each
+    // room gets its transaction explicitly here instead (without one, the derived deleteBy... queries refuse to run).
+    private final TransactionTemplate transactions;
+
     public RoomCleanupService(GameRoomRepository gameRoomRepository,
                                GridBattleRoomStateRepository gridBattleRoomStateRepository,
                                GridBattleParticipantStateRepository gridBattleParticipantStateRepository,
@@ -63,7 +69,9 @@ public class RoomCleanupService {
                                BullseyeRoundAnswerRepository bullseyeRoundAnswerRepository,
                                FlashbackRoomStateRepository flashbackRoomStateRepository,
                                FlashbackParticipantStateRepository flashbackParticipantStateRepository,
-                               FlashbackRoundGuessRepository flashbackRoundGuessRepository) {
+                               FlashbackRoundGuessRepository flashbackRoundGuessRepository,
+                               PlatformTransactionManager transactionManager) {
+        this.transactions = new TransactionTemplate(transactionManager);
         this.gameRoomRepository = gameRoomRepository;
         this.gridBattleRoomStateRepository = gridBattleRoomStateRepository;
         this.gridBattleParticipantStateRepository = gridBattleParticipantStateRepository;
@@ -117,7 +125,7 @@ public class RoomCleanupService {
         int removed = 0;
         for (Long id : staleIds) {
             try {
-                deleteRoomById(id);
+                transactions.executeWithoutResult(tx -> deleteRoomById(id));
                 removed++;
             } catch (Exception e) {
                 log.error("Room cleanup: failed to delete stale room {} - leaving it for the next run", id, e);

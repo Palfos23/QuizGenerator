@@ -605,6 +605,23 @@ export default {
   adminListTensionCategoryNames() {
     return client.get('/admin/tension/category-names').then(r => r.data)
   },
+  // ---- your own category boards (saved on the account; the game itself runs in the browser)
+  fetchPartyBoards() {
+    return client.get('/party-boards').then(r => r.data)
+  },
+  fetchPartyBoard(id) {
+    return client.get(`/party-boards/${id}`).then(r => r.data)
+  },
+  createPartyBoard(content) {
+    return client.post('/party-boards', content).then(r => r.data)
+  },
+  updatePartyBoard(id, content) {
+    return client.put(`/party-boards/${id}`, content).then(r => r.data)
+  },
+  deletePartyBoard(id) {
+    return client.delete(`/party-boards/${id}`)
+  },
+
   adminSaveTensionCategoryNames(names) {
     return client.put('/admin/tension/category-names', names).then(r => r.data)
   },
