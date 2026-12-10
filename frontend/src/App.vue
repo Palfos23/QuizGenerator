@@ -230,8 +230,7 @@ const PLAYER_MENUS = [
       { to: '/grid-battle', label: 'Grid Battle', key: 'gridBattle' },
       { to: '/starting-xi-battle', label: 'XI Battle', key: 'startingXiBattle' },
       { to: '/bullseye', label: 'Bullseye', key: 'bullseye' },
-      { to: '/flashback', label: 'Flashback', key: 'flashback' },
-      { to: '/kategoribrett', label: _t('Kategoribrettet'), key: null }
+      { to: '/flashback', label: 'Flashback', key: 'flashback' }
     ]
   },
   // Everything that's yours, last in the bar, with making a new quiz first. (Desktop only - on phones "Mine quizer" is
@@ -244,6 +243,7 @@ const PLAYER_MENUS = [
       { to: '/generate', label: _t('+ Lag en quiz'), key: 'generate', primary: true },
       { to: '/my-quizzes', label: _t('Mine quizer'), key: 'myQuizzes' },
       { to: '/my-quizzes?tab=templates', label: _t('Quizmaler'), key: null },
+      { to: '/kategorikamp', label: _t('Kategorikamp'), key: null },
       { to: '/suggest-question', label: _t('Foreslå et spørsmål'), key: null }
     ]
   }
@@ -254,7 +254,7 @@ const PLAYER_MENUS = [
 const DAILY_TAB = { key: 'daily', icon: 'calendar', label: _t('Dagens quiz§AppT'), to: '/daily-quiz' }
 const LEAGUES_TAB = { key: 'leagues', icon: 'medal', label: _t('Ligaer'), to: '/ligaer', also: ['/liga'] }
 // 'Lag en quiz' is reached from Mine quizer (and the dashboard), so the tab stays lit there too.
-const MY_QUIZZES_TAB = { key: 'myQuizzes', icon: 'layers', label: _t('Mine quizer'), to: '/my-quizzes', also: ['/generate'] }
+const MY_QUIZZES_TAB = { key: 'myQuizzes', icon: 'layers', label: _t('Mine quizer'), to: '/my-quizzes', also: ['/generate', '/kategorikamp'] }
 
 // Admins have no account page, so their last tab stays a small menu holding Log out.
 const ADMIN_ACCOUNT_MENU = {

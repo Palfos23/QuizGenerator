@@ -178,7 +178,7 @@ const dashboardSectionDefs = [
       // No standalone card for Penalty Shootout - it's reached from the XI
       // Battle card above instead, not as its own destination.
       { to: '/flashback', icon: 'medal', title: 'Flashback', description: _t('Gjett det nøyaktige året ut fra et hint - det blir lettere hver runde, men poengene venter ikke.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] },
-      { to: '/kategoribrett', icon: 'grid', title: _t('Kategoribrettet'), description: _t('Lag ditt eget brett med kategorier og spørsmål, del inn i lag og spill på storskjerm - perfekt til julebord og quizkvelder.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] }
+      { to: '/kategorikamp', icon: 'grid', title: _t('Kategorikamp'), description: _t('Lag ditt eget brett med kategorier og spørsmål, del inn i lag og spill på storskjerm - perfekt til julebord og quizkvelder.'), accent: GAME_ACCENT[0], ink: GAME_ACCENT[1] }
     ]
   },
   {

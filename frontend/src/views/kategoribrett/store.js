@@ -96,7 +96,7 @@ export function exportContent() {
 
 /** Replaces the board with this content (from a file, the account or the sample) and starts a fresh game. */
 export function importContent(data, boardId = null) {
-  if (!data || !Array.isArray(data.categories)) throw new Error(_t('Fila ser ikke ut som et kategoribrett.'))
+  if (!data || !Array.isArray(data.categories)) throw new Error(_t('Fila ser ikke ut som et Kategorikamp-brett.'))
   replaceState({
     title: data.title || '',
     rules: data.rules === 'turns' ? 'turns' : 'classic',

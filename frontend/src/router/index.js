@@ -125,8 +125,9 @@ const routes = [
   { path: '/penalty-shootout', name: 'penalty-shootout', component: PenaltyShootoutView, meta: { requiresAuth: true } },
   { path: '/admin/penalty-shootouts', name: 'admin-penalty-shootouts', component: AdminPenaltyShootoutsView, meta: { requiresAuth: true, requiresAdmin: true } },
   // A category board run from one screen. Open to everyone (the game runs in the browser); saving boards needs an account.
-  { path: '/kategoribrett', name: 'category-board', component: () => import('../views/kategoribrett/CategoryBoardView.vue') },
-  { path: '/admin/julebord', redirect: '/kategoribrett' },
+  { path: '/kategorikamp', name: 'category-board', component: () => import('../views/kategoribrett/CategoryBoardView.vue') },
+  { path: '/kategoribrett', redirect: '/kategorikamp' },
+  { path: '/admin/julebord', redirect: '/kategorikamp' },
   { path: '/flashback', name: 'flashback', component: FlashbackView, meta: { requiresAuth: true } },
   { path: '/admin/flashback', name: 'admin-flashback', component: AdminFlashbackView, meta: { requiresAuth: true, requiresAdmin: true } },
   { path: '/admin/tension-questions', name: 'admin-tension-questions', component: AdminTensionQuestionsView, meta: { requiresAuth: true, requiresAdmin: true } },

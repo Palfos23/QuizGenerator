@@ -4,7 +4,7 @@
     <template v-if="state.phase === 'setup'">
       <header class="dq-hero">
         <span class="dq-eyebrow">{{ $t('Selskapsspill') }}</span>
-        <h1 class="dq-title">{{ $t('Kategoribrettet') }}</h1>
+        <h1 class="dq-title">{{ $t('Kategorikamp') }}</h1>
         <p class="dq-sub">{{ $t('Lag ditt eget brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du styrer alt fra én maskin mens de andre ser på.') }}</p>
       </header>
       <CategoryBoardSetup @start="start" />
@@ -15,7 +15,7 @@
       <div v-if="december" class="jb-snow" aria-hidden="true"><i v-for="n in 24" :key="n" :style="flake(n)"></i></div>
 
       <header class="jb-top">
-        <h1 class="jb-title">{{ state.title || $t('Kategoribrettet') }}</h1>
+        <h1 class="jb-title">{{ state.title || $t('Kategorikamp') }}</h1>
         <div class="jb-tools">
           <button type="button" class="jb-tool" :disabled="!state.log.length" :title="lastLogLabel" @click="undo">↶ {{ $t('Angre poeng') }}</button>
           <button v-if="state.phase === 'board' && state.final.enabled" type="button" class="jb-tool" @click="startFinal">{{ $t('Til finalen') }}</button>
@@ -156,6 +156,7 @@
 
 <script setup>
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import CategoryBoardSetup from './CategoryBoardSetup.vue'
 import { state } from './store'
 import { t as _t } from '../../i18n'
@@ -203,6 +204,9 @@ function beep() {
     setTimeout(() => ctx.close(), 1200)
   } catch { /* no sound - fine */ }
 }
+
+// a board picked in Mine quizer (?brett=<id>) is opened in the setup, so go there
+if (useRoute().query.brett) state.phase = 'setup'
 
 // ---- starting and leaving
 function start() {

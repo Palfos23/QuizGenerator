@@ -10,16 +10,38 @@
 
     <!-- List view -->
     <section v-if="!openQuiz">
-      <div class="view-tabs" v-if="showTemplatesTab">
+      <div class="view-tabs">
         <button type="button" class="view-tab" :class="{ active: activeTab === 'mine' }" @click="activeTab = 'mine'">
           {{ $t('Mine quizer') }} <span class="view-tab-count">{{ quizzes.length }}</span>
         </button>
-        <button type="button" class="view-tab" :class="{ active: activeTab === 'templates' }" @click="activeTab = 'templates'">
+        <button v-if="showTemplatesTab" type="button" class="view-tab" :class="{ active: activeTab === 'templates' }" @click="activeTab = 'templates'">
           {{ $t('Quizmaler') }} <span class="view-tab-count">{{ templates.length }}</span>
+        </button>
+        <button type="button" class="view-tab" :class="{ active: activeTab === 'boards' }" @click="activeTab = 'boards'">
+          {{ $t('Kategorikamp') }} <span class="view-tab-count">{{ boards.length }}</span>
         </button>
       </div>
 
-      <template v-if="activeTab === 'templates' && showTemplatesTab">
+      <!-- Kategorikamp: your saved boards (the game itself is on its own page) -->
+      <template v-if="activeTab === 'boards'">
+        <div class="boards-head">
+          <p class="page-subtitle" style="margin:0;">{{ $t('Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 3 brett.') }}</p>
+          <router-link to="/kategorikamp" class="btn btn-primary btn-sm">{{ boards.length ? $t('Åpne Kategorikamp') : $t('Lag et brett') }}</router-link>
+        </div>
+        <LoadingSkeleton v-if="boardsLoading" />
+        <div v-else-if="!boards.length" class="empty">{{ $t('Ingen lagrede brett ennå.') }}</div>
+        <div v-else class="saved-quiz-list">
+          <div v-for="b in boards" :key="b.id" class="saved-quiz-row">
+            <div class="saved-quiz-info">
+              <div class="saved-quiz-title">{{ b.title }}</div>
+              <div class="saved-quiz-meta">{{ $t('{0} kategorier · {1} spørsmål · endret {2}', [b.categories, b.questions, formatDate(b.updatedAt)]) }}</div>
+            </div>
+            <router-link :to="{ path: '/kategorikamp', query: { brett: b.id } }" class="btn btn-secondary btn-sm">{{ $t('Åpne') }}</router-link>
+          </div>
+        </div>
+      </template>
+
+      <template v-else-if="activeTab === 'templates' && showTemplatesTab">
         <p class="page-subtitle" style="margin-top:0;">{{ $t('Publisert av en administrator - kopier en for å få din egen versjon du kan redigere.') }}</p>
         <div class="saved-quiz-list">
           <div v-for="t in templates" :key="t.id" class="saved-quiz-row">
@@ -192,7 +214,7 @@ const copyingId = ref(null)
 // promise two different things - this lets a click on "Quiz templates" open
 // straight to that tab instead of dumping the visitor onto their (possibly
 // empty) own list with the templates they actually wanted buried above it.
-const activeTab = ref(route.query.tab === 'templates' ? 'templates' : 'mine')
+const activeTab = ref(['templates', 'boards'].includes(route.query.tab) ? route.query.tab : 'mine')
 const showTemplatesTab = computed(() => templates.value.length > 0)
 
 // A regenerated-but-not-yet-saved copy has no id from the server yet - that's
@@ -236,7 +258,21 @@ function cancelLeave() {
 onMounted(() => {
   loadList()
   loadTemplates()
+  loadBoards()
 })
+
+// Kategorikamp boards, for their tab
+const boards = ref([])
+const boardsLoading = ref(true)
+async function loadBoards() {
+  try {
+    boards.value = await api.fetchPartyBoards()
+  } catch (e) {
+    // non-critical - the tab just shows none
+  } finally {
+    boardsLoading.value = false
+  }
+}
 
 async function loadTemplates() {
   try {
@@ -407,6 +443,7 @@ async function saveAsNew() {
 </script>
 
 <style scoped>
+.boards-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .my-quizzes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .my-quizzes-head h1 { margin-bottom: 0; }
 .my-quizzes-head + * { margin-top: 16px; }

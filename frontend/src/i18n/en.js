@@ -1,5 +1,11 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Kategorikamp": "Category Clash",
+ "Fila ser ikke ut som et Kategorikamp-brett.": "The file doesn't look like a Category Clash board.",
+ "Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 3 brett.": "Make a board of categories and questions worth 100 to 500, split into teams and play on a big screen. You can have up to 3 boards.",
+ "Åpne Kategorikamp": "Open Category Clash",
+ "Lag et brett": "Make a board",
+ "Ingen lagrede brett ennå.": "No saved boards yet.",
  "Bilde (valgfritt)": "Picture (optional)",
  "Fant ikke bildet på lenken": "Couldn't find the picture at that link",
  "Bytt bilde": "Change picture",

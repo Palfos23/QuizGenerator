@@ -153,6 +153,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import api from '../../services/api'
 import BoardImageField from './BoardImageField.vue'
 import auth from '../../services/auth'
@@ -277,7 +278,7 @@ function download() {
   const blob = new Blob([JSON.stringify(exportContent(), null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = (state.title.trim() || 'kategoribrett').replace(/[^\p{L}\p{N} _-]/gu, '') + '.json'
+  a.download = (state.title.trim() || 'kategorikamp').replace(/[^\p{L}\p{N} _-]/gu, '') + '.json'
   a.click()
   URL.revokeObjectURL(a.href)
 }
@@ -300,7 +301,17 @@ function sample() {
   say(_t('Eksempelbrettet er lagt inn.'))
 }
 
-onMounted(loadBoards)
+// "Åpne" on a board in Mine quizer lands here with ?brett=<id>
+const route = useRoute()
+const router = useRouter()
+onMounted(async () => {
+  const wanted = Number(route.query.brett)
+  if (wanted && canSave.value) {
+    await openBoard({ id: wanted })
+    router.replace({ query: {} })
+  }
+  loadBoards()
+})
 </script>
 
 <style scoped>
