@@ -208,8 +208,12 @@ function beep() {
 }
 
 // a board picked in Mine quizer (?brett=<id>) is opened in the setup, so go there
+// Coming to the page: the list of boards, never a board left open from earlier - unless a game is under way, or
+// something unsaved (that can only be because leaving was cancelled). A board picked in Mine quizer (?brett=<id>)
+// is opened by the setup.
 const route = useRoute()
 if (route.query.brett) state.phase = 'setup'
+if (state.phase === 'setup' && !dirty.value) resetAll()
 
 // ---- starting and leaving
 function start() {

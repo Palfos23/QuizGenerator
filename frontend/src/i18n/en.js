@@ -1,5 +1,12 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Du har ingen lagrede brett ennå. Trykk «+ Nytt brett» for å lage ditt første.": "You have no saved boards yet. Press “+ New board” to make your first.",
+ "Du er ikke logget inn, så brett du lager, lagres ikke - de forsvinner når du lukker siden. Last dem ned som fil hvis du vil ta vare på dem.": "You're not signed in, so boards you make aren't saved - they're gone when you close the page. Download them as a file if you want to keep them.",
+ "Prøv med et eksempelbrett": "Try an example board",
+ "← Mine brett": "← My boards",
+ "Fil": "File",
+ "Last ned brettet som en fil, som reserve eller for å dele det med noen.": "Download the board as a file, as a backup or to share it.",
+ "Brettet har endringer som ikke er lagret. Gå tilbake og forkaste dem?": "The board has unsaved changes. Go back and discard them?",
  "Henter brettet fra kontoen din…": "Loading the board from your account…",
  "Du er ikke logget inn, så brettet lagres ikke - det forsvinner når du lukker siden eller laster den på nytt. Last det ned som fil hvis du vil ta vare på det.": "You're not signed in, so the board isn't saved - it's gone when you close or reload the page. Download it as a file if you want to keep it.",
  "Ikke lagret - brettet forsvinner når du lukker siden.": "Not saved - the board is gone when you close the page.",

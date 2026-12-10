@@ -32,6 +32,7 @@ function fresh() {
     teams: [emptyTeam(_t('Lag {0}', [1])), emptyTeam(_t('Lag {0}', [2]))],
     categories: [1, 2, 3, 4, 5].map(n => emptyCategory(_t('Kategori {0}', [n]))),
     final: { enabled: true, category: '', q: '', a: '', image: '' },
+    editing: false, // a board is open in the editor (otherwise the page shows the list of boards)
     // the game itself
     phase: 'setup', // setup | board | final | end
     picking: null, // team id that chooses the next tile
@@ -78,7 +79,13 @@ export function markSaved(id, updatedAt = null) {
 /** A save was refused because the board was saved from somewhere else in the meantime (see CategoryBoardSetup). */
 export const sync = reactive({ conflict: false })
 
+// Bumped whenever a different board is put in place - a save that was on its way for the previous one must not
+// mark the new one as saved (see CategoryBoardSetup's save).
+let generation = 0
+export const currentBoard = () => generation
+
 export function replaceState(next) {
+  generation++
   // overwrite in place (never empty the state first: watchers may read it between two keys)
   const merged = { ...fresh(), ...next }
   Object.assign(state, merged)

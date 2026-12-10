@@ -1,7 +1,9 @@
 <template>
   <div class="jbs">
-    <!-- your saved boards -->
-    <section class="jbs-card">
+    <!-- ============ the list: what the page shows when you come to it -->
+    <template v-if="!state.editing">
+    <p v-if="opening" class="jbs-card jbs-loading">{{ $t('Henter brettet fra kontoen din…') }}</p>
+    <section v-else class="jbs-card">
       <div class="jbs-head">
         <h2>{{ $t('Mine brett') }}</h2>
         <div class="jbs-actions">
@@ -10,27 +12,36 @@
       </div>
       <template v-if="canSave">
         <p v-if="loadingList" class="jbs-hint">{{ $t('Henter brettene dine…') }}</p>
-        <p v-else-if="!boards.length" class="jbs-hint">{{ $t('Du har ingen lagrede brett ennå. Fyll inn et brett under og trykk «Lagre».') }}</p>
+        <p v-else-if="!boards.length" class="jbs-hint">{{ $t('Du har ingen lagrede brett ennå. Trykk «+ Nytt brett» for å lage ditt første.') }}</p>
         <ul v-else class="jbs-boards">
-          <li v-for="b in boards" :key="b.id" class="jbs-board" :class="{ 'is-open': b.id === state.boardId }">
+          <li v-for="b in boards" :key="b.id" class="jbs-board">
             <button type="button" class="jbs-board-open" @click="openBoard(b)">
               <strong>{{ b.title }}</strong>
               <small>{{ $t('{0} kategorier · {1} spørsmål · endret {2}', [b.categories, b.questions, shortDate(b.updatedAt)]) }}</small>
             </button>
-            <span v-if="b.id === state.boardId" class="jbs-tag">{{ $t('Åpent') }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" @click="openBoard(b)">{{ $t('Åpne') }}</button>
             <button type="button" class="jbs-x" :aria-label="$t('Slett «{0}»', [b.title])" @click="removeBoard(b)">✕</button>
           </li>
         </ul>
         <p class="jbs-hint">{{ $t('Du kan ha opptil {0} brett. Bare du ser dem.', [MAX_BOARDS]) }}</p>
       </template>
       <p v-else class="jbs-hint">
-        {{ $t('Du er ikke logget inn, så brettet lagres ikke - det forsvinner når du lukker siden eller laster den på nytt. Last det ned som fil hvis du vil ta vare på det.') }}
+        {{ $t('Du er ikke logget inn, så brett du lager, lagres ikke - de forsvinner når du lukker siden. Last dem ned som fil hvis du vil ta vare på dem.') }}
         <router-link to="/">{{ $t('Logg inn for å lagre brettene dine på kontoen →') }}</router-link>
       </p>
+      <div class="jbs-actions jbs-more">
+        <label class="btn btn-secondary btn-sm jbs-file">{{ $t('Hent fra fil') }}<input type="file" accept="application/json,.json" @change="upload" /></label>
+        <button type="button" class="btn btn-secondary btn-sm" @click="sample">{{ $t('Prøv med et eksempelbrett') }}</button>
+      </div>
+      <p v-if="error || note" class="jbs-hint" :class="{ 'jbs-warn': error }">{{ error || note }}</p>
     </section>
+    </template>
 
-    <p v-if="opening" class="jbs-card jbs-loading">{{ $t('Henter brettet fra kontoen din…') }}</p>
+    <!-- ============ editing one board -->
     <template v-else>
+    <div class="jbs-back-row">
+      <button type="button" class="btn btn-secondary btn-sm" @click="backToList">{{ $t('← Mine brett') }}</button>
+    </div>
 
     <section class="jbs-card">
       <h2>{{ $t('Brettet') }}</h2>
@@ -124,12 +135,10 @@
     </section>
 
     <section class="jbs-card">
-      <h2>{{ $t('Fil og eksempel') }}</h2>
-      <p class="jbs-hint">{{ $t('Last ned brettet som en fil, eller hent inn et du har lastet ned før.') }}</p>
+      <h2>{{ $t('Fil') }}</h2>
+      <p class="jbs-hint">{{ $t('Last ned brettet som en fil, som reserve eller for å dele det med noen.') }}</p>
       <div class="jbs-actions">
         <button type="button" class="btn btn-secondary btn-sm" @click="download">{{ $t('Last ned som fil') }}</button>
-        <label class="btn btn-secondary btn-sm jbs-file">{{ $t('Hent fra fil') }}<input type="file" accept="application/json,.json" @change="upload" /></label>
-        <button type="button" class="btn btn-secondary btn-sm" @click="sample">{{ $t('Fyll med eksempelbrett') }}</button>
       </div>
     </section>
 
@@ -170,7 +179,7 @@ import api from '../../services/api'
 import BoardImageField from './BoardImageField.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
-import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
+import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, currentBoard, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
 
 defineEmits(['start'])
 
@@ -215,18 +224,27 @@ function leaveCurrent() {
 }
 
 // quiet: opened by the page itself (no "is open" message)
-async function openBoard(b, { quiet = false } = {}) {
-  if (b.id === state.boardId && !unsaved.value && !quiet) return
+async function openBoard(b) {
   if (!leaveCurrent()) return
   try {
     const full = await api.fetchPartyBoard(b.id)
     importContent(full.content, full.id, full.updatedAt)
+    state.editing = true
     open.value = 0
-    if (!quiet) say(_t('«{0}» er åpnet.', [full.content.title]))
+    window.scrollTo({ top: 0 })
   } catch (e) {
-    if (e.response?.status === 404 && b.id === state.boardId) resetAll()
     say(e.response?.data?.message || _t('Kunne ikke åpne brettet.'), true)
   }
+}
+
+// Back to the list: a saved board saves its last changes first; anything that can't be saved is only dropped if you say so.
+async function backToList() {
+  if (canSave.value && state.boardId && unsaved.value && !sync.conflict) await save(false, { auto: true })
+  if (dirty.value && !confirm(_t('Brettet har endringer som ikke er lagret. Gå tilbake og forkaste dem?'))) return
+  resetAll()
+  say('')
+  window.scrollTo({ top: 0 })
+  loadBoards()
 }
 
 async function removeBoard(b) {
@@ -249,12 +267,14 @@ async function save(asNew, { force = false, auto = false } = {}) {
     return
   }
   saving.value = true
+  const board = currentBoard()
   try {
     const content = exportContent()
     const sent = JSON.stringify(content)
     const saved = state.boardId && !asNew
       ? await api.updatePartyBoard(state.boardId, content, force ? null : state.savedAt)
       : await api.createPartyBoard(content)
+    if (board !== currentBoard()) { loadBoards(); return } // that board was closed meanwhile - it's saved, nothing to mark
     // edits made while it was on its way stay unsaved (and get the next autosave)
     markSaved(saved.id, saved.updatedAt)
     if (JSON.stringify(exportContent()) !== sent) state.savedAs = sent
@@ -306,10 +326,10 @@ async function keepMine() {
 
 
 function newBoard() {
-  if (!leaveCurrent()) return
   resetAll()
+  state.editing = true
   open.value = 0
-  say(_t('Nytt, tomt brett.'))
+  say('')
 }
 
 // ---- editing
@@ -344,6 +364,7 @@ async function upload(e) {
   if (!file || !leaveCurrent()) return
   try {
     importContent(JSON.parse(await file.text()))
+    state.editing = true
     open.value = 0
     say(_t('Brettet er hentet inn fra fila. Trykk «Lagre» for å ha det på kontoen.'))
   } catch (err) {
@@ -353,6 +374,7 @@ async function upload(e) {
 function sample() {
   if (!leaveCurrent()) return
   loadSample()
+  state.editing = true
   open.value = 0
   say(_t('Eksempelbrettet er lagt inn.'))
 }
@@ -360,14 +382,14 @@ function sample() {
 // "Åpne" on a board in Mine quizer lands here with ?brett=<id>
 const route = useRoute()
 const router = useRouter()
-// What the page shows when it opens: a new, empty board - a saved one only opens when you press «Åpne» (here, or in
-// Mine quizer, which lands here with ?brett=<id>). Nothing is kept in the browser in between; within one visit to the
-// site, the board you had open is still open when you come back to the page.
+// The page opens on the list (CategoryBoardView closes whatever was open when you come to it): a board only opens
+// when you press «Åpne» - here, or in Mine quizer, which lands here with ?brett=<id>.
 const opening = ref(false)
 onMounted(async () => {
   const rescued = takeOldBrowserCopy()
   if (rescued && !dirty.value) {
     importContent(rescued)
+    state.editing = true
     say(canSave.value
       ? _t('Fant et brett som bare lå i denne nettleseren og aldri ble lagret. Trykk «Lagre» for å beholde det på kontoen.')
       : _t('Fant et brett som bare lå i denne nettleseren. Last det ned som fil eller logg inn og lagre det, ellers forsvinner det når du lukker siden.'))
@@ -388,6 +410,9 @@ onMounted(async () => {
 
 <style scoped>
 .jbs { display: grid; gap: 16px; }
+.jbs-back-row { display: flex; }
+.jbs-more { padding-top: 4px; border-top: 1px solid var(--border); padding-top: 12px; }
+.jbs-warn { color: var(--coral); }
 .jbs-loading { margin: 0; color: var(--text-dim); text-align: center; padding: 40px 20px; }
 .jbs-card { background: var(--ink-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; display: grid; gap: 12px; }
 .jbs-card h2 { margin: 0; font-size: 1.1rem; }
