@@ -70,7 +70,7 @@
       </div>
 
       <!-- the final -->
-      <section v-if="state.phase === 'final'" class="jb-final">
+      <section v-if="state.phase === 'final'" class="jb-final" :style="{ '--q-scale': qScale }">
         <span class="jb-kicker">{{ $t('Finale') }}</span>
         <h2 class="jb-final-cat">{{ state.final.category || $t('Siste spørsmål') }}</h2>
 
@@ -86,8 +86,8 @@
         </template>
 
         <template v-else>
-          <p class="jb-question">{{ state.final.q }}</p>
-          <img v-if="state.final.image" :src="state.final.image" alt="" class="jb-image" />
+          <p class="jb-question" :class="qSize(state.final.q)">{{ state.final.q }}</p>
+          <img v-if="state.final.image" :src="state.final.image" alt="" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }" />
           <Countdown :seconds="state.timerSeconds" />
           <p v-if="finalShown" class="jb-answer">{{ state.final.a }}</p>
           <button v-else type="button" class="jb-big" @click="finalShown = true">{{ $t('Vis svaret') }}</button>
@@ -113,7 +113,7 @@
       </section>
 
       <!-- one tile, opened -->
-      <div v-if="tile" class="jb-overlay" role="dialog" aria-modal="true" :aria-label="tileCat.name + ' ' + tile.value">
+      <div v-if="tile" ref="overlay" class="jb-overlay" :style="{ '--q-scale': qScale }" role="dialog" aria-modal="true" :aria-label="tileCat.name + ' ' + tile.value">
         <div class="jb-overlay-top">
           <span class="jb-kicker">{{ tileCat.name }} · {{ tile.value }}<template v-if="soloAnswer"> · {{ $t('{0} svarer', [byId(answerer)?.name]) }}</template></span>
           <button v-if="!touched" type="button" class="jb-tool" @click="closeTile(false)">{{ $t('Feil rute - lukk') }}</button>
@@ -133,8 +133,8 @@
         </template>
 
         <template v-else>
-          <p class="jb-question">{{ tile.q || $t('(tom rute)') }}</p>
-          <img v-if="tile.image" :src="tile.image" alt="" class="jb-image" />
+          <p class="jb-question" :class="qSize(tile.q)">{{ tile.q || $t('(tom rute)') }}</p>
+          <img v-if="tile.image" :src="tile.image" alt="" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }" />
           <Countdown :key="tileKey" :seconds="state.timerSeconds" />
           <p v-if="shown" class="jb-answer">{{ tile.a }}</p>
           <button v-else type="button" class="jb-big" @click="shown = true">{{ $t('Vis svaret') }} <small>{{ $t('(mellomrom)') }}</small></button>
@@ -155,7 +155,7 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import CategoryBoardSetup from './CategoryBoardSetup.vue'
 import { state } from './store'
 import { t as _t } from '../../i18n'
@@ -321,6 +321,36 @@ function closeTile(used) {
   open.value = null
 }
 
+// A long question gets smaller type and longer lines, so up to the 400-character limit it still fits one screen
+// without scrolling (with its picture, which shrinks too).
+function qSize(q) {
+  const n = (q || '').length
+  return n > 260 ? 'is-xl' : n > 160 ? 'is-l' : n > 80 ? 'is-m' : ''
+}
+
+// ...and if it still doesn't fit this screen (a small window, a picture, the answer shown), the text and picture
+// shrink step by step until the whole card fits - so the host never has to scroll while everyone watches.
+const overlay = ref(null)
+const qScale = ref(1)
+let fitting = 0
+function overflowing() {
+  if (overlay.value) return overlay.value.scrollHeight > overlay.value.clientHeight + 1
+  if (state.phase === 'final' && stage.value) {
+    const limit = isFull.value ? stage.value.clientHeight : window.innerHeight - Math.max(0, stage.value.getBoundingClientRect().top + window.scrollY) - 16
+    return stage.value.scrollHeight > limit + 1
+  }
+  return false
+}
+async function fit() {
+  const run = ++fitting
+  qScale.value = 1
+  await nextTick()
+  while (run === fitting && qScale.value > 0.45 && overflowing()) {
+    qScale.value = Math.max(0.45, +(qScale.value * 0.9).toFixed(3))
+    await nextTick()
+  }
+}
+
 // ---- the final
 const finalStep = ref('wager')
 const finalShown = ref(false)
@@ -356,13 +386,18 @@ const flake = n => ({
   transform: `scale(${0.5 + ((n * 5) % 10) / 12})`
 })
 
+// refit whenever what's on the card changes
+watch(() => [open.value, shown.value, doubleReady.value, state.phase, finalStep.value, finalShown.value, isFull.value], () => fit(), { flush: 'post' })
+
 onMounted(() => {
+  window.addEventListener('resize', fit)
   document.addEventListener('fullscreenchange', onFullChange)
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullChange)
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('resize', fit)
 })
 
 // a team that was removed in the setup can't hold the choice
@@ -442,8 +477,12 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 @keyframes jb-in { from { opacity: 0; transform: scale(0.97); } }
 .jb-overlay-top { position: absolute; top: clamp(14px, 2vw, 28px); left: clamp(14px, 2vw, 28px); right: clamp(14px, 2vw, 28px); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .jb-kicker { color: var(--jb-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; font-size: clamp(0.85rem, 1.3vw, 1.3rem); }
-.jb-question { margin: 0; max-width: 28ch; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 4vw, 4.4rem); line-height: 1.15; white-space: pre-line; }
-.jb-image { max-width: min(70vw, 900px); max-height: 34vh; flex-shrink: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); }
+.jb-question { margin: 0; max-width: 28ch; font-family: var(--font-display); font-weight: 600; font-size: calc(clamp(1.6rem, 4vw, 4.4rem) * var(--q-scale, 1)); line-height: 1.15; white-space: pre-line; }
+.jb-question.is-m { font-size: calc(clamp(1.4rem, 3.2vw, 3.4rem) * var(--q-scale, 1)); max-width: 32ch; }
+.jb-question.is-l { font-size: calc(clamp(1.2rem, 2.5vw, 2.6rem) * var(--q-scale, 1)); max-width: 40ch; line-height: 1.2; }
+.jb-question.is-xl { font-size: calc(clamp(1.05rem, 2vw, 2.1rem) * var(--q-scale, 1)); max-width: 48ch; line-height: 1.25; }
+.jb-image { max-width: min(70vw, 900px); max-height: calc(34vh * var(--q-scale, 1)); flex-shrink: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); }
+.jb-image.is-small { max-height: calc(24vh * var(--q-scale, 1)); }
 .jb-answer { margin: 0; padding: 10px 26px; border-radius: 12px; background: var(--jb-gold); color: #2a1d00; font-weight: 800; font-size: clamp(1.3rem, 3vw, 3rem); animation: jb-in 0.3s ease-out; }
 .jb-double { margin: 0; font-family: var(--font-display); font-size: clamp(3rem, 9vw, 9rem); color: var(--jb-gold); animation: jb-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes jb-pulse { to { transform: scale(1.06); text-shadow: 0 0 40px rgb(240 195 90 / 0.5); } }
