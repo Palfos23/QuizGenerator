@@ -1,11 +1,11 @@
-// The category board's working copy and the game in progress: kept in this browser (localStorage). A signed-in user
-// can also save the board itself (not the game) to their account - boardId is then the saved board it came from.
-import { computed, reactive, watch } from 'vue'
-import api from '../../services/api'
+// The board being edited and the game being played: held in memory on this page only - nothing is kept in the
+// browser. A signed-in user's boards live on their account (boardId: the saved board this is); the page warns before
+// anything unsaved is lost by leaving or reloading (see CategoryBoardView).
+import { computed, reactive } from 'vue'
 import { t as _t } from '../../i18n'
 
-const KEY = 'kategoribrett_v1'
-const OLD_KEY = 'julebord_show_v1' // the admin-only julebord page this grew out of
+// where earlier versions kept a copy in the browser - read once, to rescue a board that was never saved (see below)
+const OLD_KEYS = ['kategoribrett_v1', 'julebord_show_v1']
 export const VALUES = [100, 200, 300, 400, 500]
 
 let nextId = 1
@@ -43,27 +43,29 @@ function fresh() {
   }
 }
 
-function load() {
+export const state = reactive(fresh())
+
+/**
+ * A board that only ever lived in this browser (from before boards stopped being kept there), taken once and the old
+ * copies removed: the page offers it as an unsaved board, so nobody loses one they never saved. Null if there is none
+ * worth keeping - a copy of a board that is on the account is simply dropped, the account has it.
+ */
+export function takeOldBrowserCopy() {
+  let found = null
   try {
-    const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY)
-    if (raw) {
+    for (const key of OLD_KEYS) {
+      const raw = localStorage.getItem(key)
+      localStorage.removeItem(key)
+      if (!raw || found) continue
       const old = JSON.parse(raw)
-      // the julebord page had no rule choice: its teams took turns
-      if (!old.rules) old.rules = 'turns'
-      return { ...fresh(), ...old }
+      const content = { ...old, rules: old.rules || 'turns' } // the julebord page's teams took turns
+      const filled = (old.categories || []).some(c => (c.tiles || []).some(t => (t.q || '').trim()))
+      const changedSinceSaved = !old.boardId || old.savedAs !== JSON.stringify(contentOf(content))
+      if (filled && changedSinceSaved) found = content
     }
-  } catch { /* a broken save starts over */ }
-  return fresh()
+  } catch { /* unreadable: nothing to rescue */ }
+  return found
 }
-
-export const state = reactive(load())
-
-watch(state, s => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s))
-    localStorage.removeItem(OLD_KEY)
-  } catch { /* full storage: keep playing */ }
-}, { deep: true })
 
 /** Whether the board differs from what was last saved to (or opened from) the account. */
 export const unsaved = computed(() => JSON.stringify(exportContent()) !== state.savedAs)
@@ -73,38 +75,8 @@ export function markSaved(id, updatedAt = null) {
   state.savedAs = JSON.stringify(exportContent())
 }
 
-/**
- * The working copy lives in this browser, but the board may have been saved from another device since. Called when
- * the page opens: a copy with no changes of its own quietly becomes the newest saved version; one with unsaved
- * changes is flagged as a conflict for the user to settle (see CategoryBoardSetup). Returns what happened.
- */
-export const sync = reactive({ conflict: false, result: null })
-export async function syncWithAccount() {
-  sync.result = await checkAccount()
-  return sync.result
-}
-async function checkAccount() {
-  if (!state.boardId) return 'none'
-  let server
-  try {
-    server = await api.fetchPartyBoard(state.boardId)
-  } catch (e) {
-    if (e.response?.status === 404) { // deleted (maybe on another device): keep the copy, as a new unsaved board
-      state.boardId = null
-      state.savedAt = null
-      state.savedAs = null
-      return 'gone'
-    }
-    return 'offline'
-  }
-  if (server.updatedAt === state.savedAt) return 'same'
-  if (!unsaved.value) {
-    importContent(server.content, server.id, server.updatedAt)
-    return 'updated'
-  }
-  sync.conflict = true
-  return 'conflict'
-}
+/** A save was refused because the board was saved from somewhere else in the meantime (see CategoryBoardSetup). */
+export const sync = reactive({ conflict: false })
 
 export function replaceState(next) {
   // overwrite in place (never empty the state first: watchers may read it between two keys)
@@ -113,13 +85,25 @@ export function replaceState(next) {
   Object.keys(state).forEach(k => { if (!(k in merged)) delete state[k] })
 }
 
+/** A new, empty board - nothing to save until something is written in it. */
 export function resetAll() {
   replaceState(fresh())
+  state.savedAs = JSON.stringify(exportContent())
   sync.conflict = false
 }
+resetAll()
 
-/** Only the content (teams, categories, final) - for saving to a file and loading again. */
+/** Changes that would be lost if the page closed now (a new board counts once something is written in it). */
+export const dirty = computed(() => unsaved.value)
+
+/** A game under way (points given or tiles played) - only this page knows its score. */
+export const gameOn = computed(() => state.phase !== 'setup' && (state.log.length > 0 || state.categories.some(c => c.tiles.some(t => t.used))))
+
+/** Only the content (teams, categories, final) - for saving to the account or a file, and loading again. */
 export function exportContent() {
+  return contentOf(state)
+}
+function contentOf(state) {
   return {
     title: state.title,
     rules: state.rules,

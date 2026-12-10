@@ -24,10 +24,13 @@
         <p class="jbs-hint">{{ $t('Du kan ha opptil {0} brett. Bare du ser dem.', [MAX_BOARDS]) }}</p>
       </template>
       <p v-else class="jbs-hint">
-        {{ $t('Brettet lagres i denne nettleseren mens du jobber.') }}
-        <router-link v-if="!auth.isAuthenticated.value || auth.isGuest.value" to="/">{{ $t('Logg inn for å lagre brettene dine på kontoen →') }}</router-link>
+        {{ $t('Du er ikke logget inn, så brettet lagres ikke - det forsvinner når du lukker siden eller laster den på nytt. Last det ned som fil hvis du vil ta vare på det.') }}
+        <router-link to="/">{{ $t('Logg inn for å lagre brettene dine på kontoen →') }}</router-link>
       </p>
     </section>
+
+    <p v-if="opening" class="jbs-card jbs-loading">{{ $t('Henter brettet fra kontoen din…') }}</p>
+    <template v-else>
 
     <section class="jbs-card">
       <h2>{{ $t('Brettet') }}</h2>
@@ -139,9 +142,9 @@
         </template>
         <template v-else-if="error">{{ error }}</template>
         <template v-else-if="note">{{ note }}</template>
-        <template v-else-if="syncNote">{{ syncNote }}</template>
         <template v-else-if="canSave && state.boardId">{{ saving || unsaved ? $t('Lagrer…') : $t('Alt er lagret på kontoen din.') }}</template>
-        <template v-else-if="canSave">{{ $t('Ikke lagret på kontoen ennå - trykk «Lagre», så lagres endringene automatisk etter det.') }}</template>
+        <template v-else-if="canSave && dirty">{{ $t('Ikke lagret på kontoen ennå - trykk «Lagre», så lagres endringene automatisk etter det.') }}</template>
+        <template v-else-if="!canSave && dirty">{{ $t('Ikke lagret - brettet forsvinner når du lukker siden.') }}</template>
         <small v-if="missing.length && !sync.conflict" class="jbs-bar-missing">{{ $t('Mangler spørsmål eller svar: {0}. Tomme ruter vises som tomme på brettet.', [missing.join(', ')]) }}</small>
       </div>
       <div class="jbs-actions">
@@ -156,6 +159,7 @@
         <button type="button" class="btn btn-primary" @click="$emit('start')">{{ $t('Start spillet →') }}</button>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -166,7 +170,7 @@ import api from '../../services/api'
 import BoardImageField from './BoardImageField.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
-import { state, unsaved, markSaved, sync, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
+import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
 
 defineEmits(['start'])
 
@@ -184,7 +188,7 @@ function say(text, isError = false) {
   error.value = isError ? text : ''
 }
 // a message is about the last thing done: any edit after it clears it (sync, so a message set right after loading stays)
-watch(() => JSON.stringify(exportContent()), () => { say(''); sync.result = null }, { flush: 'sync' })
+watch(() => JSON.stringify(exportContent()), () => say(''), { flush: 'sync' })
 
 // ---- the account's boards
 const canSave = computed(() => auth.isAuthenticated.value && !auth.isGuest.value)
@@ -207,19 +211,20 @@ async function loadBoards() {
 const shortDate = iso => new Date(iso).toLocaleDateString(locale.value === 'en' ? 'en-GB' : 'nb-NO', { day: 'numeric', month: 'short' })
 
 function leaveCurrent() {
-  return !unsaved.value || !state.boardId && !hasContent() || confirm(_t('Brettet du har åpent har endringer som ikke er lagret. Fortsette likevel?'))
+  return !dirty.value || confirm(_t('Brettet du har åpent har endringer som ikke er lagret. Fortsette likevel?'))
 }
-const hasContent = () => state.categories.some(c => c.tiles.some(t => t.q.trim() || t.a.trim()))
 
-async function openBoard(b) {
-  if (b.id === state.boardId && !unsaved.value) return
+// quiet: opened by the page itself (no "is open" message)
+async function openBoard(b, { quiet = false } = {}) {
+  if (b.id === state.boardId && !unsaved.value && !quiet) return
   if (!leaveCurrent()) return
   try {
     const full = await api.fetchPartyBoard(b.id)
     importContent(full.content, full.id, full.updatedAt)
     open.value = 0
-    say(_t('«{0}» er åpnet.', [full.content.title]))
+    if (!quiet) say(_t('«{0}» er åpnet.', [full.content.title]))
   } catch (e) {
+    if (e.response?.status === 404 && b.id === state.boardId) resetAll()
     say(e.response?.data?.message || _t('Kunne ikke åpne brettet.'), true)
   }
 }
@@ -298,8 +303,7 @@ async function keepMine() {
   if (!confirm(_t('Overskrive versjonen på kontoen med den du har her?'))) return
   await save(false, { force: true })
 }
-const syncNote = computed(() => sync.result === 'updated' ? _t('Hentet den nyeste versjonen fra kontoen din.')
-  : sync.result === 'gone' ? _t('Brettet finnes ikke lenger på kontoen. Trykk «Lagre» for å lagre det på nytt.') : '')
+
 
 function newBoard() {
   if (!leaveCurrent()) return
@@ -356,11 +360,27 @@ function sample() {
 // "Åpne" on a board in Mine quizer lands here with ?brett=<id>
 const route = useRoute()
 const router = useRouter()
+// What the page shows when it opens: a new, empty board - a saved one only opens when you press «Åpne» (here, or in
+// Mine quizer, which lands here with ?brett=<id>). Nothing is kept in the browser in between; within one visit to the
+// site, the board you had open is still open when you come back to the page.
+const opening = ref(false)
 onMounted(async () => {
+  const rescued = takeOldBrowserCopy()
+  if (rescued && !dirty.value) {
+    importContent(rescued)
+    say(canSave.value
+      ? _t('Fant et brett som bare lå i denne nettleseren og aldri ble lagret. Trykk «Lagre» for å beholde det på kontoen.')
+      : _t('Fant et brett som bare lå i denne nettleseren. Last det ned som fil eller logg inn og lagre det, ellers forsvinner det når du lukker siden.'))
+    return loadBoards()
+  }
+  if (!canSave.value) return
   const wanted = Number(route.query.brett)
-  if (wanted && canSave.value) {
-    await openBoard({ id: wanted })
-    router.replace({ query: {} })
+  if (route.query.brett) router.replace({ query: {} })
+  opening.value = !!wanted
+  try {
+    if (wanted) await openBoard({ id: wanted })
+  } finally {
+    opening.value = false
   }
   loadBoards()
 })
@@ -368,6 +388,7 @@ onMounted(async () => {
 
 <style scoped>
 .jbs { display: grid; gap: 16px; }
+.jbs-loading { margin: 0; color: var(--text-dim); text-align: center; padding: 40px 20px; }
 .jbs-card { background: var(--ink-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; display: grid; gap: 12px; }
 .jbs-card h2 { margin: 0; font-size: 1.1rem; }
 .jbs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

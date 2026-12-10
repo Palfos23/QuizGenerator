@@ -158,7 +158,8 @@
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CategoryBoardSetup from './CategoryBoardSetup.vue'
-import { state, syncWithAccount } from './store'
+import { onBeforeRouteLeave } from 'vue-router'
+import { state, dirty, gameOn, sync, resetAll } from './store'
 import auth from '../../services/auth'
 import { t as _t } from '../../i18n'
 
@@ -396,9 +397,7 @@ const flake = n => ({
 watch(() => [open.value, shown.value, doubleReady.value, state.phase, finalStep.value, finalShown.value, isFull.value], () => fit(), { flush: 'post' })
 
 onMounted(() => {
-  // the board may have been saved from another device since this browser last had it
-  // (not when a board was just picked in Mine quizer - the setup opens that one)
-  if (auth.isAuthenticated.value && !auth.isGuest.value && !route.query.brett) syncWithAccount()
+  window.addEventListener('beforeunload', onUnload)
   window.addEventListener('resize', fit)
   document.addEventListener('fullscreenchange', onFullChange)
   window.addEventListener('keydown', onKey)
@@ -407,7 +406,27 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullChange)
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', fit)
+  window.removeEventListener('beforeunload', onUnload)
 })
+
+// ---- nothing is kept in the browser, so warn before anything unsaved is lost
+// A board on the account saves itself (and right away when the setup closes), so only changes that can't be: a board
+// not saved yet, one waiting on the "which version" choice, or anything when not signed in.
+const canSave = () => auth.isAuthenticated.value && !auth.isGuest.value
+const wouldLose = () => dirty.value && !(canSave() && state.boardId && !sync.conflict)
+onBeforeRouteLeave(() => {
+  if (!wouldLose()) return true
+  if (!confirm(_t('Brettet har endringer som ikke er lagret. Forlate siden og forkaste dem?'))) return false
+  resetAll() // gone, as promised - coming back starts from what the account has
+  return true
+})
+// reloading or closing: the browser asks (it shows its own text). The game's score lives only on this page too.
+function onUnload(e) {
+  if (wouldLose() || gameOn.value || (dirty.value && state.boardId)) {
+    e.preventDefault()
+    e.returnValue = ''
+  }
+}
 
 // a team that was removed in the setup can't hold the choice
 watch(() => state.teams.map(t => t.id).join(), () => {

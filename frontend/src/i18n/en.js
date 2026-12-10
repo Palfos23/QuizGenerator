@@ -1,5 +1,11 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Henter brettet fra kontoen din…": "Loading the board from your account…",
+ "Du er ikke logget inn, så brettet lagres ikke - det forsvinner når du lukker siden eller laster den på nytt. Last det ned som fil hvis du vil ta vare på det.": "You're not signed in, so the board isn't saved - it's gone when you close or reload the page. Download it as a file if you want to keep it.",
+ "Ikke lagret - brettet forsvinner når du lukker siden.": "Not saved - the board is gone when you close the page.",
+ "Fant et brett som bare lå i denne nettleseren og aldri ble lagret. Trykk «Lagre» for å beholde det på kontoen.": "Found a board that was only in this browser and never saved. Press “Save” to keep it on your account.",
+ "Fant et brett som bare lå i denne nettleseren. Last det ned som fil eller logg inn og lagre det, ellers forsvinner det når du lukker siden.": "Found a board that was only in this browser. Download it as a file, or sign in and save it - otherwise it's gone when you close the page.",
+ "Brettet har endringer som ikke er lagret. Forlate siden og forkaste dem?": "The board has unsaved changes. Leave the page and discard them?",
  "Brettet er endret på en annen enhet siden du åpnet det.": "The board was changed on another device after you opened it.",
  "Velg hvilken versjon du vil beholde - ingenting lagres automatisk før du har valgt.": "Choose which version to keep - nothing is saved automatically until you do.",
  "Alt er lagret på kontoen din.": "Everything is saved to your account.",
