@@ -1,6 +1,7 @@
 // The category board's working copy and the game in progress: kept in this browser (localStorage). A signed-in user
 // can also save the board itself (not the game) to their account - boardId is then the saved board it came from.
 import { computed, reactive, watch } from 'vue'
+import api from '../../services/api'
 import { t as _t } from '../../i18n'
 
 const KEY = 'kategoribrett_v1'
@@ -37,7 +38,8 @@ function fresh() {
     log: [], // { teamId, delta, label } - newest last, for undo
     // saving
     boardId: null, // the saved board this is (null: only in this browser)
-    savedAs: null // exportContent() as JSON when last saved or opened - to tell if there are unsaved changes
+    savedAs: null, // exportContent() as JSON when last saved or opened - to tell if there are unsaved changes
+    savedAt: null // the saved board's version (its updatedAt) this copy is based on - to spot newer saves elsewhere
   }
 }
 
@@ -65,9 +67,43 @@ watch(state, s => {
 
 /** Whether the board differs from what was last saved to (or opened from) the account. */
 export const unsaved = computed(() => JSON.stringify(exportContent()) !== state.savedAs)
-export function markSaved(id) {
+export function markSaved(id, updatedAt = null) {
   state.boardId = id
+  state.savedAt = updatedAt
   state.savedAs = JSON.stringify(exportContent())
+}
+
+/**
+ * The working copy lives in this browser, but the board may have been saved from another device since. Called when
+ * the page opens: a copy with no changes of its own quietly becomes the newest saved version; one with unsaved
+ * changes is flagged as a conflict for the user to settle (see CategoryBoardSetup). Returns what happened.
+ */
+export const sync = reactive({ conflict: false, result: null })
+export async function syncWithAccount() {
+  sync.result = await checkAccount()
+  return sync.result
+}
+async function checkAccount() {
+  if (!state.boardId) return 'none'
+  let server
+  try {
+    server = await api.fetchPartyBoard(state.boardId)
+  } catch (e) {
+    if (e.response?.status === 404) { // deleted (maybe on another device): keep the copy, as a new unsaved board
+      state.boardId = null
+      state.savedAt = null
+      state.savedAs = null
+      return 'gone'
+    }
+    return 'offline'
+  }
+  if (server.updatedAt === state.savedAt) return 'same'
+  if (!unsaved.value) {
+    importContent(server.content, server.id, server.updatedAt)
+    return 'updated'
+  }
+  sync.conflict = true
+  return 'conflict'
 }
 
 export function replaceState(next) {
@@ -79,6 +115,7 @@ export function replaceState(next) {
 
 export function resetAll() {
   replaceState(fresh())
+  sync.conflict = false
 }
 
 /** Only the content (teams, categories, final) - for saving to a file and loading again. */
@@ -95,7 +132,7 @@ export function exportContent() {
 }
 
 /** Replaces the board with this content (from a file, the account or the sample) and starts a fresh game. */
-export function importContent(data, boardId = null) {
+export function importContent(data, boardId = null, updatedAt = null) {
   if (!data || !Array.isArray(data.categories)) throw new Error(_t('Fila ser ikke ut som et Kategorikamp-brett.'))
   replaceState({
     title: data.title || '',
@@ -110,7 +147,8 @@ export function importContent(data, boardId = null) {
     })),
     final: { enabled: true, category: '', q: '', a: '', image: '', ...(data.final || {}) }
   })
-  if (boardId) markSaved(boardId)
+  sync.conflict = false
+  if (boardId) markSaved(boardId, updatedAt)
 }
 
 /** A small, filled-in board to try the game with. */

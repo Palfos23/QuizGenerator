@@ -3,6 +3,7 @@ package com.quizapp.model;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
  * A user's own category board (the party game run from one screen): categories of questions worth 100-500, teams,
@@ -28,10 +29,11 @@ public class PartyBoard {
     private String content;
 
     @Column(name = "created_at", nullable = false)
-    private Instant createdAt = Instant.now();
+    private Instant createdAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
     @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt = Instant.now();
+    // whole milliseconds, so the version a client holds compares equal to what the database gives back
+    private Instant updatedAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
     public Long getId() { return id; }
     public Long getOwnerUserId() { return ownerUserId; }

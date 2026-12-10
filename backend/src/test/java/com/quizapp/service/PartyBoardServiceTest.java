@@ -67,7 +67,7 @@ class PartyBoardServiceTest {
         });
         assertThat(service.mine(bo.getEmail())).isEmpty();
         assertThatThrownBy(() -> service.get(bo.getEmail(), saved.id())).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.update(bo.getEmail(), saved.id(), board("Mitt nå"))).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.update(bo.getEmail(), saved.id(), board("Mitt nå"), null)).isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> service.delete(bo.getEmail(), saved.id())).isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -76,11 +76,32 @@ class PartyBoardServiceTest {
         AppUser ada = user("Ada");
         Board saved = service.create(ada.getEmail(), board("Første"));
 
-        service.update(ada.getEmail(), saved.id(), board("Andre"));
+        service.update(ada.getEmail(), saved.id(), board("Andre"), saved.updatedAt());
         assertThat(service.get(ada.getEmail(), saved.id()).content().title()).isEqualTo("Andre");
 
         service.delete(ada.getEmail(), saved.id());
         assertThat(service.mine(ada.getEmail())).isEmpty();
+    }
+
+    @Test
+    void anOlderCopyCannotOverwriteANewerSaveFromAnotherDevice() throws Exception {
+        AppUser ada = user("Ada");
+        Board first = service.create(ada.getEmail(), board("Original"));
+        Thread.sleep(5);
+        // device A saves on top of the version it opened
+        Board fromA = service.update(ada.getEmail(), first.id(), board("Fra PC A"), first.updatedAt());
+        assertThat(fromA.updatedAt()).isAfter(first.updatedAt());
+
+        // device B still holds the first version: refused, nothing lost
+        assertThatThrownBy(() -> service.update(ada.getEmail(), first.id(), board("Gammel fra PC B"), first.updatedAt()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(service.get(ada.getEmail(), first.id()).content().title()).isEqualTo("Fra PC A");
+        // the version the server hands back is the one a later save must name
+        assertThat(service.get(ada.getEmail(), first.id()).updatedAt()).isEqualTo(fromA.updatedAt());
+
+        // choosing to overwrite (no base) still works
+        service.update(ada.getEmail(), first.id(), board("Overskrevet"), null);
+        assertThat(service.get(ada.getEmail(), first.id()).content().title()).isEqualTo("Overskrevet");
     }
 
     @Test

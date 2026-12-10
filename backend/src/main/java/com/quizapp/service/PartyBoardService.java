@@ -74,12 +74,22 @@ public class PartyBoardService {
         return new Board(b.getId(), clean, b.getUpdatedAt());
     }
 
+    /**
+     * Saves over a board. base is the version (updatedAt) the editor started from: if the board has been saved since -
+     * from another device - it is refused rather than overwriting the newer version with an older copy. A null base
+     * saves regardless (the user chose to overwrite).
+     */
     @Transactional
-    public Board update(String email, long id, Content content) {
+    public Board update(String email, long id, Content content, Instant base) {
         PartyBoard b = owned(email, id);
+        if (base != null && b.getUpdatedAt().toEpochMilli() != base.toEpochMilli()) {
+            throw new IllegalStateException(RequestLang.t(
+                    "Brettet er endret på en annen enhet siden du åpnet det.",
+                    "The board was changed on another device after you opened it."));
+        }
         Content clean = clean(content);
         write(b, clean);
-        b.setUpdatedAt(Instant.now());
+        b.setUpdatedAt(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS));
         return new Board(b.getId(), clean, b.getUpdatedAt());
     }
 

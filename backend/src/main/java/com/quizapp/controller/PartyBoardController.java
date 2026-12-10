@@ -45,9 +45,11 @@ public class PartyBoardController {
         return service.create(auth.getName(), content);
     }
 
+    /** base: the board's updatedAt when the editor loaded it (refused with 409 if it has been saved since). */
     @PutMapping("/{id}")
-    public Board update(@PathVariable long id, @RequestBody Content content, Authentication auth) {
-        return service.update(auth.getName(), id, content);
+    public Board update(@PathVariable long id, @RequestBody Content content,
+                        @RequestParam(required = false) java.time.Instant base, Authentication auth) {
+        return service.update(auth.getName(), id, content, base);
     }
 
     @DeleteMapping("/{id}")

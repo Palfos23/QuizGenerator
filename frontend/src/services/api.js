@@ -615,8 +615,9 @@ export default {
   createPartyBoard(content) {
     return client.post('/party-boards', content).then(r => r.data)
   },
-  updatePartyBoard(id, content) {
-    return client.put(`/party-boards/${id}`, content).then(r => r.data)
+  // base: the version (updatedAt) this copy was loaded at - the server refuses (409) if it has been saved since
+  updatePartyBoard(id, content, base) {
+    return client.put(`/party-boards/${id}`, content, { params: base ? { base } : {} }).then(r => r.data)
   },
   uploadPartyBoardImage(file) {
     const formData = new FormData()

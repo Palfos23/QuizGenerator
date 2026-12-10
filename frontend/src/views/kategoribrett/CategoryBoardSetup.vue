@@ -132,16 +132,24 @@
 
     <!-- save and start: always at hand at the bottom -->
     <div class="jbs-bar">
-      <p class="jbs-bar-status" :class="{ 'is-warn': error }" role="status">
-        <template v-if="error">{{ error }}</template>
+      <div class="jbs-bar-status" :class="{ 'is-warn': error || sync.conflict }" role="status">
+        <template v-if="sync.conflict">
+          <strong>{{ $t('Brettet er endret på en annen enhet siden du åpnet det.') }}</strong>
+          {{ $t('Velg hvilken versjon du vil beholde - ingenting lagres automatisk før du har valgt.') }}
+        </template>
+        <template v-else-if="error">{{ error }}</template>
         <template v-else-if="note">{{ note }}</template>
-        <template v-else-if="missing.length">{{ $t('Mangler spørsmål eller svar: {0}. Tomme ruter vises som tomme på brettet.', [missing.join(', ')]) }}</template>
-        <template v-else-if="canSave && state.boardId && !unsaved">{{ $t('Alt er lagret.') }}</template>
-        <template v-else-if="canSave && state.boardId">{{ $t('Endringene er ikke lagret.') }}</template>
-        <template v-else-if="canSave">{{ $t('Ikke lagret på kontoen ennå.') }}</template>
-      </p>
+        <template v-else-if="syncNote">{{ syncNote }}</template>
+        <template v-else-if="canSave && state.boardId">{{ saving || unsaved ? $t('Lagrer…') : $t('Alt er lagret på kontoen din.') }}</template>
+        <template v-else-if="canSave">{{ $t('Ikke lagret på kontoen ennå - trykk «Lagre», så lagres endringene automatisk etter det.') }}</template>
+        <small v-if="missing.length && !sync.conflict" class="jbs-bar-missing">{{ $t('Mangler spørsmål eller svar: {0}. Tomme ruter vises som tomme på brettet.', [missing.join(', ')]) }}</small>
+      </div>
       <div class="jbs-actions">
-        <template v-if="canSave">
+        <template v-if="canSave && sync.conflict">
+          <button type="button" class="btn btn-secondary" @click="takeNewest">{{ $t('Hent versjonen fra kontoen') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="saving" @click="keepMine">{{ $t('Behold denne') }}</button>
+        </template>
+        <template v-else-if="canSave">
           <button v-if="state.boardId" type="button" class="btn btn-secondary" :disabled="saving" @click="save(true)">{{ $t('Lagre som nytt') }}</button>
           <button type="button" class="btn btn-secondary" :disabled="saving || (state.boardId && !unsaved)" @click="save(false)">{{ saving ? $t('Lagrer…') : $t('Lagre') }}</button>
         </template>
@@ -152,13 +160,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../services/api'
 import BoardImageField from './BoardImageField.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
-import { state, unsaved, markSaved, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
+import { state, unsaved, markSaved, sync, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
 
 defineEmits(['start'])
 
@@ -176,7 +184,7 @@ function say(text, isError = false) {
   error.value = isError ? text : ''
 }
 // a message is about the last thing done: any edit after it clears it (sync, so a message set right after loading stays)
-watch(() => JSON.stringify(exportContent()), () => say(''), { flush: 'sync' })
+watch(() => JSON.stringify(exportContent()), () => { say(''); sync.result = null }, { flush: 'sync' })
 
 // ---- the account's boards
 const canSave = computed(() => auth.isAuthenticated.value && !auth.isGuest.value)
@@ -208,7 +216,7 @@ async function openBoard(b) {
   if (!leaveCurrent()) return
   try {
     const full = await api.fetchPartyBoard(b.id)
-    importContent(full.content, full.id)
+    importContent(full.content, full.id, full.updatedAt)
     open.value = 0
     say(_t('«{0}» er åpnet.', [full.content.title]))
   } catch (e) {
@@ -228,26 +236,70 @@ async function removeBoard(b) {
   }
 }
 
-async function save(asNew) {
+// asNew: a new board from this one. force: overwrite even if it was saved from another device since. auto: the
+// background save of a board that is already on the account (quiet on success).
+async function save(asNew, { force = false, auto = false } = {}) {
   if (!state.title.trim()) {
-    say(_t('Gi brettet et navn før du lagrer.'), true)
+    if (!auto) say(_t('Gi brettet et navn før du lagrer.'), true)
     return
   }
   saving.value = true
   try {
     const content = exportContent()
+    const sent = JSON.stringify(content)
     const saved = state.boardId && !asNew
-      ? await api.updatePartyBoard(state.boardId, content)
+      ? await api.updatePartyBoard(state.boardId, content, force ? null : state.savedAt)
       : await api.createPartyBoard(content)
-    markSaved(saved.id)
-    say(_t('Lagret.'))
+    // edits made while it was on its way stay unsaved (and get the next autosave)
+    markSaved(saved.id, saved.updatedAt)
+    if (JSON.stringify(exportContent()) !== sent) state.savedAs = sent
+    sync.conflict = false
+    if (!auto) say(_t('Lagret.'))
     loadBoards()
   } catch (e) {
-    say(e.response?.data?.message || _t('Kunne ikke lagre brettet.'), true)
+    if (e.response?.status === 409) {
+      sync.conflict = true
+      say(e.response.data?.message || _t('Brettet er endret på en annen enhet siden du åpnet det.'), true)
+    } else {
+      say(e.response?.data?.message || _t('Kunne ikke lagre brettet.'), true)
+    }
   } finally {
     saving.value = false
   }
 }
+
+// A board already on the account saves itself a moment after each change - so what you see here is what the
+// account has, on any device. (A new board needs its first «Lagre», which gives it a name.)
+let autoTimer = null
+watch(() => JSON.stringify(exportContent()), () => {
+  clearTimeout(autoTimer)
+  if (!canSave.value || !state.boardId || sync.conflict) return
+  autoTimer = setTimeout(() => {
+    if (unsaved.value && !saving.value && !sync.conflict) save(false, { auto: true })
+  }, 1500)
+})
+onBeforeUnmount(() => {
+  clearTimeout(autoTimer)
+  if (canSave.value && state.boardId && unsaved.value && !sync.conflict && !saving.value) save(false, { auto: true })
+})
+
+// ---- the copy here and the account disagree
+async function takeNewest() {
+  if (!confirm(_t('Hente versjonen fra kontoen? Endringene du har gjort her, forkastes.'))) return
+  try {
+    const full = await api.fetchPartyBoard(state.boardId)
+    importContent(full.content, full.id, full.updatedAt)
+    say(_t('Den nyeste versjonen er hentet.'))
+  } catch (e) {
+    say(e.response?.data?.message || _t('Kunne ikke åpne brettet.'), true)
+  }
+}
+async function keepMine() {
+  if (!confirm(_t('Overskrive versjonen på kontoen med den du har her?'))) return
+  await save(false, { force: true })
+}
+const syncNote = computed(() => sync.result === 'updated' ? _t('Hentet den nyeste versjonen fra kontoen din.')
+  : sync.result === 'gone' ? _t('Brettet finnes ikke lenger på kontoen. Trykk «Lagre» for å lagre det på nytt.') : '')
 
 function newBoard() {
   if (!leaveCurrent()) return
@@ -367,6 +419,7 @@ onMounted(async () => {
 .jbs-bar { position: sticky; bottom: calc(var(--bottom-nav-height) + 10px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radius-lg); background: var(--ink-raised); border: 1px solid var(--border); box-shadow: var(--shadow-float); }
 .jbs-bar-status { margin: 0; font-size: 0.85rem; color: var(--text-dim); flex: 1 1 240px; }
 .jbs-bar-status.is-warn { color: var(--coral); }
+.jbs-bar-missing { display: block; margin-top: 2px; color: var(--text-dim); }
 @media (max-width: 640px) {
   .jbs-team { grid-template-columns: 1fr auto; }
   .jbs-team .jbs-field:nth-child(2) { grid-column: 1; }

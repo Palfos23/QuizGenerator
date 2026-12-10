@@ -158,7 +158,8 @@
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CategoryBoardSetup from './CategoryBoardSetup.vue'
-import { state } from './store'
+import { state, syncWithAccount } from './store'
+import auth from '../../services/auth'
 import { t as _t } from '../../i18n'
 
 // ---- a countdown bar the host starts when the teams may answer
@@ -206,7 +207,8 @@ function beep() {
 }
 
 // a board picked in Mine quizer (?brett=<id>) is opened in the setup, so go there
-if (useRoute().query.brett) state.phase = 'setup'
+const route = useRoute()
+if (route.query.brett) state.phase = 'setup'
 
 // ---- starting and leaving
 function start() {
@@ -394,6 +396,9 @@ const flake = n => ({
 watch(() => [open.value, shown.value, doubleReady.value, state.phase, finalStep.value, finalShown.value, isFull.value], () => fit(), { flush: 'post' })
 
 onMounted(() => {
+  // the board may have been saved from another device since this browser last had it
+  // (not when a board was just picked in Mine quizer - the setup opens that one)
+  if (auth.isAuthenticated.value && !auth.isGuest.value && !route.query.brett) syncWithAccount()
   window.addEventListener('resize', fit)
   document.addEventListener('fullscreenchange', onFullChange)
   window.addEventListener('keydown', onKey)

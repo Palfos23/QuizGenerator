@@ -1,5 +1,16 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Brettet er endret på en annen enhet siden du åpnet det.": "The board was changed on another device after you opened it.",
+ "Velg hvilken versjon du vil beholde - ingenting lagres automatisk før du har valgt.": "Choose which version to keep - nothing is saved automatically until you do.",
+ "Alt er lagret på kontoen din.": "Everything is saved to your account.",
+ "Ikke lagret på kontoen ennå - trykk «Lagre», så lagres endringene automatisk etter det.": "Not saved to your account yet - press “Save”, and changes are saved automatically after that.",
+ "Hent versjonen fra kontoen": "Get the account's version",
+ "Behold denne": "Keep this one",
+ "Hente versjonen fra kontoen? Endringene du har gjort her, forkastes.": "Get the version from your account? The changes you made here are discarded.",
+ "Den nyeste versjonen er hentet.": "The newest version is loaded.",
+ "Overskrive versjonen på kontoen med den du har her?": "Overwrite the version on your account with the one you have here?",
+ "Hentet den nyeste versjonen fra kontoen din.": "Loaded the newest version from your account.",
+ "Brettet finnes ikke lenger på kontoen. Trykk «Lagre» for å lagre det på nytt.": "The board is no longer on your account. Press “Save” to save it again.",
  "Kategorikamp": "Category Clash",
  "Fila ser ikke ut som et Kategorikamp-brett.": "The file doesn't look like a Category Clash board.",
  "Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 3 brett.": "Make a board of categories and questions worth 100 to 500, split into teams and play on a big screen. You can have up to 3 boards.",
