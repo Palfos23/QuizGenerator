@@ -101,9 +101,9 @@
             <label class="jbs-field"><span>{{ $t('Spørsmål') }}</span><textarea v-model="t.q" rows="2" maxlength="400"></textarea></label>
             <div class="jbs-row">
               <label class="jbs-field jbs-grow"><span>{{ $t('Svar') }}</span><input v-model="t.a" type="text" maxlength="200" /></label>
-              <label class="jbs-field jbs-grow"><span>{{ $t('Bilde-lenke (valgfritt)') }}</span><input v-model.trim="t.image" type="url" maxlength="500" placeholder="https://…" /></label>
               <label class="jbs-check jbs-double"><input v-model="t.double" type="checkbox" /> {{ $t('Dobbel') }}</label>
             </div>
+            <div class="jbs-field"><span>{{ $t('Bilde (valgfritt)') }}</span><BoardImageField v-model="t.image" :can-upload="canSave" /></div>
           </div>
         </div>
       </div>
@@ -116,6 +116,7 @@
         <label class="jbs-field"><span>{{ $t('Kategori (vises før lagene satser)') }}</span><input v-model="state.final.category" type="text" maxlength="60" /></label>
         <label class="jbs-field"><span>{{ $t('Spørsmål') }}</span><textarea v-model="state.final.q" rows="2" maxlength="400"></textarea></label>
         <label class="jbs-field"><span>{{ $t('Svar') }}</span><input v-model="state.final.a" type="text" maxlength="200" /></label>
+        <div class="jbs-field"><span>{{ $t('Bilde (valgfritt)') }}</span><BoardImageField v-model="state.final.image" :can-upload="canSave" /></div>
       </template>
     </section>
 
@@ -153,13 +154,14 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import api from '../../services/api'
+import BoardImageField from './BoardImageField.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
 import { state, unsaved, markSaved, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
 
 defineEmits(['start'])
 
-const MAX_BOARDS = 20
+const MAX_BOARDS = 3
 const open = ref(0)
 const note = ref('')
 const error = ref('')

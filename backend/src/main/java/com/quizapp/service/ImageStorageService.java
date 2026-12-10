@@ -100,11 +100,16 @@ public class ImageStorageService {
 
     /** Stores the picture and returns its public URL. */
     public String upload(byte[] original) {
+        return upload(original, null);
+    }
+
+    /** Stores the picture in a folder of the bucket (e.g. "party-boards/12") and returns its public URL. */
+    public String upload(byte[] original, String folder) {
         if (!isConfigured()) {
             throw new IllegalStateException("Bildeopplasting er ikke satt opp ennå - legg til lagringsinnstillingene (se README) eller lim inn en lenke i stedet.");
         }
         Prepared p = prepare(original);
-        String path = UUID.randomUUID() + "." + p.extension();
+        String path = (folder == null || folder.isBlank() ? "" : folder.replaceAll("^/+|/+$", "") + "/") + UUID.randomUUID() + "." + p.extension();
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(supabaseUrl + "/storage/v1/object/" + bucket + "/" + path))
                 .timeout(Duration.ofSeconds(30))
                 .header("apikey", serviceKey)
@@ -131,5 +136,34 @@ public class ImageStorageService {
             throw new IllegalStateException("Opplastingen ble avbrutt.");
         }
         return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + path;
+    }
+
+    /**
+     * Removes a picture this service stored, given its public URL. Anything that isn't one of ours is left alone.
+     * Returns false if the store couldn't be reached (the caller may try again later).
+     */
+    public boolean delete(String publicUrl) {
+        String prefix = supabaseUrl + "/storage/v1/object/public/" + bucket + "/";
+        if (!isConfigured() || publicUrl == null || !publicUrl.startsWith(prefix)) return true;
+        String path = publicUrl.substring(prefix.length());
+        if (path.isBlank() || path.contains("..")) return true;
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(supabaseUrl + "/storage/v1/object/" + bucket + "/" + path))
+                .timeout(Duration.ofSeconds(20))
+                .header("apikey", serviceKey)
+                .DELETE();
+        if (!serviceKey.startsWith("sb_")) builder.header("Authorization", "Bearer " + serviceKey);
+        try {
+            HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            // 404: already gone, which is what we wanted
+            if (response.statusCode() / 100 == 2 || response.statusCode() == 404 || response.statusCode() == 400) return true;
+            log.warn("Supabase storage delete failed: HTTP {} {}", response.statusCode(), response.body());
+            return false;
+        } catch (IOException e) {
+            log.warn("Supabase storage delete failed", e);
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 }

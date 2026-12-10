@@ -25,7 +25,7 @@ import java.util.Set;
 @Service
 public class PartyBoardService {
 
-    public static final int MAX_BOARDS = 20;
+    public static final int MAX_BOARDS = 3;
     static final int MAX_CATEGORIES = 6;
     static final int MAX_TILES = 5;
     static final int MAX_TEAMS = 8;
@@ -129,7 +129,8 @@ public class PartyBoardService {
         Final fin = new Final(f == null || !Boolean.FALSE.equals(f.enabled()),
                 text(f == null ? null : f.category(), MAX_NAME, "Finalekategorien", "The final's category"),
                 text(f == null ? null : f.q(), MAX_QUESTION, "Finalespørsmålet", "The final question"),
-                text(f == null ? null : f.a(), MAX_ANSWER, "Finalesvaret", "The final answer"));
+                text(f == null ? null : f.a(), MAX_ANSWER, "Finalesvaret", "The final answer"),
+                image(f == null ? null : f.image()));
 
         return new Content(title, rules, Boolean.TRUE.equals(c.minusOnWrong()), timer, teams, cats, fin);
     }

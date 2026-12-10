@@ -15,7 +15,7 @@ public final class PartyBoardDto {
 
     public record Team(String name, String players) {}
 
-    public record Final(Boolean enabled, String category, String q, String a) {}
+    public record Final(Boolean enabled, String category, String q, String a, String image) {}
 
     /**
      * The board as the game uses it. rules: "classic" (every team may answer, a wrong answer costs the value, a right

@@ -2,10 +2,14 @@ package com.quizapp.controller;
 
 import com.quizapp.dto.PartyBoardDto.*;
 import com.quizapp.service.PartyBoardService;
+import com.quizapp.service.PartyBoardImageService;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 /** A signed-in user's own category boards (not guests: SecurityConfig's catch-all needs USER or ADMIN). */
 @RestController
@@ -13,9 +17,17 @@ import java.util.List;
 public class PartyBoardController {
 
     private final PartyBoardService service;
+    private final PartyBoardImageService images;
 
-    public PartyBoardController(PartyBoardService service) {
+    public PartyBoardController(PartyBoardService service, PartyBoardImageService images) {
         this.service = service;
+        this.images = images;
+    }
+
+    /** A picture for a question: stored, and its link handed back for the board. */
+    @PostMapping("/images")
+    public Map<String, String> uploadImage(@RequestParam("file") MultipartFile file, Authentication auth) throws IOException {
+        return Map.of("url", images.upload(auth.getName(), file.getBytes()));
     }
 
     @GetMapping

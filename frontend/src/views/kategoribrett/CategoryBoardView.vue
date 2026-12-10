@@ -87,6 +87,7 @@
 
         <template v-else>
           <p class="jb-question">{{ state.final.q }}</p>
+          <img v-if="state.final.image" :src="state.final.image" alt="" class="jb-image" />
           <Countdown :seconds="state.timerSeconds" />
           <p v-if="finalShown" class="jb-answer">{{ state.final.a }}</p>
           <button v-else type="button" class="jb-big" @click="finalShown = true">{{ $t('Vis svaret') }}</button>
@@ -437,12 +438,12 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 .jb-done p { margin: 0; font-size: 1.2rem; color: var(--jb-dim); }
 
 /* opened tile + final + end */
-.jb-overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2vh, 26px); padding: clamp(20px, 4vw, 64px); background: radial-gradient(ellipse at 50% 0%, #1f5a45 0%, var(--jb-bg) 70%); text-align: center; animation: jb-in 0.25s ease-out; overflow-y: auto; }
+.jb-overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(12px, 2vh, 26px); padding: clamp(56px, 6vw, 88px) clamp(20px, 4vw, 64px) clamp(20px, 4vw, 64px); background: radial-gradient(ellipse at 50% 0%, #1f5a45 0%, var(--jb-bg) 70%); text-align: center; animation: jb-in 0.25s ease-out; overflow-y: auto; }
 @keyframes jb-in { from { opacity: 0; transform: scale(0.97); } }
 .jb-overlay-top { position: absolute; top: clamp(14px, 2vw, 28px); left: clamp(14px, 2vw, 28px); right: clamp(14px, 2vw, 28px); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .jb-kicker { color: var(--jb-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; font-size: clamp(0.85rem, 1.3vw, 1.3rem); }
 .jb-question { margin: 0; max-width: 28ch; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 4vw, 4.4rem); line-height: 1.15; white-space: pre-line; }
-.jb-image { max-width: min(70vw, 900px); max-height: 38vh; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); }
+.jb-image { max-width: min(70vw, 900px); max-height: 34vh; flex-shrink: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); }
 .jb-answer { margin: 0; padding: 10px 26px; border-radius: 12px; background: var(--jb-gold); color: #2a1d00; font-weight: 800; font-size: clamp(1.3rem, 3vw, 3rem); animation: jb-in 0.3s ease-out; }
 .jb-double { margin: 0; font-family: var(--font-display); font-size: clamp(3rem, 9vw, 9rem); color: var(--jb-gold); animation: jb-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes jb-pulse { to { transform: scale(1.06); text-shadow: 0 0 40px rgb(240 195 90 / 0.5); } }

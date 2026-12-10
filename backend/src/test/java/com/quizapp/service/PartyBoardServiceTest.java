@@ -48,7 +48,7 @@ class PartyBoardServiceTest {
         List<Category> cats = IntStream.range(0, 5).mapToObj(i -> new Category("Kategori " + i,
                 IntStream.range(0, 5).mapToObj(j -> new Tile((j + 1) * 100, " Spørsmål " + j + " ", "Svar", "", j == 3 && i == 2)).toList())).toList();
         return new Content(title, "classic", false, 30, List.of(new Team("Nissene", "Ola, Kari"), new Team("Reinsdyrene", "")),
-                cats, new Final(true, "Jul", "Hvor bor nissen?", "Nordpolen"));
+                cats, new Final(true, "Jul", "Hvor bor nissen?", "Nordpolen", ""));
     }
 
     @Test
@@ -117,7 +117,7 @@ class PartyBoardServiceTest {
     }
 
     @Test
-    void aUserCanHaveAtMostTwentyBoards() {
+    void aUserCanHaveAtMostThreeBoards() {
         AppUser ada = user("Ada");
         for (int i = 0; i < PartyBoardService.MAX_BOARDS; i++) service.create(ada.getEmail(), board("Brett " + i));
 

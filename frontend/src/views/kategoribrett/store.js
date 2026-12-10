@@ -30,7 +30,7 @@ function fresh() {
     timerSeconds: 30,
     teams: [emptyTeam(_t('Lag {0}', [1])), emptyTeam(_t('Lag {0}', [2]))],
     categories: [1, 2, 3, 4, 5].map(n => emptyCategory(_t('Kategori {0}', [n]))),
-    final: { enabled: true, category: '', q: '', a: '' },
+    final: { enabled: true, category: '', q: '', a: '', image: '' },
     // the game itself
     phase: 'setup', // setup | board | final | end
     picking: null, // team id that chooses the next tile
@@ -71,9 +71,10 @@ export function markSaved(id) {
 }
 
 export function replaceState(next) {
-  const base = fresh()
-  Object.keys(state).forEach(k => delete state[k])
-  Object.assign(state, base, next)
+  // overwrite in place (never empty the state first: watchers may read it between two keys)
+  const merged = { ...fresh(), ...next }
+  Object.assign(state, merged)
+  Object.keys(state).forEach(k => { if (!(k in merged)) delete state[k] })
 }
 
 export function resetAll() {
@@ -107,7 +108,7 @@ export function importContent(data, boardId = null) {
       name: c.name || '',
       tiles: (c.tiles || []).map(t => ({ ...emptyTile(Number(t.value) || 100), q: t.q || '', a: t.a || '', image: t.image || '', double: !!t.double }))
     })),
-    final: { enabled: true, category: '', q: '', a: '', ...(data.final || {}) }
+    final: { enabled: true, category: '', q: '', a: '', image: '', ...(data.final || {}) }
   })
   if (boardId) markSaved(boardId)
 }

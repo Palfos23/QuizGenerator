@@ -618,6 +618,11 @@ export default {
   updatePartyBoard(id, content) {
     return client.put(`/party-boards/${id}`, content).then(r => r.data)
   },
+  uploadPartyBoardImage(file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return client.post('/party-boards/images', formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
+  },
   deletePartyBoard(id) {
     return client.delete(`/party-boards/${id}`)
   },

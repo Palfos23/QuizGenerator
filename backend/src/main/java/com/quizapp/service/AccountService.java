@@ -55,6 +55,7 @@ public class AccountService {
     private final com.quizapp.repository.AdventComplaintRepository adventComplaintRepository;
     private final com.quizapp.repository.AdventChangeRequestRepository adventChangeRequestRepository;
     private final com.quizapp.repository.PartyBoardRepository partyBoardRepository;
+    private final PartyBoardImageService partyBoardImageService;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter loginRateLimiter;
     private final JwtService jwtService;
@@ -78,6 +79,7 @@ public class AccountService {
                            com.quizapp.repository.AdventComplaintRepository adventComplaintRepository,
                            com.quizapp.repository.AdventChangeRequestRepository adventChangeRequestRepository,
                            com.quizapp.repository.PartyBoardRepository partyBoardRepository,
+                           PartyBoardImageService partyBoardImageService,
                            PasswordEncoder passwordEncoder,
                            LoginRateLimiter loginRateLimiter,
                            JwtService jwtService,
@@ -104,6 +106,7 @@ public class AccountService {
         this.adventComplaintRepository = adventComplaintRepository;
         this.adventChangeRequestRepository = adventChangeRequestRepository;
         this.partyBoardRepository = partyBoardRepository;
+        this.partyBoardImageService = partyBoardImageService;
         this.passwordEncoder = passwordEncoder;
         this.loginRateLimiter = loginRateLimiter;
     }
@@ -286,7 +289,8 @@ public class AccountService {
         adventComplaintRepository.deleteByUserId(user.getId());
         adventChangeRequestRepository.deleteByUserId(user.getId());
         adventProfileRepository.deleteById(user.getId());
-        // their own category boards
+        // their own category boards, and the pictures uploaded for them
+        partyBoardImageService.deleteAllOf(user.getId());
         partyBoardRepository.deleteByOwnerUserId(user.getId());
         // Leagues: out of every league (one they ran passes to the next member), and their league scores go too
         leagueService.removeUser(user.getId());

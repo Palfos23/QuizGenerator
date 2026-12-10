@@ -1,5 +1,14 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+ "Bilde (valgfritt)": "Picture (optional)",
+ "Fant ikke bildet på lenken": "Couldn't find the picture at that link",
+ "Bytt bilde": "Change picture",
+ "Last opp bilde": "Upload picture",
+ "Fjern bilde": "Remove picture",
+ "eller lim inn en lenke": "or paste a link",
+ "Bildelenke": "Picture link",
+ "Logg inn for å laste opp egne bilder.": "Sign in to upload your own pictures.",
+ "Velg en bildefil.": "Choose a picture file.",
  "Endringene er ikke lagret.": "Your changes aren't saved.",
  "Kategoribrettet": "Category Board",
  "Lag ditt eget brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du styrer alt fra én maskin mens de andre ser på.": "Make your own board of categories and questions worth 100 to 500, split into teams and play on a big screen. You run everything from one computer while the others watch.",
