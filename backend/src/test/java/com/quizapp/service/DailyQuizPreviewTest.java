@@ -84,6 +84,20 @@ class DailyQuizPreviewTest {
     }
 
     @Test
+    void aQuestionWhoseAnswerCanChangeIsFlaggedInThePreview() {
+        DailyQuizPreviewDto dto = preview.get();
+        DailyQuizPreviewDto.Item first = dto.questions().get(0);
+        assertThat(dto.questions()).noneMatch(DailyQuizPreviewDto.Item::couldChange);
+
+        Question q = questionRepository.findById(first.id()).orElseThrow();
+        q.setCouldChange(true);
+        questionRepository.save(q);
+
+        assertThat(preview.get().questions()).filteredOn(i -> i.id().equals(first.id()))
+                .singleElement().extracting(DailyQuizPreviewDto.Item::couldChange).isEqualTo(true);
+    }
+
+    @Test
     void replacingAQuestionKeepsItsPlaceAndNeverRepeatsOneInTheQuiz() {
         DailyQuizPreviewDto before = preview.get();
         DailyQuizPreviewDto.Item target = before.questions().get(3);

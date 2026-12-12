@@ -21,7 +21,7 @@
 
     <!-- Playing before signing in: said up front, so needing an account to hand the answers in is no surprise. -->
     <p v-if="visitor && state && !loading" class="dq-visitor-note">
-      {{ $t('Du spiller uten konto. Svarene dine lagres i denne nettleseren - logg inn når du er ferdig for å levere dem og se poengsummen.') }}
+      {{ $t('Du spiller uten konto. Svarene dine lagres på denne enheten - logg inn når du er ferdig for å levere dem og se poengsummen.') }}
     </p>
 
     <div v-if="error" class="banner error">{{ error }}</div>
@@ -140,6 +140,7 @@
           <div class="dq-score-copy">
             <h2>{{ $t('Svarene dine er sendt inn') }}</h2>
             <p>{{ $t('En administrator sjekker') }} {{ pendingCount === 1 ? $t('ett svar') : $t('{0} svar', [pendingCount]) }}{{ $t('. Poengsummen din og de riktige svarene vises når alt er sjekket - kom tilbake senere.') }}</p>
+            <PushPrompt />
           </div>
         </div>
 
@@ -257,6 +258,7 @@ import auth from '../services/auth'
 import loginDialog from '../services/loginDialog'
 import toast from '../services/toast'
 import LoadingState from '../components/LoadingState.vue'
+import PushPrompt from '../components/PushPrompt.vue'
 import DailyQuizScoreboardModal from '../components/DailyQuizScoreboardModal.vue'
 import DailyQuizEasyMeter from '../components/DailyQuizEasyMeter.vue'
 import { useEscapeKey } from '../composables/useEscapeKey'

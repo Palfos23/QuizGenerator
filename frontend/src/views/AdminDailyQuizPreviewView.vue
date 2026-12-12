@@ -117,6 +117,7 @@
               <span class="pv-tag">{{ q.category }}</span>
               <span v-for="l in q.labels" :key="l" class="pv-tag pv-tag--label">{{ l }}</span>
               <span v-if="q.topical" class="dq-pill pv-pill-topical">{{ $t('Aktuelt') }}</span>
+              <span v-if="q.couldChange" class="dq-pill pv-pill-change" :title="$t('Svaret kan endre seg over tid - sjekk at det fortsatt stemmer før du bruker quizen.')">⚠ {{ $t('Kan endre seg - sjekk svaret') }}</span>
               <span v-if="q.slot === 'LOGO'" class="dq-pill dq-pill--gold">{{ $t('Logo-plassen') }}</span>
               <span v-if="q.slot === 'YEAR'" class="dq-pill dq-pill--year">{{ $t('År-plassen') }}</span>
               <span v-if="q.excluded" class="dq-pill dq-pill--bad">{{ $t('Utelatt type - fant ingen erstatning') }}</span>
@@ -153,6 +154,7 @@
                 <span class="pv-tag">{{ c.category }}</span>
                 <span v-for="l in c.labels" :key="l" class="pv-tag pv-tag--label">{{ l }}</span>
                 <span v-if="c.topical" class="dq-pill pv-pill-topical">{{ $t('Aktuelt') }} · {{ expiresText(c.topicalUntil) }}</span>
+                <span v-if="c.couldChange" class="dq-pill pv-pill-change" :title="$t('Svaret kan endre seg over tid - sjekk at det fortsatt stemmer før du bruker quizen.')">⚠ {{ $t('Kan endre seg') }}</span>
                 <span v-if="c.lastUsed" class="pv-used">{{ $t('Brukt sist {0}', [shortDay(c.lastUsed)]) }}</span>
               </div>
             </div>
@@ -389,6 +391,7 @@ function shortDay(iso) {
 .pv-answer { font-size: 0.82rem; color: var(--text-dim); }
 .pv-answer b { color: var(--text); }
 .pv-pill-topical { background: rgb(var(--gold-rgb) / 0.16); color: var(--gold); }
+.pv-pill-change { background: rgb(var(--coral-rgb) / 0.14); color: var(--coral); }
 .pv-spent { margin-top: 12px; }
 .pv-spent summary { cursor: pointer; color: var(--text-dim); font-size: 0.88rem; }
 .pv-filter { display: inline-flex; gap: 4px; margin-top: 10px; padding: 3px; border-radius: 999px; background: rgb(var(--fg-rgb) / 0.06); }

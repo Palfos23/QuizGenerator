@@ -74,7 +74,7 @@
 }
 
 :root {
-  --nav-height: 64px; /* used by sticky elements positioned just below the top nav - keep in sync with .top-nav's actual rendered height per breakpoint. Redefined for the mobile nav's shorter height in the @media (max-width: 760px) block below. */
+  --nav-height: calc(64px + env(safe-area-inset-top, 0px)); /* used by sticky elements positioned just below the top nav - keep in sync with .top-nav's actual rendered height per breakpoint. Redefined for the mobile nav's shorter height in the @media (max-width: 760px) block below. */
   --bottom-nav-height: 0px; /* the fixed mobile .bottom-nav is hidden above 760px, so anything sticky to the viewport bottom can sit flush at 0 by default - redefined below for the breakpoint where that bar actually covers the bottom of the screen. */
   /* Three palettes share these tokens (see styles/palettes.css; the default is "Cream & Cobalt", below). The token names
      are from older themes (--ink is the page colour, --gold the accent, --violet the secondary accent): they
@@ -3373,7 +3373,7 @@ table.scoreboard-table {
      keeps every sticky element anchored to the nav's real height at this
      breakpoint instead of just the desktop one. */
   :root {
-    --nav-height: 51px;
+    --nav-height: calc(51px + env(safe-area-inset-top, 0px));
     /* .bottom-nav's own rendered height (~38.5px of tab labels/padding) plus
        its safe-area inset - deliberately NOT the larger 90px .main-content
        reserves below the fold, which is scroll-end breathing room rather

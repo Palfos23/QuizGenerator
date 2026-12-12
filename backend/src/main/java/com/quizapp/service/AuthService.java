@@ -33,6 +33,8 @@ public class AuthService {
     private final AppUserRepository appUserRepository;
     private final AdminUserRepository adminUserRepository;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final com.quizapp.security.AppleTokenVerifier appleTokenVerifier;
+    private final com.quizapp.service.apple.AppleSignInClient appleSignInClient;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter loginRateLimiter;
@@ -45,6 +47,8 @@ public class AuthService {
     public AuthService(AppUserRepository appUserRepository,
                         AdminUserRepository adminUserRepository,
                         GoogleTokenVerifier googleTokenVerifier,
+                        com.quizapp.security.AppleTokenVerifier appleTokenVerifier,
+                        com.quizapp.service.apple.AppleSignInClient appleSignInClient,
                         JwtService jwtService,
                         PasswordEncoder passwordEncoder,
                         LoginRateLimiter loginRateLimiter,
@@ -55,6 +59,8 @@ public class AuthService {
         this.appUserRepository = appUserRepository;
         this.adminUserRepository = adminUserRepository;
         this.googleTokenVerifier = googleTokenVerifier;
+        this.appleTokenVerifier = appleTokenVerifier;
+        this.appleSignInClient = appleSignInClient;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
         this.loginRateLimiter = loginRateLimiter;
@@ -81,6 +87,44 @@ public class AuthService {
                     fresh.setGoogleSubject(verified.subject());
                     return appUserRepository.save(fresh);
                 });
+
+        String token = jwtService.generateToken(user.getEmail(), "USER", user.getId(), user.getName());
+        return new AuthResponse(token, user.getName(), "USER");
+    }
+
+    /**
+     * Sign in with Apple (the iPhone app). The account is found by Apple's stable id; the first time, by the email
+     * address Apple vouches for - so someone who already plays with that address on the web keeps their account -
+     * and otherwise a new account is made. "Hide My Email" gives a relay address, which simply means a new account.
+     */
+    @Transactional
+    public AuthResponse loginWithApple(com.quizapp.dto.AppleLoginRequest request) {
+        com.quizapp.security.AppleTokenVerifier.VerifiedAppleUser verified = appleTokenVerifier.verify(request.getIdentityToken());
+        if (verified == null) {
+            throw new IllegalArgumentException("Apple-innloggingen kunne ikke bekreftes. Prøv igjen.");
+        }
+
+        AppUser user = appUserRepository.findByAppleSubject(verified.subject()).orElse(null);
+        if (user == null) {
+            if (verified.email() == null) {
+                throw new IllegalArgumentException("Apple delte ikke e-postadressen din, så vi kunne ikke opprette kontoen. Prøv igjen.");
+            }
+            String email = normalizeEmail(verified.email());
+            String fullName = (String.valueOf(request.getGivenName() == null ? "" : request.getGivenName()) + " "
+                    + (request.getFamilyName() == null ? "" : request.getFamilyName())).trim();
+            user = appUserRepository.findByEmail(email).orElseGet(() -> {
+                AppUser fresh = new AppUser();
+                fresh.setEmail(email);
+                // Same as Google: a clash gets a free variant; it can be changed on the account page.
+                fresh.setName(displayNameService.freeVariant(fullName));
+                return fresh;
+            });
+            user.setAppleSubject(verified.subject());
+        }
+
+        String refreshToken = appleSignInClient.exchangeCode(request.getAuthorizationCode());
+        if (refreshToken != null) user.setAppleRefreshToken(refreshToken);
+        user = appUserRepository.save(user);
 
         String token = jwtService.generateToken(user.getEmail(), "USER", user.getId(), user.getName());
         return new AuthResponse(token, user.getName(), "USER");
@@ -125,6 +169,10 @@ public class AuthService {
         AppUser existing = appUserRepository.findByEmail(email).orElse(null);
         if (existing != null) {
             if (existing.getPasswordHash() == null) {
+                if (existing.getGoogleSubject() == null && existing.getAppleSubject() != null) {
+                    throw new IllegalArgumentException(
+                            "Den e-postadressen har allerede en konto som er logget inn med Apple - bruk \"Fortsett med Apple\" i iPhone-appen i stedet.");
+                }
                 throw new IllegalArgumentException(
                         "Den e-postadressen har allerede en konto som er logget inn med Google - bruk \"Fortsett med Google\" i stedet.");
             }
@@ -257,7 +305,11 @@ public class AuthService {
         if (user.getPasswordHash() == null) {
             // A Google account has no password to reset - say so by email, so they aren't left waiting for a link
             // that never comes. The response on screen stays the same as always.
-            mailService.sendGoogleAccountHintEmail(user.getEmail(), frontendBaseUrl);
+            if (user.getGoogleSubject() == null && user.getAppleSubject() != null) {
+                mailService.sendAppleAccountHintEmail(user.getEmail());
+            } else {
+                mailService.sendGoogleAccountHintEmail(user.getEmail(), frontendBaseUrl);
+            }
             return;
         }
 

@@ -62,6 +62,8 @@ public class AccountService {
     private final LeagueService leagueService;
     private final DisplayNameService displayNameService;
     private final com.quizapp.security.TokenVersions tokenVersions;
+    private final com.quizapp.repository.PushDeviceRepository pushDeviceRepository;
+    private final com.quizapp.service.apple.AppleSignInClient appleSignInClient;
 
     public AccountService(AppUserRepository appUserRepository,
                            SavedQuizRepository savedQuizRepository,
@@ -85,7 +87,11 @@ public class AccountService {
                            JwtService jwtService,
                            LeagueService leagueService,
                           DisplayNameService displayNameService,
-                          com.quizapp.security.TokenVersions tokenVersions) {
+                          com.quizapp.security.TokenVersions tokenVersions,
+                          com.quizapp.repository.PushDeviceRepository pushDeviceRepository,
+                          com.quizapp.service.apple.AppleSignInClient appleSignInClient) {
+        this.pushDeviceRepository = pushDeviceRepository;
+        this.appleSignInClient = appleSignInClient;
         this.jwtService = jwtService;
         this.leagueService = leagueService;
         this.displayNameService = displayNameService;
@@ -139,6 +145,9 @@ public class AccountService {
         loginRateLimiter.checkAllowed(limitKey);
         AppUser user = requireUser(email);
         if (user.getPasswordHash() == null) {
+            if (user.getGoogleSubject() == null && user.getAppleSubject() != null) {
+                throw new IllegalArgumentException("Kontoen din bruker Apple-innlogging og har ikke noe passord å endre.");
+            }
             throw new IllegalArgumentException("Kontoen din bruker Google-innlogging og har ikke noe passord å endre.");
         }
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
@@ -207,6 +216,7 @@ public class AccountService {
         dto.setEmail(user.getEmail());
         dto.setName(user.getName());
         dto.setGoogleLinked(user.getGoogleSubject() != null);
+        dto.setAppleLinked(user.getAppleSubject() != null);
         dto.setCreatedAt(user.getCreatedAt());
 
         dto.setSavedQuizzes(savedQuizRepository.findByOwner_EmailOrderByCreatedAtDesc(email).stream()
@@ -294,7 +304,11 @@ public class AccountService {
         partyBoardRepository.deleteByOwnerUserId(user.getId());
         // Leagues: out of every league (one they ran passes to the next member), and their league scores go too
         leagueService.removeUser(user.getId());
+        // the phones that got their push notifications
+        pushDeviceRepository.deleteByUserId(user.getId());
 
+        // Apple requires that deleting the account also withdraws the app's access to the Apple ID
+        if (user.getAppleRefreshToken() != null) appleSignInClient.revoke(user.getAppleRefreshToken());
         appUserRepository.delete(user);
         tokenVersions.forget(user.getId()); // its sign-ins stop working at once (there's no version left to match)
     }

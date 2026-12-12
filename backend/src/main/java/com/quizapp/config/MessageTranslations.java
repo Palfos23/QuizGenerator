@@ -69,6 +69,10 @@ public final class MessageTranslations {
         FRAGMENTS.put("Bekreft den her - denne lenken virker i 30 minutter:\n", "Verify it here - this link works for 30 minutes:\n");
         FRAGMENTS.put("For mange mislykkede innloggingsforsøk. Prøv igjen om", "Too many failed login attempts. Try again in");
         FRAGMENTS.put("Google-innloggingen kunne ikke bekreftes. Prøv igjen.", "Google sign-in could not be verified. Please try again.");
+        FRAGMENTS.put("Apple-innloggingen kunne ikke bekreftes. Prøv igjen.", "Apple sign-in could not be verified. Please try again.");
+        FRAGMENTS.put("Apple delte ikke e-postadressen din, så vi kunne ikke opprette kontoen. Prøv igjen.", "Apple didn't share your email address, so we couldn't create the account. Please try again.");
+        FRAGMENTS.put("Den e-postadressen har allerede en konto som er logget inn med Apple - bruk \"Fortsett med Apple\" i iPhone-appen i stedet.", "That email already has an account signed in with Apple - use \"Continue with Apple\" in the iPhone app instead.");
+        FRAGMENTS.put("Kontoen din bruker Apple-innlogging og har ikke noe passord å endre.", "Your account signs in with Apple and has no password to change.");
         FRAGMENTS.put("spillere ennå - be en administrator legge til flere.", "players yet - ask an admin to add more.");
         FRAGMENTS.put("' mangler en hintverdi - kreves for et rangert grid.", "' is missing a hint value - required for a ranked grid.");
         FRAGMENTS.put("). Sjekk lagringsinnstillingene og at bøtten finnes.", "). Check the storage settings and that the bucket exists.");

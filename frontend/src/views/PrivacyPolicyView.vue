@@ -5,7 +5,7 @@
       <router-link to="/" class="btn btn-secondary btn-sm">{{ $t('← Tilbake') }}</router-link>
     </div>
 
-    <p class="page-subtitle">{{ $t('Sist oppdatert: 24.09.2026.') }}</p>
+    <p class="page-subtitle">{{ $t('Sist oppdatert: 12.12.2026.') }}</p>
 
     <h2>{{ $t('Hvem vi er') }}</h2>
     <p>
@@ -14,10 +14,11 @@
 
     <h2>{{ $t('Hva vi samler inn') }}</h2>
     <ul>
-      <li><strong>{{ $t('Kontoinformasjon:') }}</strong> {{ $t('e-postadressen og navnet ditt, enten fra Google-innlogging eller fra registrering med e-post og passord (da lagres en sikkert hashet - aldri i klartekst - kopi av passordet ditt).') }}</li>
+      <li><strong>{{ $t('Kontoinformasjon:') }}</strong> {{ $t('e-postadressen og navnet ditt, enten fra Google- eller Apple-innlogging eller fra registrering med e-post og passord (da lagres en sikkert hashet - aldri i klartekst - kopi av passordet ditt). Logger du inn med Apple, lagrer vi også Apples ID for kontoen din og et token som lar oss trekke tilbake appens tilgang hos Apple når du sletter kontoen.') }}</li>
       <li><strong>{{ $t('Innhold du lager:') }}</strong> {{ $t('quizer du lager eller lagrer, spørsmål du sender inn til den felles spørsmålsbanken, og eventuelle problemrapporter eller tilbakemeldinger du sender inn, inkludert fritekst du skriver.') }}</li>
       <li><strong>{{ $t('Spillhistorikk:') }}</strong> {{ $t('hvilke ukentlige grids/brett du har fullført og poengene dine, slik at du kan fortsette på dem og se dine egne tidligere resultater.') }}</li>
       <li><strong>{{ $t('Flerspillerrom:') }}</strong> {{ $t('hvis du er vert for eller blir med i et live-rom, visningsnavnet ditt og et tilkoblingssignal mens spillet pågår.') }}</li>
+      <li><strong>{{ $t('Varsler i iPhone-appen:') }}</strong> {{ $t('slår du på varsler, lagrer vi et varslings-token fra Apple for telefonen din, sammen med hvilke varsler du vil ha og språket ditt. Tokenet sier ikke hvem du er eller hvor du er - det brukes bare til å sende varslene du har valgt.') }}</li>
       <li><strong>{{ $t('Gjester:') }}</strong> {{ $t('å bli med i et rom som gjest (uten konto) lagrer bare et valgt visningsnavn for den økten - ingenting annet, og det opprettes ingen konto.') }}</li>
     </ul>
     <p>{{ $t('Vi samler ikke inn betalingsinformasjon, nasjonale ID-numre eller noen særlige kategorier av personopplysninger (helse, religion osv.).') }}</p>
@@ -33,6 +34,7 @@
     <p>{{ $t('Vi bruker noen få eksterne tjenester for å drifte nettstedet, som alle er databehandlere på våre vegne:') }}</p>
     <ul>
       <li><strong>Google</strong> {{ $t('- for å verifisere innlogginger med «Fortsett med Google», og for å sende transaksjons-e-post (nullstilling av passord, e-postbekreftelse) via Gmail. Googles egen personvernerklæring gjelder for deres håndtering av disse dataene.') }}</li>
+      <li><strong>Apple</strong> {{ $t('- for «Fortsett med Apple» i iPhone-appen, og for å levere varslene der (Apple Push Notification service). Apple mottar varslings-tokenet og teksten i varselet, f.eks. «Quizen din er rettet».') }}</li>
       <li><strong>Render</strong> {{ $t('- huser selve applikasjonen, i et datasenter i EU (Frankfurt).') }}</li>
       <li><strong>{{ $t('Databaseleverandøren vår') }}</strong> {{ $t('- lagrer dataene beskrevet ovenfor, i en EU-region.') }}</li>
     </ul>
@@ -42,6 +44,7 @@
     <ul>
       <li>{{ $t('Kontoen din og innholdet som er knyttet til den beholdes til du sletter kontoen (se nedenfor) - vi har ingen automatisk utløpstid for aktive kontoer.') }}</li>
       <li>{{ $t('Data fra flerspillerrom (hvem som ble med, visningsnavn) slettes automatisk innen 24 timer etter at et spill er ferdig eller et rom er forlatt.') }}</li>
+      <li>{{ $t('Varslings-tokenet slettes når du logger ut i appen, når du sletter kontoen, eller når Apple melder at appen ikke lenger er installert. Du kan også slå av varslene på kontosiden eller i iPhone-innstillingene.') }}</li>
       <li>{{ $t('Lenker for nullstilling av passord og e-postbekreftelse utløper etter 30 minutter og kan ikke brukes på nytt.') }}</li>
     </ul>
 

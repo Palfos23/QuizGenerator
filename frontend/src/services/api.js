@@ -104,6 +104,10 @@ export default {
   loginWithGoogle(idToken) {
     return client.post('/auth/google', { idToken }).then(r => r.data)
   },
+  // The iPhone app's Sign in with Apple - see services/nativeLogin.js
+  loginWithApple(credentials) {
+    return client.post('/auth/apple', credentials).then(r => r.data)
+  },
   loginAsAdmin(username, password) {
     return client.post('/auth/admin/login', { username, password }).then(r => r.data)
   },
@@ -1205,5 +1209,13 @@ export default {
   },
   deleteMyAccount(password) {
     return client.post('/account/delete', { password })
+  },
+  // --- Push notifications in the iOS app (see services/push.js) ---
+  registerPushDevice(device) {
+    return client.put('/push/devices', device).then(r => r.data)
+  },
+  // Sent while signing out, with the sign-in being given up (the client's own one is already gone by then).
+  unregisterPushDevice(token, authToken) {
+    return client.post('/push/devices/unregister', { token }, { headers: { Authorization: `Bearer ${authToken}` } })
   }
 }

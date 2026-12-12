@@ -4,11 +4,14 @@ import './styles/daily-quiz.css'
 import './styles/design.css'
 import './styles/palettes.css'
 import './styles/motion.css'
+import './styles/safe-area.css'
 import { initPalette } from './services/palette'
 import { installSuggestKeys } from './services/suggestKeys'
+import { installNativeShell, hideSplash } from './services/native'
 
 initPalette()
 installSuggestKeys()
+installNativeShell()
 
 
 // The English catalog (if that's the chosen language) has to be loaded before any app module runs: some
@@ -24,4 +27,6 @@ loadLang().then(async () => {
   app.config.globalProperties.$t = t
   app.config.globalProperties.$locale = locale
   app.mount('#app')
+  router.isReady().then(() => requestAnimationFrame(hideSplash), hideSplash)
+  import('./services/push').then(({ initPush }) => initPush(router)).catch(e => console.warn('Push notifications unavailable:', e))
 })

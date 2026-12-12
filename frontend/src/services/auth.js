@@ -74,6 +74,8 @@ function updateToken({ token, displayName, role }) {
 }
 
 function logout() {
+  // lets services/push.js take this phone off the player's notifications while the sign-in still works
+  if (state.token) window.dispatchEvent(new CustomEvent('quiz:logout', { detail: { token: state.token } }))
   state.token = null
   state.displayName = null
   state.role = null

@@ -94,6 +94,7 @@ public class QuizTemplateService {
                     sq.setCategory(tq.getCategory());
                     sq.setDifficultyLevel(tq.getDifficultyLevel());
                     sq.setAnswer(tq.getAnswer());
+                    sq.setCouldChange(tq.isCouldChange());
                     return sq;
                 })
                 .collect(Collectors.toList());
@@ -121,6 +122,7 @@ public class QuizTemplateService {
                     tq.setCategory(q.getCategory());
                     tq.setDifficultyLevel(q.getDifficultyLevel());
                     tq.setAnswer(q.getAnswer());
+                    tq.setCouldChange(q.isCouldChange());
                     return tq;
                 })
                 .collect(Collectors.toList());
@@ -139,6 +141,7 @@ public class QuizTemplateService {
             q.setCategory(tq.getCategory());
             q.setDifficultyLevel(tq.getDifficultyLevel());
             q.setAnswer(tq.getAnswer());
+            q.setCouldChange(tq.isCouldChange());
             return q;
         }).collect(Collectors.toList()));
         dto.setWarnings(new ArrayList<>());

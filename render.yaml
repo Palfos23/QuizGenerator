@@ -51,3 +51,14 @@ services:
         sync: false
       - key: MAIL_REPLY_TO         # valgfri, f.eks. hei@quizzes.no
         sync: false
+      # --- Push-varsler til iOS-appen (valgfritt). Fra Apple Developer: Keys -> "+" -> Apple Push Notifications service. ---
+      - key: APNS_KEY_ID           # Key ID-en til nøkkelen (10 tegn)
+        sync: false
+      - key: APNS_TEAM_ID          # Team ID (10 tegn, øverst til høyre i Apple Developer)
+        sync: false
+      - key: APNS_PRIVATE_KEY      # hele innholdet i .p8-filen, med BEGIN/END-linjene
+        sync: false
+      # Samme nøkkel brukes til å trekke tilbake «Logg inn med Apple» når en konto slettes - kryss av for
+      # både «Apple Push Notifications service» og «Sign in with Apple» på nøkkelen.
+      - key: GOOGLE_IOS_CLIENT_ID  # iOS-klient-ID-en fra Google Cloud (Credentials -> OAuth client ID -> iOS)
+        sync: false

@@ -51,6 +51,7 @@ public class DailyQuizReviewService {
     private final QuestionRepository questionRepository;
     private final DailyQuizAnswerRuleRepository ruleRepository;
     private final DailyQuizComplaintRepository complaintRepository;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public DailyQuizReviewService(DailyQuizAnswerRepository answerRepository,
                                    DailyQuizAttemptRepository attemptRepository,
@@ -58,7 +59,8 @@ public class DailyQuizReviewService {
                                    DailyQuizService dailyQuizService,
                                    QuestionRepository questionRepository,
                                    DailyQuizAnswerRuleRepository ruleRepository,
-                                   DailyQuizComplaintRepository complaintRepository) {
+                                   DailyQuizComplaintRepository complaintRepository,
+                                   org.springframework.context.ApplicationEventPublisher events) {
         this.answerRepository = answerRepository;
         this.attemptRepository = attemptRepository;
         this.setRepository = setRepository;
@@ -66,6 +68,7 @@ public class DailyQuizReviewService {
         this.questionRepository = questionRepository;
         this.ruleRepository = ruleRepository;
         this.complaintRepository = complaintRepository;
+        this.events = events;
     }
 
     // How each of the day's questions went (see DailyQuizService#questionStats) - shown next to the question
@@ -309,6 +312,13 @@ public class DailyQuizReviewService {
             attempt.setReviewResultUnseen(true);
         }
         attemptRepository.save(attempt);
+        if (firstGrading) {
+            // a push notification to the player's phone, sent once this marking is committed (see PushNotificationService)
+            int maxScore = answerRepository.findByAttempt_IdOrderByIdAsc(attempt.getId()).stream()
+                    .mapToInt(a -> DailyQuizScoring.maxPoints(a.getQuestion())).sum();
+            events.publishEvent(new com.quizapp.service.push.DailyQuizGradedEvent(attempt.getUser().getId(),
+                    attempt.getSet().getId(), attempt.getSet().getQuizDate(), attempt.getScore(), maxScore));
+        }
     }
 
     // ------------------------------------------------------------------ per-answer review

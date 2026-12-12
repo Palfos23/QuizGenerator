@@ -8,17 +8,30 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.security.GeneralSecurityException;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class GoogleTokenVerifier {
 
     private final GoogleIdTokenVerifier verifier;
 
-    public GoogleTokenVerifier(@Value("${app.google.client-id}") String googleClientId) {
+    /**
+     * iosClientId: the iPhone app signs in natively with its own "iOS" OAuth client, and Google writes that client
+     * into the token's audience - so both are accepted. Empty when there is no app (yet).
+     */
+    public GoogleTokenVerifier(@Value("${app.google.client-id}") String googleClientId,
+                               @Value("${app.google.ios-client-id:}") String iosClientId) {
         this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
-                .setAudience(Collections.singletonList(googleClientId))
+                .setAudience(audiences(googleClientId, iosClientId))
                 .build();
+    }
+
+    static List<String> audiences(String webClientId, String iosClientId) {
+        List<String> audiences = new ArrayList<>();
+        audiences.add(webClientId.trim());
+        if (iosClientId != null && !iosClientId.isBlank()) audiences.add(iosClientId.trim());
+        return audiences;
     }
 
     public record VerifiedGoogleUser(String email, String name, String subject) {

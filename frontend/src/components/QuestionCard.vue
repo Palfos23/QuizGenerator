@@ -7,6 +7,7 @@
         <span class="tag difficulty-tag" :style="{ background: difficultyColor(question.difficultyLevel), color: difficultyTextColor(question.difficultyLevel) }">
           {{ question.difficultyLevel }}/10
         </span>
+        <span v-if="question.couldChange" class="tag changeable no-print" :title="$t('Svaret kan endre seg over tid - sjekk at det fortsatt stemmer før du bruker quizen.')">⚠ {{ $t('Kan endre seg') }}</span>
         <span v-for="name in (question.labelNames || [])" :key="name" class="tag" style="background:rgb(var(--violet-rgb) / 0.15); color:#3d4f9f;">{{ name }}</span>
       </div>
     </div>

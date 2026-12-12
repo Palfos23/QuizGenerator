@@ -44,6 +44,27 @@
                  instead of the dialog opening on a cookie notice. -->
             <!-- Hidden (not removed) while resetting a password - that is about the email account only, and keeping it
                  in the page keeps Google's rendered button alive for when they go back. -->
+            <!-- The iPhone app: Apple's and Google's own sign-in sheets (services/nativeLogin.js). Apple first, drawn as
+                 Apple's white button (Apple's design rules), Google as the same outlined button as on the web. -->
+            <div v-if="nativeAppleAvailable" v-show="passwordStage !== 'forgot'" class="native-login">
+              <button type="button" class="apple-login-btn" @click="nativeSignIn('apple')">
+                <svg viewBox="0 0 17 20" width="16" height="19" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1-3.2-1 0-2.2.7-3 1.5-.6.7-1.2 1.9-1.1 3.1 1.2.1 2.3-.6 3.1-1.4z"/></svg>
+                <span>{{ $t('Fortsett med Apple') }}</span>
+              </button>
+              <button v-if="nativeGoogleAvailable" type="button" class="google-fake-btn native-google-btn" @click="nativeSignIn('google')">
+                <span class="google-fake-btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" width="18" height="18">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                  </svg>
+                </span>
+                <span>{{ $t('Fortsett med Google') }}</span>
+              </button>
+              <div class="landing-login-divider"><span>{{ $t('eller med e-post') }}</span></div>
+            </div>
+
             <div v-if="clientIdConfigured" v-show="passwordStage !== 'forgot'">
               <div v-if="askGoogleConsent" class="login-consent">
                 <p>{{ $t('Innlogging med Google laster Googles eget skript, som kan sette informasjonskapsler på Googles domene.') }}</p>
@@ -71,7 +92,7 @@
 
               <div class="landing-login-divider"><span>{{ $t('eller med e-post') }}</span></div>
             </div>
-            <p v-else style="color:var(--text-dim); font-size:0.85rem; text-align:center;">
+            <p v-else-if="!isNativeApp" style="color:var(--text-dim); font-size:0.85rem; text-align:center;">
               {{ $t('Google-innlogging er ikke satt opp ennå - sett') }} <code>VITE_GOOGLE_CLIENT_ID</code> {{ $t('i frontendens') }}
               <code>.env</code> {{ $t('-fil.') }}
             </p>
@@ -205,6 +226,8 @@ import { safeRedirectTarget } from '../router'
 import loginDialog from '../services/loginDialog'
 import { peekInvite, takeInviteRoute } from '../services/pendingInvite'
 import { useEscapeKey } from '../composables/useEscapeKey'
+import { isNativeApp } from '../services/native'
+import { isCancelled, nativeAppleAvailable, nativeGoogleAvailable, signInWithApple, signInWithGoogleNative } from '../services/nativeLogin'
 
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client'
 
@@ -218,7 +241,8 @@ const loadingScript = ref(false)
 const loggingIn = ref(false)
 const slowLogin = ref(false)
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
-const clientIdConfigured = !!clientId
+// Google blocks its sign-in inside an app's embedded web view, so the iOS app offers e-mail sign-in only.
+const clientIdConfigured = !!clientId && !isNativeApp
 
 // The <script> tag in index.html loads Google's Identity Services library
 // asynchronously - it may not have finished (or even started) by the time this
@@ -327,6 +351,15 @@ watch(() => loginDialog.state.open, async (open) => {
 watch(() => cookieConsent.state.status, () => setupGoogleButton())
 
 async function handleCredentialResponse(response) {
+  await finishLogin(() => api.loginWithGoogle(response.credential))
+}
+
+// The iPhone app's Apple / Google buttons. Closing the sheet without picking an account just leaves the dialog as it was.
+async function nativeSignIn(provider) {
+  await finishLogin(provider === 'apple' ? signInWithApple : signInWithGoogleNative, true)
+}
+
+async function finishLogin(signIn, quietCancel = false) {
   error.value = ''
   loggingIn.value = true
   slowLogin.value = false
@@ -335,13 +368,16 @@ async function handleCredentialResponse(response) {
   const slowTimer = setTimeout(() => { slowLogin.value = true }, 2500)
 
   try {
-    const result = await api.loginWithGoogle(response.credential)
+    const result = await signIn()
     auth.login({ token: result.token, displayName: result.displayName, role: result.role })
     const target = afterLoginTarget()
     loginDialog.close()
     router.push(target)
   } catch (e) {
-    error.value = e.response?.data?.message || _t('Innloggingen mislyktes. Prøv igjen.')
+    if (!(quietCancel && !e.response && isCancelled(e))) {
+      if (!e.response) console.warn('Sign-in failed:', e)
+      error.value = e.response?.data?.message || _t('Innloggingen mislyktes. Prøv igjen.')
+    }
     loggingIn.value = false
   } finally {
     clearTimeout(slowTimer)
@@ -475,6 +511,22 @@ async function submitForgotPassword() {
 </script>
 
 <style scoped>
+/* The iPhone app's sign-in buttons: same size and shape as the web's Google button, stacked */
+.native-login { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.apple-login-btn,
+.native-google-btn {
+  position: static;
+  width: 320px;
+  max-width: 100%;
+  height: 48px;
+}
+/* Apple's own "white" Sign in with Apple style: white, black text and logo */
+.apple-login-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: #fff; color: #000; border: none; border-radius: 999px;
+  font: 600 0.95rem var(--font-body); cursor: pointer;
+}
+.apple-login-btn:active, .native-google-btn:active { transform: scale(0.99); }
 .login-sent-to { color: var(--text); word-break: break-all; }
 .login-change-email { margin-top: 12px; }
 .login-modal { max-width: 420px; position: relative; padding: 28px 28px 24px; }

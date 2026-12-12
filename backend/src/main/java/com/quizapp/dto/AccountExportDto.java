@@ -10,6 +10,7 @@ public class AccountExportDto {
     private String email;
     private String name;
     private boolean googleLinked;
+    private boolean appleLinked;
     private Instant createdAt;
     private List<SavedQuizExport> savedQuizzes;
     private List<SubmittedQuestionExport> submittedQuestions;
@@ -26,6 +27,8 @@ public class AccountExportDto {
     public void setName(String name) { this.name = name; }
     public boolean isGoogleLinked() { return googleLinked; }
     public void setGoogleLinked(boolean googleLinked) { this.googleLinked = googleLinked; }
+    public boolean isAppleLinked() { return appleLinked; }
+    public void setAppleLinked(boolean appleLinked) { this.appleLinked = appleLinked; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public List<SavedQuizExport> getSavedQuizzes() { return savedQuizzes; }

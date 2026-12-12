@@ -41,6 +41,12 @@ public class AuthController {
         return authService.loginWithGoogle(request.getIdToken());
     }
 
+    /** Regular users in the iPhone app: Sign in with Apple. The app gets an identity token from Apple and sends it here. */
+    @PostMapping("/apple")
+    public AuthResponse appleLogin(@Valid @RequestBody com.quizapp.dto.AppleLoginRequest request) {
+        return authService.loginWithApple(request);
+    }
+
     /**
      * Regular users: create an account with an email + password, for anyone who'd
      * rather not use Google. Doesn't log the caller in - see AuthService#registerWithPassword.

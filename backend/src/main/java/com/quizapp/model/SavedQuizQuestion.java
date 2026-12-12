@@ -36,6 +36,14 @@ public class SavedQuizQuestion {
     @Column(nullable = false, length = 1000)
     private String answer;
 
+    // "Svaret kan endre seg over tid", copied from the question when this snapshot was made - so the quiz can warn
+    // about it later too. The default keeps the ALTER safe on a table that already has rows.
+    @Column(name = "could_change", nullable = false, columnDefinition = "boolean default false")
+    private boolean couldChange = false;
+
+    public boolean isCouldChange() { return couldChange; }
+    public void setCouldChange(boolean couldChange) { this.couldChange = couldChange; }
+
     public Long getId() {
         return id;
     }

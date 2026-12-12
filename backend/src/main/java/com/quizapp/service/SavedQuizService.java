@@ -71,6 +71,7 @@ public class SavedQuizService {
                     sq.setCategory(q.getCategory());
                     sq.setDifficultyLevel(q.getDifficultyLevel());
                     sq.setAnswer(q.getAnswer());
+                    sq.setCouldChange(q.isCouldChange());
                     return sq;
                 })
                 .collect(Collectors.toList());
@@ -114,6 +115,7 @@ public class SavedQuizService {
                     q.setDifficultyLevel(sq.getDifficultyLevel());
                     q.setLanguage(entity.getLanguage());
                     q.setAnswer(sq.getAnswer());
+                    q.setCouldChange(sq.isCouldChange());
                     return q;
                 })
                 .collect(Collectors.toList()));

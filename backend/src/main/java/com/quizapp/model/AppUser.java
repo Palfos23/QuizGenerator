@@ -21,6 +21,15 @@ public class AppUser {
     @Column(name = "google_subject", unique = true)
     private String googleSubject;
 
+    // Apple's "sub" claim (Sign in with Apple in the iPhone app) - stable unique id for the Apple ID
+    @Column(name = "apple_subject", unique = true)
+    private String appleSubject;
+
+    // Apple's refresh token for this account, kept only so deleting the account can revoke the app's access
+    // with Apple, as Apple requires. Null when the exchange wasn't possible (see AppleSignInClient).
+    @Column(name = "apple_refresh_token", length = 1024)
+    private String appleRefreshToken;
+
     // Null for a Google-only account. Set for an account created via email+password,
     // or a Google account that's since added a password too - either sign-in method
     // works once both are present, same as most apps that support multiple providers.
@@ -180,6 +189,22 @@ public class AppUser {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getAppleSubject() {
+        return appleSubject;
+    }
+
+    public void setAppleSubject(String appleSubject) {
+        this.appleSubject = appleSubject;
+    }
+
+    public String getAppleRefreshToken() {
+        return appleRefreshToken;
+    }
+
+    public void setAppleRefreshToken(String appleRefreshToken) {
+        this.appleRefreshToken = appleRefreshToken;
     }
 
     public String getGoogleSubject() {

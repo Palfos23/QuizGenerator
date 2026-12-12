@@ -66,6 +66,14 @@ public class MailService {
                 RequestLang.t("Hvis du ikke ba om dette, kan du trygt ignorere denne e-posten.", "If you didn't request this, you can safely ignore this email."));
     }
 
+    /** "Forgot password" for an account that signs in with Apple in the iPhone app: there's no password either. */
+    public void sendAppleAccountHintEmail(String toEmail) {
+        send(toEmail, RequestLang.t("Logg inn på Quizzes med Apple", "Sign in to Quizzes with Apple"),
+                RequestLang.t("Noen (forhåpentligvis deg) ba om å nullstille passordet på Quizzes-kontoen din.\n\n", "Someone (hopefully you) asked to reset the password on your Quizzes account.\n\n") +
+                RequestLang.t("Kontoen din bruker Apple-innlogging og har ikke noe eget passord. Logg inn med «Fortsett med Apple» i Quizzes-appen på iPhone.\n\n", "Your account uses Apple sign-in and has no password of its own. Sign in with \"Continue with Apple\" in the Quizzes app on iPhone.\n\n") +
+                RequestLang.t("Hvis du ikke ba om dette, kan du trygt ignorere denne e-posten.", "If you didn't request this, you can safely ignore this email."));
+    }
+
     /** Same swallow-and-log approach as sendPasswordResetEmail - see its comment. */
     public void sendVerificationEmail(String toEmail, String verifyLink) {
         send(toEmail, RequestLang.t("Bekreft e-postadressen din på Quizzes", "Verify your Quizzes email"),

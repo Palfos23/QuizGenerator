@@ -92,7 +92,7 @@
     <footer class="app-footer">
       <router-link to="/privacy">{{ $t('Personvernerklæring') }}</router-link>
       <router-link to="/cookies">{{ $t('Retningslinjer for informasjonskapsler') }}</router-link>
-      <button type="button" class="app-footer-link-btn" @click="cookieConsent.reset()">{{ $t('Cookie-innstillinger§AppT') }}</button>
+      <button v-if="!isNativeApp" type="button" class="app-footer-link-btn" @click="cookieConsent.reset()">{{ $t('Cookie-innstillinger§AppT') }}</button>
       <!-- Phones only: the language switch lives here (and in the profile menu) instead of crowding the top bar -->
       <LanguageToggle class="lang-toggle--footer" />
     </footer>
@@ -151,7 +151,8 @@
 
   <LoginDialog />
   <ToastHost />
-  <CookieConsentBanner />
+  <!-- The only optional cookies are Google sign-in's, which the iOS app doesn't offer: no banner there -->
+  <CookieConsentBanner v-if="!isNativeApp" />
   <div>
 
     <div v-if="showInactivityWarning" class="modal-backdrop">
@@ -190,6 +191,7 @@ import LoginDialog from './components/LoginDialog.vue'
 import loginDialog from './services/loginDialog'
 import { popFromTrigger } from './composables/popFromTrigger'
 import CookieConsentBanner from './components/CookieConsentBanner.vue'
+import { isNativeApp } from './services/native'
 import AdminShell from './components/AdminShell.vue'
 import { setAdminPalette } from './services/palette'
 import { useEscapeKey } from './composables/useEscapeKey'

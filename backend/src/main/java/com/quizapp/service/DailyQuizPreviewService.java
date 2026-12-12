@@ -187,7 +187,7 @@ public class DailyQuizPreviewService {
                         .thenComparing((Question q) -> lastUsed.containsKey(q.getId())).thenComparing(Question::getId))
                 .limit(CANDIDATE_LIMIT)
                 .map(q -> new DailyQuizPreviewDto.Candidate(q.getId(), q.getQuestionText(), q.getAnswer(), q.getCategory(),
-                        labelNames(q), lastUsed.get(q.getId()), q.isTopical(), q.getTopicalUntil()))
+                        labelNames(q), lastUsed.get(q.getId()), q.isTopical(), q.getTopicalUntil(), q.isCouldChange()))
                 .collect(Collectors.toList());
     }
 
@@ -271,7 +271,7 @@ public class DailyQuizPreviewService {
             if (q == null) { position++; continue; } // deleted from the bank since - nothing to show
             items.add(new DailyQuizPreviewDto.Item(position++, q.getId(), q.getQuestionText(), q.getAnswer(),
                     q.getCategory(), labelNames(q), q.getDifficultyLevel(), q.getPhotoUrl(), slotOf(q),
-                    exclusions.stream().anyMatch(e -> e.matches(q)), lastUsed.get(q.getId()), q.isTopical()));
+                    exclusions.stream().anyMatch(e -> e.matches(q)), lastUsed.get(q.getId()), q.isTopical(), q.isCouldChange()));
         }
 
         // Category counts for this quiz and the days before it (whichever of those quizzes still exist).

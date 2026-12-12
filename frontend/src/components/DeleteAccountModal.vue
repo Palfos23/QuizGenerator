@@ -9,7 +9,7 @@
       <div v-if="error" class="banner error">{{ error }}</div>
 
       <div class="field">
-        <label>{{ $t('Passord') }} <span class="picker-hint">{{ $t('bare hvis du registrerte deg med e-post og passord - la stå tomt for en Google-konto') }}</span></label>
+        <label>{{ $t('Passord') }} <span class="picker-hint">{{ $t('bare hvis du registrerte deg med e-post og passord - la stå tomt for en Google- eller Apple-konto') }}</span></label>
         <input type="password" v-model="password" autocomplete="current-password" />
       </div>
 

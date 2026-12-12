@@ -391,8 +391,8 @@ onMounted(async () => {
     importContent(rescued)
     state.editing = true
     say(canSave.value
-      ? _t('Fant et brett som bare lå i denne nettleseren og aldri ble lagret. Trykk «Lagre» for å beholde det på kontoen.')
-      : _t('Fant et brett som bare lå i denne nettleseren. Last det ned som fil eller logg inn og lagre det, ellers forsvinner det når du lukker siden.'))
+      ? _t('Fant et brett som bare lå på denne enheten og aldri ble lagret. Trykk «Lagre» for å beholde det på kontoen.')
+      : _t('Fant et brett som bare lå på denne enheten. Last det ned som fil eller logg inn og lagre det, ellers forsvinner det når du lukker siden.'))
     return loadBoards()
   }
   if (!canSave.value) return

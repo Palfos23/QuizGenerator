@@ -1,0 +1,22 @@
+/* index.html sets viewport-fit=cover, so on a phone with a notch / Dynamic Island (the iOS app, or the site saved
+   to the home screen) the page draws under the status bar. In an ordinary browser tab every inset is 0 and nothing
+   here changes anything. The bottom nav already pads itself for the home indicator (design.css / style.css). */
+
+/* Player pages: the sticky top nav grows by the inset - as a transparent border, so the nav's own background still
+   paints behind the status bar and the per-breakpoint paddings stay untouched. --nav-height (style.css) includes it. */
+.top-nav { border-top: env(safe-area-inset-top, 0px) solid transparent; }
+
+/* Admin pages: push the frame down and keep the floating top bar below the status bar while scrolling. */
+.adm-shell { padding-top: env(safe-area-inset-top, 0px); }
+.adm-top { top: env(safe-area-inset-top, 0px); }
+
+/* In the app, a solid strip behind the status bar so scrolled content never shows through under the clock. */
+html.native-app body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--ink);
+  z-index: 1000;
+  pointer-events: none;
+}

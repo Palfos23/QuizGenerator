@@ -44,7 +44,7 @@
     <div v-else-if="hasPassword === false" class="field" style="margin-top:32px; padding-top:24px; border-top:1px solid var(--border);">
       <label>{{ $t('Passord') }}</label>
       <p class="page-subtitle" style="margin-top:-6px;">
-        {{ $t('Du logger inn med Google, så det er ikke noe passord å bytte. Vil du også kunne logge inn med e-post og passord, kan du bruke «Glemt passord?» på innloggingen med e-postadressen din.') }}
+        {{ $t('Du logger inn med Google eller Apple, så det er ikke noe passord å bytte.') }}
       </p>
     </div>
 
@@ -54,6 +54,35 @@
         <PaletteSwitcher class="palette-switch--lg" />
         <span class="palette-name">{{ currentPaletteName }}</span>
       </div>
+    </div>
+
+    <!-- Push notifications: the iOS app only (a website can't receive them here) -->
+    <div v-if="push.supported" class="field" style="margin-top:32px; padding-top:24px; border-top:1px solid var(--border);">
+      <label>{{ $t('Varsler') }}</label>
+      <template v-if="push.permission === 'denied'">
+        <p class="page-subtitle" style="margin-top:-6px;">
+          {{ $t('Varsler er slått av for Quizzes i iPhone-innstillingene. Slå dem på under Innstillinger → Varslinger → Quizzes.') }}
+        </p>
+      </template>
+      <template v-else-if="!push.settings">
+        <p class="page-subtitle" style="margin-top:-6px;">
+          {{ $t('Få beskjed når dagens quiz er klar, og når svarene dine er rettet.') }}
+        </p>
+        <button type="button" class="btn btn-secondary" :disabled="push.busy" @click="enablePush">
+          {{ push.busy ? $t('Slår på…') : $t('Slå på varsler') }}
+        </button>
+      </template>
+      <div v-else class="push-switches">
+        <label class="push-switch">
+          <input type="checkbox" :checked="push.settings.dailyReminder" @change="updatePushSettings({ dailyReminder: $event.target.checked })" />
+          <span>{{ $t('Dagens quiz er klar') }}<small>{{ $t('Hver morgen, hvis du ikke har levert ennå.') }}</small></span>
+        </label>
+        <label class="push-switch">
+          <input type="checkbox" :checked="push.settings.quizGraded" @change="updatePushSettings({ quizGraded: $event.target.checked })" />
+          <span>{{ $t('Quizen din er rettet') }}<small>{{ $t('Når alle svarene dine er sjekket og poengsummen er klar.') }}</small></span>
+        </label>
+      </div>
+      <div v-if="push.error" class="banner error" style="margin-top:10px;">{{ push.error }}</div>
     </div>
 
     <div class="field" style="margin-top:32px; padding-top:24px; border-top:1px solid var(--border);">
@@ -96,6 +125,7 @@ import toast from '../services/toast'
 import DeleteAccountModal from '../components/DeleteAccountModal.vue'
 import PaletteSwitcher from '../components/PaletteSwitcher.vue'
 import { PALETTES, palette } from '../services/palette'
+import { enablePush, push, updatePushSettings } from '../services/push'
 
 const router = useRouter()
 const currentPaletteName = computed(() => PALETTES.find(p => p.id === palette.value)?.name || '')
@@ -196,6 +226,10 @@ async function deleteAccount(password) {
 <style scoped>
 .palette-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-1); min-width: 0; }
 .palette-name { font-weight: 600; }
+.push-switches { display: grid; gap: 12px; }
+.push-switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--text); text-transform: none; letter-spacing: normal; margin: 0; }
+.push-switch input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--gold); }
+.push-switch small { display: block; font-weight: 400; color: var(--text-dim); font-size: 0.85rem; }
 .display-name-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .password-grid { display: grid; gap: 14px; margin-bottom: 16px; }
 .password-label { display: grid; gap: 6px; font-size: 0.85rem; color: var(--text-dim); }
