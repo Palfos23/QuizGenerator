@@ -36,6 +36,11 @@ public class QuestionDto {
     private Boolean topical;
     private java.time.LocalDate topicalUntil;
 
+    // Other answers the daily quiz accepts (normalised). Only filled in for the admin question bank;
+    // null on save means "leave them as they are".
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private java.util.List<String> alternatives;
+
     // labelIds is what the admin form sends when saving; labelNames is what
     // display views (QuestionCard, quiz generator) read to show the actual
     // tag text - both populated on read, only labelIds used on write.
@@ -43,6 +48,14 @@ public class QuestionDto {
     private java.util.List<String> labelNames = new java.util.ArrayList<>();
 
     public QuestionDto() {
+    }
+
+    public java.util.List<String> getAlternatives() {
+        return alternatives;
+    }
+
+    public void setAlternatives(java.util.List<String> alternatives) {
+        this.alternatives = alternatives;
     }
 
     public Boolean getTopical() {

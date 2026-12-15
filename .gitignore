@@ -22,3 +22,6 @@ promo-video/
 # Local environment (frontend/.env.example is the committed template)
 .env
 .env.local
+
+# Local Bullseye data sets (country stats) - generated, not part of the app
+bullseye-data/

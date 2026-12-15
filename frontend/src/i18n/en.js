@@ -2418,6 +2418,7 @@ export default {
  "Svarene hentes fra emner i denne kategorien, f.eks. \"Football\"-spillere etter navn.": "Answers are drawn from Subjects in this category, e.g. \"Football\" players by name.",
  "Svaret deres": "Their answer",
  "Svaret kan endre seg over tid": "Answer could change over time",
+ "Godtas automatisk i daglig quiz. Store/små bokstaver, aksenter og tegnsetting spiller ingen rolle.": "Accepted automatically in the daily quiz. Upper/lower case, accents and punctuation don't matter.",
  "Svarkilde": "Answers source",
  "Svart så langt denne runden": "Answered so far this round",
  "Svar§AdminBullseyeViewM": "Answers",

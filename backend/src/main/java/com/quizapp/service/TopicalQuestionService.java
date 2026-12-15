@@ -2,10 +2,8 @@ package com.quizapp.service;
 
 import com.quizapp.dto.TopicalQuestionDto;
 import com.quizapp.exception.ResourceNotFoundException;
-import com.quizapp.model.DailyQuizAnswerRule;
 import com.quizapp.model.Language;
 import com.quizapp.model.Question;
-import com.quizapp.repository.DailyQuizAnswerRuleRepository;
 import com.quizapp.repository.DailyQuizSetRepository;
 import com.quizapp.repository.QuestionRepository;
 import org.springframework.stereotype.Service;
@@ -15,7 +13,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,13 +36,13 @@ public class TopicalQuestionService {
 
     private final QuestionRepository questionRepository;
     private final DailyQuizSetRepository setRepository;
-    private final DailyQuizAnswerRuleRepository ruleRepository;
+    private final AnswerAlternativesService alternativesService;
 
     public TopicalQuestionService(QuestionRepository questionRepository, DailyQuizSetRepository setRepository,
-                                  DailyQuizAnswerRuleRepository ruleRepository) {
+                                  AnswerAlternativesService alternativesService) {
         this.questionRepository = questionRepository;
         this.setRepository = setRepository;
-        this.ruleRepository = ruleRepository;
+        this.alternativesService = alternativesService;
     }
 
     /** The day (if any) each of these questions is in a daily quiz. */
@@ -133,7 +130,7 @@ public class TopicalQuestionService {
         if (usedOn(List.of(id)).containsKey(id)) {
             throw new IllegalArgumentException("Spørsmålet er brukt i en daglig quiz og kan ikke slettes. Bytt det ut i morgendagens quiz først hvis det er der.");
         }
-        ruleRepository.deleteAll(ruleRepository.findByQuestionIdIn(List.of(id)));
+        alternativesService.deleteFor(id);
         questionRepository.delete(q);
     }
 
@@ -167,29 +164,12 @@ public class TopicalQuestionService {
         return s == null ? "" : s.trim();
     }
 
-    /** Other answers that count as right: stored as remembered "correct" answer rules, like the review page does. */
     private void saveAlternatives(Long questionId, List<String> alternatives) {
-        Set<String> wanted = (alternatives == null ? List.<String>of() : alternatives).stream()
-                .map(AnswerText::key).filter(k -> !k.isEmpty() && k.length() <= DailyQuizAnswerRule.MAX_TEXT_LENGTH)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        List<DailyQuizAnswerRule> existing = ruleRepository.findByQuestionIdIn(List.of(questionId));
-        ruleRepository.deleteAll(existing.stream().filter(r -> r.isCorrect() && !wanted.contains(r.getNormalizedText())).collect(Collectors.toList()));
-        Set<String> have = existing.stream().filter(DailyQuizAnswerRule::isCorrect).map(DailyQuizAnswerRule::getNormalizedText).collect(Collectors.toSet());
-        for (String key : wanted) {
-            if (have.contains(key)) continue;
-            DailyQuizAnswerRule rule = existing.stream().filter(r -> r.getNormalizedText().equals(key)).findFirst().orElseGet(DailyQuizAnswerRule::new);
-            rule.setQuestionId(questionId);
-            rule.setNormalizedText(key);
-            rule.setCorrect(true);
-            ruleRepository.save(rule);
-        }
+        alternativesService.save(questionId, alternatives);
     }
 
     private Map<Long, List<String>> alternatives(Collection<Long> ids) {
-        if (ids.isEmpty()) return Map.of();
-        return ruleRepository.findByQuestionIdIn(ids).stream().filter(DailyQuizAnswerRule::isCorrect)
-                .collect(Collectors.groupingBy(DailyQuizAnswerRule::getQuestionId,
-                        Collectors.mapping(DailyQuizAnswerRule::getNormalizedText, Collectors.toList())));
+        return alternativesService.forQuestions(ids);
     }
 
     private TopicalQuestionDto.Item item(Question q) {

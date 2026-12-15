@@ -23,11 +23,12 @@ import java.util.Set;
 
 /**
  * Expects a CSV with a header row containing (case-insensitive, any order):
- * question, category, difficulty, language, answer, and optionally couldChange.
+ * question, category, difficulty, language, answer, and optionally couldChange and alternatives (other answers the
+ * daily quiz accepts, separated by "|").
  *
  * Example:
- *   question,category,difficulty,language,answer,couldChange
- *   "What is the capital of Italy?",Geography,2,EN,Rome,false
+ *   question,category,difficulty,language,answer,couldChange,alternatives
+ *   "What is the capital of Italy?",Geography,2,EN,Rome,false,Roma
  */
 @Service
 public class QuestionImportService {
@@ -36,15 +37,18 @@ public class QuestionImportService {
     private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     private final QuestionRepository questionRepository;
+    private final AnswerAlternativesService alternativesService;
 
-    public QuestionImportService(QuestionRepository questionRepository) {
+    public QuestionImportService(QuestionRepository questionRepository, AnswerAlternativesService alternativesService) {
         this.questionRepository = questionRepository;
+        this.alternativesService = alternativesService;
     }
 
     @Transactional
     public ImportResultDto importCsv(MultipartFile file) {
         ImportResultDto result = new ImportResultDto();
         List<Question> toSave = new ArrayList<>();
+        List<List<String>> alternatives = new ArrayList<>();
 
         try (Reader reader = openStrippingBom(file)) {
             CSVFormat format = CSVFormat.DEFAULT.builder()
@@ -57,7 +61,10 @@ public class QuestionImportService {
             try (CSVParser parser = new CSVParser(reader, format)) {
                 for (CSVRecord record : parser) {
                     try {
-                        toSave.add(parseRow(record));
+                        Question question = parseRow(record);
+                        List<String> alts = parseAlternatives(record);
+                        toSave.add(question);
+                        alternatives.add(alts);
                     } catch (RowValidationException e) {
                         result.setSkipped(result.getSkipped() + 1);
                         result.getErrors().add("Rad " + record.getRecordNumber() + ": " + e.getMessage());
@@ -71,7 +78,10 @@ public class QuestionImportService {
             throw new IllegalArgumentException("Kunne ikke tolke CSV-filen: " + e.getMessage());
         }
 
-        questionRepository.saveAll(toSave);
+        List<Question> saved = questionRepository.saveAll(toSave);
+        for (int i = 0; i < saved.size(); i++) {
+            if (!alternatives.get(i).isEmpty()) alternativesService.save(saved.get(i).getId(), alternatives.get(i));
+        }
         result.setImported(toSave.size());
         return result;
     }
@@ -140,6 +150,19 @@ public class QuestionImportService {
         question.setAnswer(answer.trim());
         question.setCouldChange(couldChange);
         return question;
+    }
+
+    /** The optional "alternatives" column: answers separated by "|", checked here so a too-long one only skips its row. */
+    private List<String> parseAlternatives(CSVRecord record) {
+        String raw = safeGet(record, "alternatives");
+        if (isBlank(raw)) return List.of();
+        List<String> alts = java.util.Arrays.stream(raw.split("\\|")).map(String::trim).filter(a -> !a.isEmpty()).toList();
+        try {
+            AnswerAlternativesService.keys(alts);
+        } catch (IllegalArgumentException e) {
+            throw new RowValidationException("\"alternatives\": " + e.getMessage());
+        }
+        return alts;
     }
 
     private String safeGet(CSVRecord record, String column) {

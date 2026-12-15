@@ -54,6 +54,15 @@
       </div>
 
       <div class="field">
+        <label>{{ $t('Andre svar som er riktige') }} <span class="picker-hint">{{ $t('ett per linje - valgfritt') }}</span>
+          <textarea v-model="alternativesText" rows="2" :disabled="!alternativesLoaded" data-testid="question-alternatives"></textarea>
+        </label>
+        <div style="color:var(--text-dim); font-size:0.8rem; margin-top:2px;">
+          {{ $t('Godtas automatisk i daglig quiz. Store/små bokstaver, aksenter og tegnsetting spiller ingen rolle.') }}
+        </div>
+      </div>
+
+      <div class="field">
         <label>{{ $t('Bilde-URL') }} <span class="picker-hint">{{ $t('valgfritt - vises for spillerne og tas med i PDF-nedlastinger') }}</span><input type="text" v-model="local.photoUrl" placeholder="https://…" /></label>
         <div class="photo-upload-row">
           <PhotoUploadButton @uploaded="url => local.photoUrl = url" />
@@ -128,6 +137,12 @@ const local = reactive(props.question
       labelIds: []
     })
 
+// Accepted answers are edited as one per line; the server stores them normalised. Some callers (the daily quiz
+// question list) open this with a question that has no `alternatives` - then they're fetched, and until they
+// are, none are sent, so saving never wipes them (the server keeps them when the field is missing).
+const alternativesText = ref((props.question?.alternatives || []).join('\n'))
+const alternativesLoaded = ref(!isEdit || Array.isArray(props.question?.alternatives))
+
 // Categories aren't a managed entity like Grid/Tension categories - just
 // whatever strings already exist on questions - so this is a combo box, not
 // a strict dropdown: pick an existing one, or "+ Add new category…" to type
@@ -171,6 +186,15 @@ onMounted(async () => {
     // non-critical - the label picker just stays empty
   }
   await loadCategories()
+  if (!alternativesLoaded.value) {
+    try {
+      const full = await api.adminGetQuestion(local.id)
+      alternativesText.value = (full.alternatives || []).join('\n')
+      alternativesLoaded.value = true
+    } catch (e) {
+      // leave them as they are on the server
+    }
+  }
 })
 
 function toggleLabel(id) {
@@ -189,9 +213,15 @@ async function save() {
 
   saving.value = true
   try {
+    const payload = { ...local }
+    if (alternativesLoaded.value) {
+      payload.alternatives = alternativesText.value.split('\n').map(s => s.trim()).filter(Boolean)
+    } else {
+      delete payload.alternatives
+    }
     const saved = isEdit
-      ? await api.adminUpdateQuestion(local.id, local)
-      : await api.adminCreateQuestion(local)
+      ? await api.adminUpdateQuestion(local.id, payload)
+      : await api.adminCreateQuestion(payload)
     emit('saved', saved)
   } catch (e) {
     localError.value = e.response?.data?.message || _t('Kunne ikke lagre spørsmålet.')

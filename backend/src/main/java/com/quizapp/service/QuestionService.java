@@ -20,16 +20,21 @@ public class QuestionService {
 
     private final QuestionRepository questionRepository;
     private final QuestionLabelRepository questionLabelRepository;
+    private final AnswerAlternativesService alternativesService;
 
-    public QuestionService(QuestionRepository questionRepository, QuestionLabelRepository questionLabelRepository) {
+    public QuestionService(QuestionRepository questionRepository, QuestionLabelRepository questionLabelRepository,
+                           AnswerAlternativesService alternativesService) {
         this.questionRepository = questionRepository;
         this.questionLabelRepository = questionLabelRepository;
+        this.alternativesService = alternativesService;
     }
 
+    /** The whole bank for the admin list, each question with its accepted answers. */
     @Transactional(readOnly = true)
     public List<QuestionDto> findAll() {
+        Map<Long, List<String>> alternatives = alternativesService.all();
         return questionRepository.findAllWithLabels().stream()
-                .map(QuestionMapper::toDto)
+                .map(q -> withAlternatives(QuestionMapper.toDto(q), alternatives))
                 .collect(Collectors.toList());
     }
 
@@ -37,7 +42,12 @@ public class QuestionService {
     public QuestionDto findById(Long id) {
         Question question = questionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ikke spørsmål med id " + id));
-        return QuestionMapper.toDto(question);
+        return withAlternatives(QuestionMapper.toDto(question), alternativesService.forQuestions(List.of(id)));
+    }
+
+    private static QuestionDto withAlternatives(QuestionDto dto, Map<Long, List<String>> alternatives) {
+        dto.setAlternatives(alternatives.getOrDefault(dto.getId(), List.of()));
+        return dto;
     }
 
     @Transactional(readOnly = true)
@@ -137,7 +147,8 @@ public class QuestionService {
         Question question = QuestionMapper.toEntity(dto);
         question.setLabels(resolveLabels(dto.getLabelIds()));
         Question saved = questionRepository.save(question);
-        return QuestionMapper.toDto(saved);
+        if (dto.getAlternatives() != null) alternativesService.save(saved.getId(), dto.getAlternatives());
+        return withAlternatives(QuestionMapper.toDto(saved), alternativesService.forQuestions(List.of(saved.getId())));
     }
 
     @Transactional
@@ -159,7 +170,8 @@ public class QuestionService {
         }
 
         Question saved = questionRepository.save(existing);
-        return QuestionMapper.toDto(saved);
+        if (dto.getAlternatives() != null) alternativesService.save(saved.getId(), dto.getAlternatives());
+        return withAlternatives(QuestionMapper.toDto(saved), alternativesService.forQuestions(List.of(saved.getId())));
     }
 
     @Transactional
@@ -168,6 +180,7 @@ public class QuestionService {
             throw new ResourceNotFoundException("Fant ikke spørsmål med id " + id);
         }
         questionRepository.deleteById(id);
+        alternativesService.deleteFor(id);
     }
 
     /**
