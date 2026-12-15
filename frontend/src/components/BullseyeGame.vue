@@ -45,6 +45,7 @@
           :style="{ borderColor: p.color }"
         >
           <strong>{{ p.name }}</strong>
+          <div v-if="pointsMode" style="color:var(--text-dim); font-size:0.78rem;">{{ $t('{0} poeng¦{0} poeng', [totals[p.name] || 0]) }}</div>
           <div class="tension-player-answer">{{ answerTextFor(p.name) || $t('— venter —') }}</div>
         </div>
       </div>
@@ -67,12 +68,18 @@
           :fmt="fmt"
         />
 
+        <div v-if="pointsMode && readyForNextRound" class="bullseye-standings">
+          <h3 style="text-align:center; margin:16px 0 0;">{{ $t('Stilling') }}</h3>
+          <p style="text-align:center; color:var(--text-dim); font-size:0.85rem; margin:2px 0 0;">{{ $t('Færrest poeng vinner') }}</p>
+          <ScoreSquares :rows="standingRows" lower-is-better :mark-bad="false" :unit="$t('poeng')" />
+        </div>
+
         <div style="text-align:center; margin-top:16px;">
           <button v-if="revealIndex < rankedAnswers.length" class="btn btn-secondary" @click="skipReveal">
             {{ $t('Hopp over avsløringen') }}
           </button>
           <button v-else-if="readyForNextRound" class="btn btn-primary" @click="nextRound">
-            {{ activePlayers.length <= 2 ? $t('Fullfør spillet') : $t('Neste runde') }}
+            {{ isLastRound ? $t('Fullfør spillet') : $t('Neste runde') }}
           </button>
         </div>
       </div>
@@ -101,20 +108,29 @@ import toast from '../services/toast'
 import passAndPlayState from '../services/passAndPlayState'
 import BullseyeReveal from './BullseyeReveal.vue'
 import { formatNumber, sportLabel, formatLastUpdated } from '../constants'
+import { sharedRanks } from '../composables/sharedRanks'
 import BullseyeAnswerModal from './BullseyeAnswerModal.vue'
 import LoadingState from './LoadingState.vue'
+import ScoreSquares from './ScoreSquares.vue'
 
 const props = defineProps({
   players: { type: Array, required: true }, // [{ name, color }]
   excludeCategories: { type: Array, default: () => [] },
   mode: { type: String, default: 'random' }, // 'random' | 'manual'
-  questions: { type: Array, default: () => [] } // pre-chosen, mode === 'manual' only - one per round, in order
+  questions: { type: Array, default: () => [] }, // pre-chosen, mode === 'manual' only - one per round, in order
+  // 'elimination': farthest off is out each round, N-1 rounds. 'points': nobody's out, one round per
+  // player, placement points each round (1 for closest; equal distances share the better place: 1, 2, 2, 4),
+  // fewest points in total wins.
+  scoring: { type: String, default: 'elimination' }
 })
 const emit = defineEmits(['gameOver'])
 
 const activePlayers = ref([...props.players])
 const roundIndex = ref(0)
-const totalRounds = computed(() => props.players.length - 1)
+const pointsMode = computed(() => props.scoring === 'points')
+const totalRounds = computed(() => pointsMode.value ? props.players.length : props.players.length - 1)
+const totals = ref({}) // points mode: name -> placement points from every finished round
+const isLastRound = computed(() => pointsMode.value ? roundIndex.value + 1 >= totalRounds.value : activePlayers.value.length <= 2)
 const chosenQuestions = ref([]) // [{id}] used so far this game, for excludeIds
 const roundChoices = ref([])
 const loadingChoices = ref(false)
@@ -170,8 +186,26 @@ const rankedAnswers = computed(() => {
 // The same answers in the shape the shared reveal takes (see BullseyeReveal.vue).
 const revealResults = computed(() => rankedAnswers.value.map(a => ({
   key: a.player, player: a.player, guess: a.name, statValue: a.statValue, distance: a.distance,
-  eliminated: a.player === eliminatedThisRound.value?.player
+  eliminated: a.player === eliminatedThisRound.value?.player,
+  placement: pointsMode.value ? roundPlacements.value[a.player] : undefined
 })))
+
+// Points mode: this round's shared place per player (= the points it scores). rankedAnswers is already
+// closest first; an equal distance shares the place before it, the next one skips ahead (1, 2, 2, 4).
+const roundPlacements = computed(() => {
+  const out = {}
+  const ranks = sharedRanks(rankedAnswers.value, a => a.distance)
+  rankedAnswers.value.forEach((a, i) => { out[a.player] = ranks[i] })
+  return out
+})
+
+// Standings once the round is revealed, this round's points included - fewest first.
+const standingRows = computed(() => props.players
+  .map(p => {
+    const delta = roundPlacements.value[p.name] || 0
+    return { key: p.name, name: p.name, color: p.color, value: (totals.value[p.name] || 0) + delta, delta }
+  })
+  .sort((a, b) => a.value - b.value))
 const revealTruth = computed(() => bullseyeAnswersWithFoundState.value.map(e => ({
   key: e.athleteId ?? e.athleteName, name: e.athleteName, statValue: e.statValue, distance: e.distance, foundBy: e.foundBy
 })))
@@ -179,7 +213,7 @@ const revealTruth = computed(() => bullseyeAnswersWithFoundState.value.map(e => 
 // Farthest off is eliminated; ties broken by whoever answered earliest this
 // round - keeps exactly one elimination per round.
 const eliminatedThisRound = computed(() => {
-  if (!rankedAnswers.value.length) return null
+  if (pointsMode.value || !rankedAnswers.value.length) return null
   return [...rankedAnswers.value].sort((a, b) => b.distance - a.distance || a.submissionIndex - b.submissionIndex)[0]
 })
 
@@ -255,6 +289,15 @@ function scheduleReveal() {
     return
   }
 
+  // Nobody's out in the points variant - no safe/eliminated flourish, just one answer at a time.
+  if (pointsMode.value) {
+    revealTimer = setTimeout(() => {
+      revealIndex.value += 1
+      scheduleReveal()
+    }, REVEAL_STEP_MS)
+    return
+  }
+
   if (remaining >= 3) {
     revealTimer = setTimeout(() => {
       revealIndex.value += 1
@@ -313,6 +356,26 @@ function buildFinalScores() {
 }
 
 function nextRound() {
+  if (pointsMode.value) {
+    const next = { ...totals.value }
+    Object.entries(roundPlacements.value).forEach(([name, pts]) => { next[name] = (next[name] || 0) + pts })
+    totals.value = next
+    showTruth.value = false
+    if (roundIndex.value + 1 >= totalRounds.value) {
+      emit('gameOver', props.players.map(p => [p.name, totals.value[p.name] || 0]), { pointsMode: true })
+      return
+    }
+    roundIndex.value += 1
+    roundAnswers.value = []
+    revealed.value = false
+    revealIndex.value = 0
+    currentTurnIdx.value = 0
+    readyForNextRound.value = false
+    roundState.value = null
+    startRound()
+    return
+  }
+
   const eliminatedName = eliminatedThisRound.value?.player
   if (eliminatedName) {
     eliminationOrder.value = [...eliminationOrder.value, eliminatedName]
@@ -399,11 +462,12 @@ async function loadRoundState(id) {
 }
 
 function progressIdentity() {
-  return { playerNames: props.players.map(p => p.name) }
+  return { playerNames: props.players.map(p => p.name), scoring: props.scoring }
 }
 
 function identityMatches(saved) {
   return JSON.stringify(saved.playerNames) === JSON.stringify(progressIdentity().playerNames)
+    && (saved.scoring || 'elimination') === props.scoring
 }
 
 function saveProgress() {
@@ -412,6 +476,7 @@ function saveProgress() {
     activePlayerNames: activePlayers.value.map(p => p.name),
     roundIndex: roundIndex.value,
     eliminationOrder: eliminationOrder.value,
+    totals: totals.value,
     chosenQuestionIds: chosenQuestions.value.map(q => q.id)
   })
 }
@@ -429,12 +494,13 @@ function initGame() {
     activePlayers.value = saved.activePlayerNames.map(name => props.players.find(p => p.name === name)).filter(Boolean)
     roundIndex.value = saved.roundIndex
     eliminationOrder.value = saved.eliminationOrder || []
+    totals.value = saved.totals || {}
     chosenQuestions.value = (saved.chosenQuestionIds || []).map(id => ({ id }))
   }
   startRound()
 }
 
-watch([roundIndex, activePlayers, eliminationOrder, chosenQuestions], saveProgress, { deep: true })
+watch([roundIndex, activePlayers, eliminationOrder, totals, chosenQuestions], saveProgress, { deep: true })
 
 onMounted(initGame)
 </script>

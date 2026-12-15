@@ -165,7 +165,7 @@
             :src="tileImage(e)"
             alt=""
             class="grid-tile-logo"
-            :class="{ 'is-photo': e.athletePhotoUrl, 'is-fit': state.fitImages && e.athletePhotoUrl }"
+            :class="{ 'is-photo': !!e.athletePhotoUrl, 'is-fit': state.fitImages && !!e.athletePhotoUrl }"
           />
           <div
             v-if="e.hintValue != null || e.hintLabel"

@@ -45,7 +45,7 @@
         class="bullseye-row"
         :class="idx < revealCount ? markState(r) : 'hidden'"
       >
-        <span class="bullseye-row-rank">{{ idx < revealCount ? idx + 1 : '?' }}</span>
+        <span class="bullseye-row-rank">{{ idx < revealCount ? (r.placement ?? idx + 1) : '?' }}</span>
         <span class="bullseye-row-main">
           <template v-if="idx < revealCount">
             <strong>{{ r.player }}</strong>
@@ -53,7 +53,10 @@
           </template>
           <span v-else class="bullseye-row-guess">{{ $t('Skjult til avsløringen') }}</span>
         </span>
-        <span v-if="idx < revealCount" class="bullseye-row-chip">
+        <span v-if="idx < revealCount && r.placement != null" class="bullseye-row-chip">
+          <template v-if="r.distance === 0">{{ $t('Blink!') }} · </template><template v-else>{{ fmt(r.distance) }} {{ $t('unna') }} · </template>{{ $t('+{0} poeng¦+{0} poeng', [r.placement]) }}
+        </span>
+        <span v-else-if="idx < revealCount" class="bullseye-row-chip">
           <template v-if="r.distance === 0">{{ $t('Blink!') }}</template>
           <template v-else-if="r.eliminated">{{ $t('Ute · {0}', [fmt(r.distance)]) }}</template>
           <template v-else>{{ fmt(r.distance) }} {{ $t('unna') }}</template>
@@ -71,7 +74,9 @@ import { computed } from 'vue'
 // list (closest first) with how far off each was - and who's out.
 const props = defineProps({
   target: { type: Number, required: true },
-  // closest first: [{ key, player, guess, statValue, distance, eliminated }]
+  // closest first: [{ key, player, guess, statValue, distance, eliminated, placement? }] - placement is
+  // set only in the no-elimination points variant: the shared place this round (1, 2, 2, 4), which is
+  // also the points it scores, shown in place of the plain row number.
   results: { type: Array, default: () => [] },
   revealCount: { type: Number, default: 0 },
   // the closest possible answer(s): [{ key, name, statValue, distance, foundBy }]

@@ -32,6 +32,19 @@ public class BullseyeParticipantState {
     @Column(name = "eliminated_at_round")
     private Integer eliminatedAtRound;
 
+    // Points variant only (see GameRoom.bullseyePointsMode): running total of
+    // placement points (1 for closest, 2 for next, ...). Lowest total wins.
+    @Column(name = "points", nullable = false, columnDefinition = "integer not null default 0")
+    private int points = 0;
+
+    public int getPoints() {
+        return points;
+    }
+
+    public void setPoints(int points) {
+        this.points = points;
+    }
+
     public Long getId() {
         return id;
     }

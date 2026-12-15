@@ -19,6 +19,7 @@
           :style="{ borderColor: p.color, opacity: p.eliminated ? 0.5 : (p.connected === false && p.participantId !== props.yourParticipantId ? 0.55 : 1) }"
         >
           <strong>{{ p.name }}<template v-if="p.eliminated"> ❌</template></strong>
+          <div v-if="state.pointsMode" style="color:var(--text-dim); font-size:0.78rem;">{{ $t('{0} poeng¦{0} poeng', [p.points || 0]) }}</div>
           <span v-if="p.connected === false && p.participantId !== props.yourParticipantId" class="tag offline" style="display:block; margin-top:4px;">{{ $t('Frakoblet§OnlineBullseyeGameT') }}</span>
           <div class="tension-player-answer">{{ p.answered ? $t('✓ svart') : (p.eliminated ? $t('ute§OnlineBullseyeGameM') : $t('— venter —')) }}</div>
         </div>
@@ -59,6 +60,12 @@
             :show-truth="revealIndex >= (state.roundResults?.length || 0)"
             :fmt="fmt"
           />
+
+          <div v-if="state.pointsMode && revealIndex >= (state.roundResults?.length || 0)" class="bullseye-standings">
+            <h3 style="text-align:center; margin:16px 0 0;">{{ $t('Stilling') }}</h3>
+            <p style="text-align:center; color:var(--text-dim); font-size:0.85rem; margin:2px 0 0;">{{ $t('Færrest poeng vinner') }}</p>
+            <ScoreSquares :rows="standingRows" lower-is-better :mark-bad="false" :unit="$t('poeng')" />
+          </div>
 
           <div style="text-align:center; margin-top:16px;">
             <button v-if="revealIndex < (state.roundResults?.length || 0)" class="btn btn-secondary" @click="skipReveal">
@@ -104,6 +111,7 @@ import toast from '../services/toast'
 import LoadingState from './LoadingState.vue'
 import BullseyeAnswerModal from './BullseyeAnswerModal.vue'
 import BullseyeReveal from './BullseyeReveal.vue'
+import ScoreSquares from './ScoreSquares.vue'
 import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatNumber } from '../constants'
@@ -141,12 +149,24 @@ const currentTurnName = computed(() =>
   state.value?.players.find(p => p.participantId === state.value.currentTurnParticipantId)?.name || '…'
 )
 
-// The round's results in the shape the shared reveal takes (see BullseyeReveal.vue); the server
-// already sends them closest first.
-const revealResults = computed(() => (state.value?.roundResults || []).map(r => ({
-  key: r.participantId, player: r.name, guess: r.guessedName, statValue: r.statValue, distance: r.distance,
-  eliminated: !!r.eliminatedThisRound
-})))
+// The round's results in the shape the shared reveal takes (see BullseyeReveal.vue). In the points
+// variant they're put closest first (by the server's shared placement), so the place shown next to
+// each row is the points it scored.
+const revealResults = computed(() => {
+  const rows = (state.value?.roundResults || []).map(r => ({
+    key: r.participantId, player: r.name, guess: r.guessedName, statValue: r.statValue, distance: r.distance,
+    eliminated: !!r.eliminatedThisRound, placement: state.value?.pointsMode ? r.placement : undefined
+  }))
+  return state.value?.pointsMode ? rows.sort((a, b) => a.distance - b.distance) : rows
+})
+
+// Points variant: standings with this round's points already added by the server - fewest first.
+const standingRows = computed(() => {
+  const delta = Object.fromEntries((state.value?.roundResults || []).map(r => [r.participantId, r.placement || 0]))
+  return (state.value?.players || [])
+    .map(p => ({ key: p.participantId, name: p.name, color: p.color, value: p.points || 0, delta: delta[p.participantId] || 0 }))
+    .sort((a, b) => a.value - b.value)
+})
 const revealTruth = computed(() => (state.value?.bullseyeAnswers || []).map(e => ({
   key: e.athleteId ?? e.athleteName, name: e.athleteName, statValue: e.statValue, distance: e.distance, foundBy: e.foundBy
 })))
@@ -179,8 +199,10 @@ function applyState(fresh) {
   wasRevealed = fresh.roundRevealed
   if (fresh.finished) {
     stopPolling()
-    const scores = fresh.players.map(p => [p.name, p.eliminatedAtRound ?? fresh.players.length, p.color])
-    emit('gameOver', scores)
+    const scores = fresh.pointsMode
+      ? fresh.players.map(p => [p.name, p.points || 0, p.color])
+      : fresh.players.map(p => [p.name, p.eliminatedAtRound ?? fresh.players.length, p.color])
+    emit('gameOver', scores, { pointsMode: !!fresh.pointsMode })
   }
 }
 

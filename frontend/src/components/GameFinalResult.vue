@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <ScoreSquares :rows="rows" :lower-is-better="lowerIsBetter" :unit="unit" />
+    <ScoreSquares :rows="rows" :lower-is-better="lowerIsBetter" :mark-bad="markBad" :unit="unit" />
 
     <div class="gfr-actions"><slot /></div>
   </div>
@@ -30,6 +30,7 @@ const props = defineProps({
   /** best first: [{ key?, name, value, color? }] */
   rows: { type: Array, required: true },
   lowerIsBetter: { type: Boolean, default: false },
+  markBad: { type: Boolean, default: true },
   unit: { type: String, default: '' },
   title: { type: String, default: '' }
 })

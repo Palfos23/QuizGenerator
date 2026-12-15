@@ -93,6 +93,19 @@ public class BullseyeOnlineService {
         roomService.removeParticipant(room, participantId);
     }
 
+    /**
+     * Picks the room's variant at create time (see RoomController#create). The
+     * points variant ("uten eliminasjon"): nobody is knocked out, there's one
+     * round per player, and each round hands out placement points - 1 for the
+     * closest guess, 2 for the next, and so on, with equal distances sharing the
+     * better place (1, 2, 2, 4). Lowest total after the last round wins.
+     */
+    @Transactional
+    public void setPointsMode(GameRoom room, boolean pointsMode) {
+        room.setBullseyePointsMode(pointsMode);
+        gameRoomRepository.save(room);
+    }
+
     @Transactional
     public void startGame(GameRoom room, String requestingEmail) {
         if (!room.getHostEmail().equals(requestingEmail)) {
@@ -105,7 +118,8 @@ public class BullseyeOnlineService {
 
         // Exactly one elimination per round, so a game with N players always
         // needs N-1 rounds - only known now that the roster's actually final.
-        int roundCount = playerCount - 1;
+        // The points variant eliminates nobody and plays one round per player.
+        int roundCount = room.isBullseyePointsMode() ? playerCount : playerCount - 1;
         List<Long> eligible = new ArrayList<>(bullseyeQuestionRepository.findBattleEligibleIds());
         if (eligible.size() < roundCount) {
             throw new IllegalStateException(
@@ -139,6 +153,7 @@ public class BullseyeOnlineService {
         dto.setRoomCode(room.getRoomCode());
         dto.setStatus(room.getStatus());
         dto.setYourParticipantId(me.getId());
+        dto.setPointsMode(room.isBullseyePointsMode());
 
         if (room.getStatus() == RoomStatus.WAITING) {
             return dto;
@@ -211,25 +226,40 @@ public class BullseyeOnlineService {
             int statValue = (matched != null && matched.getStatValue() != null) ? matched.getStatValue() : 0;
             withDistance.add(Map.entry(answer, Math.abs(statValue - question.getTargetValue())));
         }
+        boolean pointsMode = room.isBullseyePointsMode();
         // Farthest first so the loser (index 0) and tie-break (earliest submission,
         // already guaranteed by findByRoomState_IdOrderByIdAsc's input order,
         // preserved by List.sort's stability) are both easy to read off.
         withDistance.sort((a, b) -> b.getValue() - a.getValue());
-        BullseyeRoundAnswer eliminatedAnswer = withDistance.get(0).getKey();
+        // Nobody's eliminated in the points variant.
+        BullseyeRoundAnswer eliminatedAnswer = pointsMode ? null : withDistance.get(0).getKey();
+        Map<Long, Integer> placements = pointsMode ? sharedPlacements(withDistance) : Collections.emptyMap();
 
         List<BullseyeOnlineResultDto> results = new ArrayList<>();
         for (Map.Entry<BullseyeRoundAnswer, Integer> entry : withDistance) {
             BullseyeRoundAnswer answer = entry.getKey();
             BullseyeEntryViewDto matched = entryByName.get(answer.getGuessedName().trim().toLowerCase());
             int statValue = (matched != null && matched.getStatValue() != null) ? matched.getStatValue() : 0;
-            results.add(new BullseyeOnlineResultDto(
+            BullseyeOnlineResultDto result = new BullseyeOnlineResultDto(
                     answer.getParticipant().getId(), answer.getParticipant().getDisplayName(), answer.getGuessedName(),
-                    statValue, entry.getValue(), answer == eliminatedAnswer));
+                    statValue, entry.getValue(), answer == eliminatedAnswer);
+            if (pointsMode) result.setPlacement(placements.get(answer.getParticipant().getId()));
+            results.add(result);
         }
         dto.setRoundResults(results);
         dto.setBullseyeAnswers(computeTruth(question, roundAnswers));
 
-        if (!state.isRoundResolved()) {
+        if (!state.isRoundResolved() && pointsMode) {
+            for (BullseyeParticipantState ps : participantStates) {
+                Integer placement = placements.get(ps.getParticipant().getId());
+                if (placement == null) continue;
+                ps.setPoints(ps.getPoints() + placement);
+                participantStateRepository.save(ps);
+            }
+            state.setRoundResolved(true);
+            roomStateRepository.save(state);
+            dto.setPlayers(toPlayerDtos(participantStateRepository.findByRoomState_Id(state.getId()), answeredIds));
+        } else if (!state.isRoundResolved()) {
             BullseyeParticipantState eliminatedState = participantStates.stream()
                     .filter(ps -> ps.getParticipant().getId().equals(eliminatedAnswer.getParticipant().getId()))
                     .findFirst().orElse(null);
@@ -319,6 +349,27 @@ public class BullseyeOnlineService {
         return getState(room, requestingEmail);
     }
 
+    /**
+     * Points variant: participantId -> this round's placement, which is also the
+     * points it scores. Shared places for equal distances, the next distinct one
+     * skipping ahead (standard competition ranking: 1, 2, 2, 4) - so a tie never
+     * costs either player anything compared with an outright win of that place,
+     * and the order people answered in plays no part.
+     */
+    static Map<Long, Integer> sharedPlacements(List<Map.Entry<BullseyeRoundAnswer, Integer>> withDistance) {
+        List<Map.Entry<BullseyeRoundAnswer, Integer>> closestFirst = new ArrayList<>(withDistance);
+        closestFirst.sort(Comparator.comparingInt(Map.Entry::getValue));
+        Map<Long, Integer> out = new HashMap<>();
+        int place = 0;
+        for (int i = 0; i < closestFirst.size(); i++) {
+            if (i == 0 || !closestFirst.get(i).getValue().equals(closestFirst.get(i - 1).getValue())) {
+                place = i + 1;
+            }
+            out.put(closestFirst.get(i).getKey().getParticipant().getId(), place);
+        }
+        return out;
+    }
+
     // The actual best possible answer(s) in the whole pool, annotated with who
     // (if anyone) guessed each one - mirrors BullseyeGame.vue's
     // bullseyeAnswersWithFoundState computed value, just built server-side here.
@@ -380,7 +431,7 @@ public class BullseyeOnlineService {
         return states.stream().map(ps -> new BullseyeOnlinePlayerDto(
                 ps.getParticipant().getId(), ps.getParticipant().getDisplayName(), ps.getParticipant().getColor(),
                 roomService.isConnected(ps.getParticipant()), answeredIds.contains(ps.getParticipant().getId()),
-                ps.isEliminated(), ps.getEliminatedAtRound()
+                ps.isEliminated(), ps.getEliminatedAtRound(), ps.getPoints()
         )).collect(Collectors.toList());
     }
 }

@@ -41,6 +41,22 @@ public class GameRoom {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    // Bullseye only: true = "points" variant (no eliminations, one round per
+    // player, placement points each round, fewest points wins); false = the
+    // classic one-out-per-round game. Lives on the room rather than on
+    // BullseyeRoomState because that state is only created at start (and torn
+    // down by "play again"), while the host picks the variant at create time.
+    @Column(name = "bullseye_points_mode", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean bullseyePointsMode = false;
+
+    public boolean isBullseyePointsMode() {
+        return bullseyePointsMode;
+    }
+
+    public void setBullseyePointsMode(boolean bullseyePointsMode) {
+        this.bullseyePointsMode = bullseyePointsMode;
+    }
+
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("joinOrder ASC")
     private List<GameRoomParticipant> participants = new ArrayList<>();

@@ -56,7 +56,9 @@
 
       <div v-if="error" class="banner error">{{ error }}</div>
 
-      <PlayerSetup :players="setupPlayers" :min="2" :max="8" :colors="colorHexes" :hint="$t('{1} spillere gir {0} runde - én utslåing per runde.¦{1} spillere gir {0} runder - én utslåing per runde.', [setupPlayers.length - 1, setupPlayers.length])">
+      <PlayerSetup :players="setupPlayers" :min="2" :max="8" :colors="colorHexes" :hint="scoringMode === 'points' ? $t('{1} spillere gir {0} runde - alle er med hele veien.¦{1} spillere gir {0} runder - alle er med hele veien.', [roundsNeeded, setupPlayers.length]) : $t('{1} spillere gir {0} runde - én utslåing per runde.¦{1} spillere gir {0} runder - én utslåing per runde.', [roundsNeeded, setupPlayers.length])">
+        <ChoicePills v-model="scoringMode" :label="$t('Spillemåte')" :options="scoringOptions" />
+        <p class="picker-hint" style="margin:-4px 0 12px;">{{ scoringMode === 'points' ? $t(pointsRulesText) : $t(eliminationRulesText) }}</p>
         <div v-if="bullseyeCategories.length" class="field">
           <label style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:0.85rem;">
             {{ $t('Utelat kategorier du helst ikke vil ha spørsmål fra') }}
@@ -100,8 +102,11 @@
       <div class="field">
         <label>{{ $t('Navnet ditt') }} <span class="picker-hint">{{ $t('vises for andre spillere') }}</span><input type="text" v-model="onlineDisplayName" :placeholder="$t('Navnet ditt')" /></label>
       </div>
+      <ChoicePills v-model="scoringMode" :label="$t('Spillemåte')" :options="scoringOptions" />
       <p class="page-subtitle">
-        {{ $t('Antall runder settes når alle har blitt med og du starter spillet - én utslåing per runde, så det ender alltid med nøyaktig én spiller igjen.') }}
+        {{ scoringMode === 'points'
+          ? $t('Antall runder settes når alle har blitt med og du starter spillet - én runde per spiller, og ingen ryker ut. Hver runde gir plasseringspoeng, og færrest poeng totalt vinner.')
+          : $t('Antall runder settes når alle har blitt med og du starter spillet - én utslåing per runde, så det ender alltid med nøyaktig én spiller igjen.') }}
       </p>
 
       <div style="display:flex; gap:12px;">
@@ -133,6 +138,9 @@
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
       <p class="page-subtitle">{{ $t('Del denne koden med vennene dine. Alle må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
+      <div v-if="onlineRoom?.bullseyePointsMode" class="banner" style="background:rgb(var(--gold-rgb) / 0.1); max-width:420px;">
+        <strong>{{ $t('Uten utslåing') }}</strong> - {{ $t(pointsRulesText) }}
+      </div>
 
       <div class="saved-quiz-list" style="max-width:420px;">
         <div v-for="p in onlineRoom?.participants || []" :key="p.id" class="saved-quiz-row">
@@ -149,7 +157,7 @@
 
       <p style="color:var(--text-dim); font-size:0.9rem; margin-top:16px;">
         {{ (onlineRoom?.participants || []).length }} {{ $t('har blitt med ·') }}
-        {{ (onlineRoom?.participants || []).length >= 2 ? (onlineRoom.participants.length - 1) + $t(' runde(r) hvis du starter nå') : $t('minst 2 trengs for å starte') }}
+        {{ (onlineRoom?.participants || []).length >= 2 ? (onlineRoom.participants.length - (onlineRoom.bullseyePointsMode ? 0 : 1)) + $t(' runde(r) hvis du starter nå') : $t('minst 2 trengs for å starte') }}
       </p>
 
       <div style="display:flex; gap:12px;">
@@ -216,11 +224,13 @@
       :exclude-categories="excludeCategories"
       :mode="gameMode"
       :questions="gameQuestions"
+      :scoring="gameScoring"
       @game-over="onGameOver"
     />
 
     <template v-else-if="stage === 'done'">
-      <GameFinalResult :rows="finalRows">
+      <GameFinalResult :rows="finalRows" :lower-is-better="finalPointsMode" :mark-bad="!finalPointsMode" :unit="finalPointsMode ? $t('poeng') : ''">
+        <p v-if="finalPointsMode" class="page-subtitle" style="margin:0 0 12px;">{{ $t('Færrest poeng vinner') }}</p>
         <template v-if="lastGameWasOnline && onlineRoom">
           <p class="page-subtitle" style="margin:0 0 12px;">
             {{ isHost ? $t('Rom {0} er fortsatt åpent - spill igjen med samme gruppe, eller forlat det.', [onlineRoom.roomCode]) : $t('Venter på at verten skal starte en ny runde, eller forlat rommet.') }}
@@ -298,7 +308,17 @@ const loadingQuestions = ref(false)
 const chosenQuestions = ref([])
 const gameMode = ref('random')
 const gameQuestions = ref([])
-const roundsNeeded = computed(() => setupPlayers.length - 1)
+// 'elimination' (default, the classic game: farthest off is out, N-1 rounds) or 'points' (nobody's out,
+// one round per player, placement points each round, fewest points wins) - see BullseyeGame's scoring prop.
+const scoringMode = ref('elimination')
+const gameScoring = ref('elimination')
+const scoringOptions = [
+  { value: 'elimination', label: _t('Med utslåing') },
+  { value: 'points', label: _t('Uten utslåing') }
+]
+const eliminationRulesText = 'Den som er lengst unna ryker ut hver runde, til én spiller er igjen.'
+const pointsRulesText = 'Ingen ryker ut. Hver runde gir plasseringspoeng: 1 for nærmest, 2 for nest nærmest, og så videre. Lik avstand gir delt plassering. Færrest poeng totalt vinner.'
+const roundsNeeded = computed(() => scoringMode.value === 'points' ? setupPlayers.length : setupPlayers.length - 1)
 
 function toggleExcludeCategory(list, name) {
   const idx = list.indexOf(name)
@@ -318,6 +338,7 @@ function resumePassAndPlay() {
   saved.players.forEach(p => setupPlayers.push(p))
   excludeCategories.value = saved.excludeCategories || []
   gameMode.value = saved.mode || 'random'
+  gameScoring.value = saved.scoring || 'elimination'
   gameQuestions.value = saved.gameQuestions || []
   stage.value = 'game'
 }
@@ -366,8 +387,9 @@ async function goToQuestionChoice() {
       return
     }
     gameMode.value = 'random'
+    gameScoring.value = scoringMode.value
     gameQuestions.value = []
-    passAndPlayState.save('bullseye', { mode: 'random', players: [...setupPlayers], excludeCategories: [...excludeCategories.value] })
+    passAndPlayState.save('bullseye', { mode: 'random', scoring: scoringMode.value, players: [...setupPlayers], excludeCategories: [...excludeCategories.value] })
     savedPassAndPlay.value = passAndPlayState.load('bullseye')
     stage.value = 'game'
   } else {
@@ -401,24 +423,28 @@ function toggleChosenQuestion(q) {
 
 function startManualGame() {
   gameMode.value = 'manual'
+  gameScoring.value = scoringMode.value
   gameQuestions.value = chosenQuestions.value
   passAndPlayState.save('bullseye', {
-    mode: 'manual', gameQuestions: gameQuestions.value,
+    mode: 'manual', scoring: scoringMode.value, gameQuestions: gameQuestions.value,
     players: [...setupPlayers], excludeCategories: [...excludeCategories.value]
   })
   savedPassAndPlay.value = passAndPlayState.load('bullseye')
   stage.value = 'game'
 }
 
-const sortedScores = computed(() => [...finalScores.value].sort((a, b) => b[1] - a[1]))
+// Points variant: fewest placement points wins, so lowest first.
+const finalPointsMode = ref(false)
+const sortedScores = computed(() => [...finalScores.value].sort((a, b) => finalPointsMode.value ? a[1] - b[1] : b[1] - a[1]))
 // [name, score, colour?] best first - online games bring each player's own colour; pass-and-play uses the seat's.
 const finalRows = computed(() => sortedScores.value.map(([name, value, color]) => ({ key: name, name, value, color: color || setupPlayers.find(p => p.name === name)?.color })))
 
 const lastGameWasOnline = ref(false)
 const restartingRoom = ref(false)
 
-function onGameOver(scores) {
+function onGameOver(scores, meta) {
   lastGameWasOnline.value = false
+  finalPointsMode.value = !!meta?.pointsMode
   api.recordGamePlayed('BULLSEYE')
   passAndPlayState.clear('bullseye')
   passAndPlayState.clear('bullseye-progress')
@@ -485,7 +511,8 @@ async function createOnlineRoom() {
     onlineRoom.value = await api.createRoom({
       gameType: 'BULLSEYE',
       displayName: onlineDisplayName.value.trim(),
-      color: pickUnusedColor()
+      color: pickUnusedColor(),
+      bullseyePointsMode: scoringMode.value === 'points'
     })
     activeRoom.save(onlineRoom.value.roomCode, 'BULLSEYE')
     stage.value = 'onlineLobby'
@@ -614,8 +641,9 @@ function resetOnline() {
 // Server already records the completed game (see BullseyeOnlineService.nextRound),
 // so unlike onGameOver above, this doesn't also call api.recordGamePlayed - that
 // would double-count it.
-function onOnlineGameOver(scores) {
+function onOnlineGameOver(scores, meta) {
   lastGameWasOnline.value = true
+  finalPointsMode.value = !!meta?.pointsMode
   activeRoom.clear()
   finalScores.value = scores
   // Deliberately NOT resetOnline() here - the room (and onlineRoom itself)

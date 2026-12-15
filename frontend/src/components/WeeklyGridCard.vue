@@ -18,7 +18,7 @@
         class="wgc-tile"
         :class="{ found: e.guessedByUser, missed: e.solved && !e.guessedByUser }"
       >
-        <img v-if="tileImage(e)" :src="tileImage(e)" alt="" loading="lazy" :class="{ photo: e.solved && e.athletePhotoUrl }" />
+        <img v-if="tileImage(e)" :src="tileImage(e)" alt="" loading="lazy" :class="{ photo: !!e.athletePhotoUrl && !state.fitImages }" />
         <span v-if="hint(e)" class="wgc-hint">{{ hint(e) }}</span>
       </span>
       <span v-if="extra > 0" class="wgc-tile wgc-more">+{{ extra }}</span>

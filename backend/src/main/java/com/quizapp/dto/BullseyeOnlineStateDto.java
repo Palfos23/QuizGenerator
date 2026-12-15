@@ -36,6 +36,10 @@ public class BullseyeOnlineStateDto {
     private List<BullseyeOnlineResultDto> roundResults;
     private List<BullseyeOnlineTruthDto> bullseyeAnswers;
     private boolean finished;
+    // true = no-elimination points variant (see GameRoom.bullseyePointsMode).
+    private boolean pointsMode;
+    public boolean isPointsMode() { return pointsMode; }
+    public void setPointsMode(boolean pointsMode) { this.pointsMode = pointsMode; }
 
     public String getRoomCode() { return roomCode; }
     public void setRoomCode(String roomCode) { this.roomCode = roomCode; }

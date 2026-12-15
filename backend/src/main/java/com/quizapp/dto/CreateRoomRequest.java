@@ -37,6 +37,11 @@ public class CreateRoomRequest {
     // isn't known yet when the room is first created - see BullseyeOnlineService.
     private Integer flashbackNumRounds;
 
+    // Bullseye only - true for the no-elimination "points" variant (see GameRoom.bullseyePointsMode).
+    private Boolean bullseyePointsMode;
+    public Boolean getBullseyePointsMode() { return bullseyePointsMode; }
+    public void setBullseyePointsMode(Boolean bullseyePointsMode) { this.bullseyePointsMode = bullseyePointsMode; }
+
     // Imposter only - tell the players how many imposters each board hides (off unless ticked).
     private Boolean imposterShowCount;
     public Boolean getImposterShowCount() { return imposterShowCount; }

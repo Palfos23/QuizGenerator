@@ -1314,6 +1314,8 @@ mark {
 .grid-board .grid-tile.solved-overtime::after { box-shadow: inset 0 0 0 2px rgb(139, 124, 255); }
 .grid-board .grid-tile.revealed-only::after { box-shadow: inset 0 0 0 2px rgb(255, 77, 109); }
 .grid-board .grid-tile-logo:not(.is-photo) { background: transparent; }
+/* A photo on a card fills it edge to edge - the ring (::after) is drawn on top. */
+.grid-board .grid-tile-logo.is-photo:not(.is-fit) { padding: 0; }
 /* No "?" on a tile that hasn't been found - the empty card already says that. */
 .grid-board .grid-tile:not(.correct):not(.solved-overtime):not(.revealed-only) .grid-tile-name { display: none; }
 .grid-board .grid-tile-name {
@@ -3463,7 +3465,12 @@ table.scoreboard-table {
      than the old 2-per-row layout did. Tile chrome (logo padding, name/hint/
      status badge sizing) is scaled down to match the narrower tile width. */
   .grid-tiles { grid-template-columns: repeat(3, 1fr); }
-  .grid-tiles .grid-tile-logo { padding: 16px 8px 22px; }
+  /* Logos only - a photo (cover) or fit image keeps its own padding below. This
+     used to hit every .grid-tile-logo, and since it sits later in the file with
+     the same specificity as .is-photo/.is-fit it overrode their padding on
+     phones: photos that filled the tile on desktop sat in a padded frame here. */
+  .grid-tiles .grid-tile-logo:not(.is-photo) { padding: 16px 8px 22px; }
+  .grid-tiles .grid-tile-logo.is-fit { padding: 18px 8px 26px; }
   .grid-tiles .grid-tile-name { padding: 6px 4px; font-size: 0.72rem; min-height: 1.1em; }
   .grid-tiles .grid-tile-hint { top: 4px; left: 4px; padding: 2px 5px; font-size: 0.62rem; }
   .grid-tiles .grid-tile-status { top: 4px; right: 4px; width: 17px; height: 17px; font-size: 0.6rem; }

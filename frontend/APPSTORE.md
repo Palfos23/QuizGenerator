@@ -129,7 +129,7 @@ Quizzes is now an app! Play the daily quiz, get notified when it's been marked, 
 
 ## Skjermbilder
 
-Ferdige filer i `frontend/appstore-screenshots/` (1320 × 2868, iPhone 6,9"). Last dem opp under
+Ferdige filer i `frontend/appstore-screenshots/1206x2622/` (for «iPhone with Dynamic Island (medium display)») og `1320x2868/` (for en eventuell 6,9"-rute). Last dem opp
 **iPhone 6.9" Display** i den rekkefølgen filnavnene har. Apple skalerer dem selv ned til mindre iPhoner.
 Appen er bare for iPhone (ikke iPad), så du trenger ikke iPad-skjermbilder.
 

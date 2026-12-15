@@ -13,6 +13,10 @@ public class RoomDto {
     private List<RoomParticipantDto> participants;
     private Long yourParticipantId;
     private boolean isHost;
+    // Bullseye only - lets the lobby show the right round count / rules to everyone, guests included.
+    private boolean bullseyePointsMode;
+    public boolean isBullseyePointsMode() { return bullseyePointsMode; }
+    public void setBullseyePointsMode(boolean bullseyePointsMode) { this.bullseyePointsMode = bullseyePointsMode; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

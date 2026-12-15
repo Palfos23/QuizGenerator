@@ -11,9 +11,9 @@
       <span v-if="ranked" class="ssq-rank">{{ ranks[i] }}</span>
       <span class="ssq-av" :style="{ background: r.color || fallbackColors[r.name] }">{{ initial(r.name) }}</span>
       <div class="ssq-name" :title="r.name">{{ r.name }}</div>
-      <div class="ssq-value" :class="{ 'is-bad': lowerIsBetter ? r.value > 0 : r.value < 0 }">{{ r.value }}</div>
+      <div class="ssq-value" :class="{ 'is-bad': markBad && (lowerIsBetter ? r.value > 0 : r.value < 0) }">{{ r.value }}</div>
       <div v-if="unit" class="ssq-unit">{{ unit }}</div>
-      <div v-if="r.delta > 0" class="ssq-delta" :class="{ 'is-bad': lowerIsBetter }">+{{ r.delta }}</div>
+      <div v-if="r.delta > 0" class="ssq-delta" :class="{ 'is-bad': markBad && lowerIsBetter }">+{{ r.delta }}</div>
     </div>
   </div>
 </template>
@@ -30,6 +30,8 @@ const props = defineProps({
   ranked: { type: Boolean, default: true },
   /** Imposter: fewer is better, so a score above 0 shows red */
   lowerIsBetter: { type: Boolean, default: false },
+  /** false where every score is above 0 by design (Bullseye's placement points) - no red for "bad" values */
+  markBad: { type: Boolean, default: true },
   /** a word under the number, e.g. "treff" */
   unit: { type: String, default: '' }
 })

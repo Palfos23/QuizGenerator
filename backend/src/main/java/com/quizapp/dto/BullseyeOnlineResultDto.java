@@ -10,6 +10,10 @@ public class BullseyeOnlineResultDto {
     private int statValue;
     private int distance;
     private boolean eliminatedThisRound;
+    // Points variant only: this round's shared placement (1 = closest; equal
+    // distances share the better place, the next one skips: 1, 2, 2, 4) - which
+    // is also the points it adds to the player's total. Null in elimination mode.
+    private Integer placement;
 
     public BullseyeOnlineResultDto(Long participantId, String name, String guessedName, int statValue,
                                     int distance, boolean eliminatedThisRound) {
@@ -27,4 +31,6 @@ public class BullseyeOnlineResultDto {
     public int getStatValue() { return statValue; }
     public int getDistance() { return distance; }
     public boolean isEliminatedThisRound() { return eliminatedThisRound; }
+    public Integer getPlacement() { return placement; }
+    public void setPlacement(Integer placement) { this.placement = placement; }
 }

@@ -84,9 +84,11 @@ public class RoomController {
             lineupBattleOnlineService.initializeLineupSequence(room, request.getLineupIds(), request.getRandomLineupCount());
         } else if (request.getGameType() == RoomGameType.FLASHBACK) {
             flashbackOnlineService.initializeYearSequence(room, request.getFlashbackNumRounds());
+        } else if (request.getGameType() == RoomGameType.BULLSEYE) {
+            // Only the variant is fixed now - the round count still depends on the
+            // final headcount, not known until start() below (see BullseyeOnlineService).
+            bullseyeOnlineService.setPointsMode(room, Boolean.TRUE.equals(request.getBullseyePointsMode()));
         }
-        // BULLSEYE deliberately has no case here - its round count depends on the
-        // final headcount, not known until start() below (see BullseyeOnlineService).
 
         return ResponseEntity.status(HttpStatus.CREATED).body(roomService.toDto(room, email));
     }
