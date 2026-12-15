@@ -1,8 +1,8 @@
 package com.quizapp.dto;
 
-// One player's resolved guess, once a round's revealed - closest-first is left
-// to the frontend to sort/paginate for the reveal animation, same as the
-// pass-and-play component already does client-side.
+// One player's resolved guess, once a round's revealed. The list is sent closest
+// first (equal distances in submission order) - the order the reveal numbers its
+// rows in, same as the pass-and-play component's own ranking.
 public class BullseyeOnlineResultDto {
     private Long participantId;
     private String name;

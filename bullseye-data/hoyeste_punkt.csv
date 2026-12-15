@@ -1,0 +1,198 @@
+rang_tett,rang_med_hopp,land,land_no,status,toppunkt,moh
+1,1,China,Kina,FN-medlem,Mount Everest,8849
+1,1,Nepal,Nepal,FN-medlem,Mount Everest,8849
+2,3,Pakistan,Pakistan,FN-medlem,K2,8611
+3,4,India,India,FN-medlem,Kangchenjunga,8586
+4,5,Bhutan,Bhutan,FN-medlem,Gangkhar Puensum,7571
+5,6,Tajikistan,Tadsjikistan,FN-medlem,Ismoil Somoni Peak,7495
+6,7,Afghanistan,Afghanistan,FN-medlem,Noshaq,7492
+7,8,Kyrgyzstan,Kirgisistan,FN-medlem,Jengish Chokusu,7439
+8,9,Kazakhstan,Kasakhstan,FN-medlem,Khan Tengri,7010
+9,10,Argentina,Argentina,FN-medlem,Aconcagua,6961
+10,11,Chile,Chile,FN-medlem,Ojos del Salado,6893
+11,12,Peru,Peru,FN-medlem,Huascarán,6768
+12,13,Bolivia,Bolivia,FN-medlem,Sajama,6542
+13,14,Ecuador,Ecuador,FN-medlem,Chimborazo,6263
+14,15,United States,USA,FN-medlem,Denali (Mount McKinley),6190
+15,16,Canada,Canada,FN-medlem,Mount Logan,5959
+16,17,Tanzania,Tanzania,FN-medlem,Kilimanjaro,5895
+17,18,Myanmar,Myanmar,FN-medlem,Hkakabo Razi,5881
+18,19,Colombia,Colombia,FN-medlem,Pico Cristóbal Colón,5775
+19,20,Russia,Russland,FN-medlem,Mount Elbrus,5642
+20,21,Mexico,Mexico,FN-medlem,Volcán Citlaltépetl (Pico de Orizaba),5636
+21,22,Iran,Iran,FN-medlem,Damavand,5609
+22,23,Georgia,Georgia,FN-medlem,Shkhara,5203
+23,24,Kenya,Kenya,FN-medlem,Mount Kenya,5199
+24,25,Turkey,Tyrkia,FN-medlem,Mount Ararat,5137
+25,26,Democratic Republic of the Congo,Den demokratiske republikken Kongo,FN-medlem,Mount Stanley,5109
+25,26,Uganda,Uganda,FN-medlem,Mount Stanley,5109
+26,28,Venezuela,Venezuela,FN-medlem,Pico Bolívar,4978
+27,29,Indonesia,Indonesia,FN-medlem,Puncak Jaya on New Guinea,4884
+28,30,France,Frankrike,FN-medlem,Mont Blanc,4806
+28,30,Italy,Italia,FN-medlem,Mont Blanc,4806
+29,32,Uzbekistan,Usbekistan,FN-medlem,Khazret Sultan,4643
+30,33,Switzerland,Sveits,FN-medlem,Dufourspitze (Monte Rosa),4634
+31,34,Ethiopia,Etiopia,FN-medlem,Ras Dejen,4550
+32,35,Papua New Guinea,Papua Ny-Guinea,FN-medlem,Mount Wilhelm,4509
+33,36,Rwanda,Rwanda,FN-medlem,Mount Karisimbi,4507
+34,37,Azerbaijan,Aserbajdsjan,FN-medlem,Mount Bazardüzü,4466
+35,38,Mongolia,Mongolia,FN-medlem,Khüiten Peak,4356
+36,39,Guatemala,Guatemala,FN-medlem,Volcán Tajumulco,4203
+37,40,Morocco,Marokko,FN-medlem,Jbel Toubkal,4167
+38,41,Malaysia,Malaysia,FN-medlem,Gunung Kinabalu on Borneo,4095
+39,42,Armenia,Armenia,FN-medlem,Mount Aragats,4090
+40,43,Cameroon,Kamerun,FN-medlem,Mount Cameroon,4040
+41,44,Costa Rica,Costa Rica,FN-medlem,Cerro Chirripó,3821
+42,45,Austria,Østerrike,FN-medlem,Grossglockner,3798
+43,46,Japan,Japan,FN-medlem,Mount Fuji on Honshu,3776
+44,47,New Zealand,New Zealand,FN-medlem,Aoraki / Mount Cook in the South Island,3724
+45,48,Spain,Spania,FN-medlem,Teide on Tenerife,3715
+46,49,Yemen,Jemen,FN-medlem,Jabal An-Nabi Shu'ayb,3666
+47,50,Iraq,Irak,FN-medlem,Cheekha Dar,3611
+48,51,Lesotho,Lesotho,FN-medlem,Thabana Ntlenyana,3482
+49,52,Panama,Panama,FN-medlem,Volcán Barú,3475
+50,53,Chad,Tsjad,FN-medlem,Emi Koussi,3447
+51,54,South Africa,Sør-Afrika,FN-medlem,Mafadi,3446
+52,55,Saudi Arabia,Saudi-Arabia,FN-medlem,Jabal Soudah (official) or Jabal Ferwa (Asir) (most recent survey),3207
+53,56,South Sudan,Sør-Sudan,FN-medlem,Kinyeti,3187
+54,57,Vietnam,Vietnam,FN-medlem,Fansipan,3147
+55,58,Turkmenistan,Turkmenistan,FN-medlem,Aýrybaba,3138
+56,59,Dominican Republic,Den dominikanske republikk,FN-medlem,Pico Duarte,3101
+57,60,Lebanon,Libanon,FN-medlem,Qurnat as Sawda',3088
+58,61,Sudan,Sudan,FN-medlem,Jabal Marrah (Deriba Caldera),3024
+59,62,Eritrea,Eritrea,FN-medlem,Emba Soira,3018
+59,62,Oman,Oman,FN-medlem,Jabal Shams,3018
+60,64,Equatorial Guinea,Ekvatorial-Guinea,FN-medlem,Pico Basilé on Bioko,3011
+61,65,Malawi,Malawi,FN-medlem,Mount Mulanje,3002
+62,66,Brazil,Brasil,FN-medlem,Pico da Neblina,2995
+63,67,Timor-Leste,Øst-Timor,FN-medlem,Mount Ramelau on Timor,2963
+64,68,Germany,Tyskland,FN-medlem,Zugspitze,2962
+65,69,Philippines,Filippinene,FN-medlem,Mount Apo on Mindanao,2954
+66,70,Andorra,Andorra,FN-medlem,Coma Pedrosa,2943
+67,71,Bulgaria,Bulgaria,FN-medlem,Musala,2925
+68,72,Greece,Hellas,FN-medlem,Mount Olympus,2918
+69,73,Algeria,Algerie,FN-medlem,Mount Tahat,2908
+70,74,Madagascar,Madagaskar,FN-medlem,Maromokotro,2876
+71,75,Honduras,Honduras,FN-medlem,Cerro Las Minas,2870
+72,76,Slovenia,Slovenia,FN-medlem,Triglav,2864
+73,77,Laos,Laos,FN-medlem,Phou Bia,2830
+74,78,Cape Verde,Kapp Verde,FN-medlem,Pico do Fogo,2829
+75,79,Syria,Syria,FN-medlem,Jabal el-Sheikh (Mount Hermon),2814
+76,80,Guyana,Guyana,FN-medlem,Mount Roraima,2772
+77,81,Albania,Albania,FN-medlem,Korab,2764
+77,81,North Macedonia,Nord-Makedonia,FN-medlem,Golem Korab,2764
+78,83,North Korea,Nord-Korea,FN-medlem,Paektu-san,2744
+79,84,El Salvador,El Salvador,FN-medlem,Cerro El Pital,2730
+80,85,Burundi,Burundi,FN-medlem,Mount Heha,2684
+81,86,Haiti,Haiti,FN-medlem,Pic la Selle,2680
+82,87,Slovakia,Slovakia,FN-medlem,Gerlachovský štít,2654
+83,88,Egypt,Egypt,FN-medlem,Mount Catherine,2629
+84,89,Angola,Angola,FN-medlem,Mount Moco,2620
+85,90,Liechtenstein,Liechtenstein,FN-medlem,Grauspitz,2599
+86,91,Zimbabwe,Zimbabwe,FN-medlem,Mount Nyangani,2592
+87,92,Namibia,Namibia,FN-medlem,Königstein,2573
+88,93,Thailand,Thailand,FN-medlem,Doi Inthanon,2565
+89,94,Romania,Romania,FN-medlem,Moldoveanu,2545
+90,95,Montenegro,Montenegro,FN-medlem,Zla Kolata,2534
+91,96,Sri Lanka,Sri Lanka,FN-medlem,Pidurutalagala on Sri Lanka,2524
+92,97,Poland,Polen,FN-medlem,Rysy,2500
+93,98,Norway,Norge,FN-medlem,Galdhøpiggen,2469
+94,99,Somalia,Somalia,FN-medlem,Shimbiris,2460
+95,100,Mozambique,Mosambik,FN-medlem,Monte Binga,2440
+96,101,Nigeria,Nigeria,FN-medlem,Chappal Waddi,2419
+97,102,Bosnia and Herzegovina,Bosnia-Hercegovina,FN-medlem,Maglić,2386
+98,103,Comoros,Komorene,FN-medlem,Mount Karthala on Grande Comore,2361
+99,104,Portugal,Portugal,FN-medlem,Montanha do Pico on Pico Island,2351
+100,105,Zambia,Zambia,FN-medlem,Mafinga Central,2339
+101,106,Solomon Islands,Salomonøyene,FN-medlem,Mount Popomanaseu on Guadalcanal,2335
+102,107,Libya,Libya,FN-medlem,Bikku Bitti,2267
+103,108,Jamaica,Jamaica,FN-medlem,Blue Mountain Peak,2256
+104,109,Australia,Australia,FN-medlem,Mount Kosciuszko,2228
+105,110,Serbia,Serbia,FN-medlem,Midžor (uten Kosovo),2169
+106,111,Iceland,Island,FN-medlem,Hvannadalshnúkur,2110
+107,112,Sweden,Sverige,FN-medlem,Kebnekaise,2097
+108,113,Nicaragua,Nicaragua,FN-medlem,Mogotón,2085
+109,114,Ukraine,Ukraina,FN-medlem,Hoverla,2061
+110,115,Sao Tome and Principe,Sao Tome og Principe,FN-medlem,Pico de São Tomé on São Tomé Island,2024
+111,116,Djibouti,Djibouti,FN-medlem,Mousa Ali,2021
+112,117,Niger,Niger,FN-medlem,Mont Idoukal-n-Taghès,2002
+113,118,Cuba,Cuba,FN-medlem,Pico Turquino,1974
+114,119,Cyprus,Kypros,FN-medlem,Mount Olympus,1952
+115,120,South Korea,Sør-Korea,FN-medlem,Halla-san on Jejudo,1947
+116,121,Sierra Leone,Sierra Leone,FN-medlem,Mount Bintumani,1945
+117,122,United Arab Emirates,De forente arabiske emirater,FN-medlem,Jabal Al Jais,1892
+118,123,Vanuatu,Vanuatu,FN-medlem,Mount Tabwemasana on Espiritu Santo,1879
+119,124,Brunei,Brunei,FN-medlem,Bukit Pagon,1875
+120,125,Eswatini,Eswatini,FN-medlem,Emlembe,1862
+121,126,Samoa,Samoa,FN-medlem,Mauga Silisili on Savai'i,1858
+122,127,Jordan,Jordan,FN-medlem,Jabal Umm ad Dami,1854
+123,128,Croatia,Kroatia,FN-medlem,Dinara,1831
+124,129,Cambodia,Kambodsja,FN-medlem,Phnom Aural,1813
+125,130,Cote d'Ivoire,Elfenbenskysten,FN-medlem,Mont Nimba (Mount Richard-Molard),1752
+125,130,Guinea,Guinea,FN-medlem,Mont Nimba (Mount Richard-Molard),1752
+126,132,Czechia,Tsjekkia,FN-medlem,Sněžka,1603
+127,133,Tunisia,Tunisia,FN-medlem,Jebel ech Chambi,1544
+128,134,Botswana,Botswana,FN-medlem,Otse Hill or Monalanong Hill,1494
+129,135,Dominica,Dominica,FN-medlem,Morne Diablotins,1447
+129,135,Liberia,Liberia,FN-medlem,Mount Wuteve,1447
+130,137,Central African Republic,Den sentralafrikanske republikk,FN-medlem,Mont Ngaoui,1410
+131,138,United Kingdom,Storbritannia,FN-medlem,Ben Nevis,1345
+132,139,Fiji,Fiji,FN-medlem,Tomanivi on Viti Levu,1324
+132,139,Finland,Finland,FN-medlem,Halti,1324
+133,141,Suriname,Surinam,FN-medlem,Juliana Top,1280
+134,142,Saint Vincent and the Grenadines,Saint Vincent og Grenadinene,FN-medlem,La Soufrière,1235
+135,143,Israel,Israel,FN-medlem,Meron-fjellet (de jure; Hermon 2814 m ligger i det okkuperte Golan),1204
+136,144,Saint Kitts and Nevis,Saint Kitts og Nevis,FN-medlem,Mount Liamuiga on Saint Kitts,1156
+137,145,Mali,Mali,FN-medlem,Hombori Tondo,1155
+138,146,Belize,Belize,FN-medlem,Doyle's Delight,1124
+139,147,Gabon,Gabon,FN-medlem,Mont Bengoué,1070
+140,148,Bangladesh,Bangladesh,FN-medlem,Saka Haphong,1063
+141,149,Ireland,Irland,FN-medlem,Carrauntoohil,1039
+142,150,Palestine,Palestina,FN-observatør,Mount Nabi Yunis,1030
+142,150,Tonga,Tonga,FN-medlem,Kao,1030
+143,152,Republic of the Congo,Republikken Kongo,FN-medlem,Mont Nabemba,1020
+144,153,Hungary,Ungarn,FN-medlem,Kékes,1014
+145,154,Togo,Togo,FN-medlem,Mont Atilakoutse,991
+146,155,Saint Lucia,Saint Lucia,FN-medlem,Mount Gimie,950
+147,156,Trinidad and Tobago,Trinidad og Tobago,FN-medlem,El Cerro del Aripo on Trinidad,940
+148,157,Mauritania,Mauritania,FN-medlem,Kediet ej Jill,915
+149,158,Seychelles,Seychellene,FN-medlem,Morne Seychellois on Mahé,905
+150,159,Ghana,Ghana,FN-medlem,Leklata,900
+151,160,Netherlands,Nederland,FN-medlem,Mount Scenery på Saba (Vaalserberg 322 m i europeiske Nederland),870
+152,161,Paraguay,Paraguay,FN-medlem,Cerro Peró,842
+153,162,Grenada,Grenada,FN-medlem,Mount Saint Catherine,840
+154,163,Mauritius,Mauritius,FN-medlem,Piton de la Petite Rivière Noire,828
+155,164,Micronesia,Mikronesia,FN-medlem,Nanlaud on Pohnpei,782
+156,165,Burkina Faso,Burkina Faso,FN-medlem,Mount Tenakourou,747
+157,166,San Marino,San Marino,FN-medlem,Monte Titano,739
+158,167,Belgium,Belgia,FN-medlem,Signal de Botrange,694
+159,168,Benin,Benin,FN-medlem,Mont Sokbaro,658
+160,169,Senegal,Senegal,FN-medlem,Felo Barkere,638
+161,170,Luxembourg,Luxembourg,FN-medlem,Kneiff,560
+162,171,Uruguay,Uruguay,FN-medlem,Cerro Catedral,514
+163,172,Moldova,Moldova,FN-medlem,Bălănești Hill,430
+164,173,Antigua and Barbuda,Antigua og Barbuda,FN-medlem,Boggy Peak on Antigua,402
+165,174,Belarus,Belarus,FN-medlem,Dzyarzhynskaya Hara,345
+166,175,Barbados,Barbados,FN-medlem,Mount Hillaby,340
+167,176,Estonia,Estland,FN-medlem,Suur Munamägi,318
+168,177,Latvia,Latvia,FN-medlem,Gaiziņkalns,312
+169,178,Lithuania,Litauen,FN-medlem,Aukštojas Hill,294
+170,179,Kuwait,Kuwait,FN-medlem,Unnamed location in westernmost Kuwait,291
+171,180,Guinea-Bissau,Guinea-Bissau,FN-medlem,Dongol Rondè,266
+172,181,Malta,Malta,FN-medlem,Ta'Dmejrek on Malta Island,253
+173,182,Palau,Palau,FN-medlem,Mount Ngerchelchuus on Babeldaob,242
+174,183,Denmark,Danmark,FN-medlem,Møllehøj,171
+175,184,Singapore,Singapore,FN-medlem,Bukit Timah Hill,164
+176,185,Monaco,Monaco,FN-medlem,along Chemin des Révoires on Mont Agel,162
+177,186,Bahrain,Bahrain,FN-medlem,Mountain of Smoke (Jabal ad Dukhan),134
+178,187,Qatar,Qatar,FN-medlem,Qurayn Abu al Bawl,103
+179,188,Kiribati,Kiribati,FN-medlem,Unnamed location on Banaba,81
+180,189,Vatican City,Vatikanstaten,FN-observatør,Vatican Hill,75
+181,190,Nauru,Nauru,FN-medlem,Command Ridge,65
+182,191,Bahamas,Bahamas,FN-medlem,Mount Alvernia on Cat Island,63
+183,192,Gambia,Gambia,FN-medlem,Sare Firasu Hill,51
+184,193,Marshall Islands,Marshalløyene,FN-medlem,Unnamed location on Likiep,10
+185,194,Maldives,Maldivene,FN-medlem,Mount Villingili on Villingili,5
+185,194,Tuvalu,Tuvalu,FN-medlem,Unnamed location on Niulakita,5
+,,Kosovo,Kosovo,ikke FN (utenfor rangering),Velika Rudoka,2660
+,,Taiwan,Taiwan,ikke FN (utenfor rangering),Yu Shan (Jade Mountain),3952

@@ -149,16 +149,13 @@ const currentTurnName = computed(() =>
   state.value?.players.find(p => p.participantId === state.value.currentTurnParticipantId)?.name || '…'
 )
 
-// The round's results in the shape the shared reveal takes (see BullseyeReveal.vue). In the points
-// variant they're put closest first (by the server's shared placement), so the place shown next to
-// each row is the points it scored.
-const revealResults = computed(() => {
-  const rows = (state.value?.roundResults || []).map(r => ({
-    key: r.participantId, player: r.name, guess: r.guessedName, statValue: r.statValue, distance: r.distance,
-    eliminated: !!r.eliminatedThisRound, placement: state.value?.pointsMode ? r.placement : undefined
-  }))
-  return state.value?.pointsMode ? rows.sort((a, b) => a.distance - b.distance) : rows
-})
+// The round's results in the shape the shared reveal takes (see BullseyeReveal.vue); the server
+// already sends them closest first. In the points variant each row also carries its shared place,
+// which is the points it scored.
+const revealResults = computed(() => (state.value?.roundResults || []).map(r => ({
+  key: r.participantId, player: r.name, guess: r.guessedName, statValue: r.statValue, distance: r.distance,
+  eliminated: !!r.eliminatedThisRound, placement: state.value?.pointsMode ? r.placement : undefined
+})))
 
 // Points variant: standings with this round's points already added by the server - fewest first.
 const standingRows = computed(() => {

@@ -497,7 +497,12 @@ public class GridPlayService {
     // grid (no value to hint with) where the entry shows no logo. A visible logo - say an
     // "Oscars" badge on a best-picture grid - is the clue instead, and the photo (the
     // poster, with the answer written on it) waits until the entry is found.
+    // Also true when the "logo" is the entry's own photo (useOwnPhotoAsLogo): it's
+    // already on the tile, so sending it as the photo too gives nothing away - and it
+    // lets the client draw it as a photo (cover, full card) instead of as a crest
+    // (contain, padded), so a tile doesn't change size the moment it's found.
     private boolean photoIsTheClue(Grid grid, GridEntry entry) {
+        if (entry.isShowLogo() && entry.isUseOwnPhotoAsLogo()) return true;
         return !grid.isRanked() && logoUrl(entry) == null;
     }
 

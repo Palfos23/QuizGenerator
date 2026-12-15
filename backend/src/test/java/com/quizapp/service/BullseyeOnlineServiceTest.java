@@ -257,4 +257,43 @@ class BullseyeOnlineServiceTest {
         assertThat(state.getPlayers()).allMatch(p -> p.getPoints() == expectedTotals.get(p.getName()))
                 .allMatch(p -> p.getPoints() == 3);
     }
+
+    @Test
+    void eliminationModeSendsResultsClosestFirstAndStillEliminatesTheFarthest() {
+        saveQuestion("Order Q3 " + System.nanoTime()); // 3 players -> 2 rounds
+        GameRoom room = roomService.createRoomShell(RoomGameType.BULLSEYE, HOST, "Host", null);
+        roomService.join(room.getRoomCode(), GUEST, "Guest", null);
+        roomService.join(room.getRoomCode(), GUEST2, "Guest2", null);
+        room = roomService.findByCode(room.getRoomCode());
+        bullseyeOnlineService.startGame(room, HOST);
+        GameRoom started = roomService.findByCode(room.getRoomCode());
+
+        BullseyeOnlineStateDto state = bullseyeOnlineService.getState(started, HOST);
+        int target = state.getTargetValue();
+        java.util.List<BullseyeEntryViewDto> byDistance = state.getEntries().stream()
+                .filter(e -> e.getStatValue() != null)
+                .sorted(Comparator.comparingInt(e -> Math.abs(e.getStatValue() - target)))
+                .collect(Collectors.toList());
+        // the closest entry, the farthest entry, and a name not in the pool (counts as 0)
+        java.util.List<String> guesses = java.util.List.of(
+                byDistance.get(0).getAthleteName(),
+                byDistance.get(byDistance.size() - 1).getAthleteName(),
+                "Nobody Order " + System.nanoTime());
+        for (String guess : guesses) {
+            state = bullseyeOnlineService.submitAnswer(started, emailForTurn(started, state), guess);
+        }
+        assertThat(state.isRoundRevealed()).isTrue();
+
+        java.util.List<BullseyeOnlineResultDto> results = state.getRoundResults();
+        assertThat(results).extracting(BullseyeOnlineResultDto::getDistance).isSortedAccordingTo(Integer::compare);
+        assertThat(results.get(0).getGuessedName()).isEqualTo(guesses.get(0));
+        // exactly one player is out: the farthest one (the earliest of them on a tie), last in the list
+        assertThat(results).filteredOn(BullseyeOnlineResultDto::isEliminatedThisRound).hasSize(1);
+        int maxDistance = results.stream().mapToInt(BullseyeOnlineResultDto::getDistance).max().orElseThrow();
+        BullseyeOnlineResultDto out = results.stream().filter(BullseyeOnlineResultDto::isEliminatedThisRound).findFirst().orElseThrow();
+        assertThat(out.getDistance()).isEqualTo(maxDistance);
+        assertThat(results).extracting(BullseyeOnlineResultDto::getPlacement).containsOnlyNulls();
+        assertThat(state.getPlayers()).filteredOn(BullseyeOnlinePlayerDto::isEliminated)
+                .extracting(BullseyeOnlinePlayerDto::getParticipantId).containsExactly(out.getParticipantId());
+    }
 }

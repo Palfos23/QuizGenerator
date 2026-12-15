@@ -1,0 +1,198 @@
+rang_flest,rang_minst,land,land_no,status,innbyggere,dato,kildetype
+1,195,India,India,FN-medlem,1429404000,1 Jul 2026,Official projection
+2,194,China,Kina,FN-medlem,1404890000,31 Dec 2025,Official estimate
+3,193,United States,USA,FN-medlem,341784857,1 Jul 2025,Official estimate
+4,192,Indonesia,Indonesia,FN-medlem,290125073,30 Jun 2026,National annual projection
+5,191,Pakistan,Pakistan,FN-medlem,241499431,1 Mar 2023,2023 census result
+6,190,Nigeria,Nigeria,FN-medlem,223800000,1 Jul 2023,Official projection
+7,189,Brazil,Brasil,FN-medlem,214211951,1 Jul 2026,Official estimate
+8,188,Bangladesh,Bangladesh,FN-medlem,169828911,14 Jun 2022,2022 census result
+9,187,Russia,Russland,FN-medlem,146028325,1 Jan 2025,Official estimate
+10,186,Mexico,Mexico,FN-medlem,131231919,30 Jun 2026,National quarterly estimate
+11,185,Japan,Japan,FN-medlem,122430000,1 Nov 2026,Monthly national estimate
+12,184,Democratic Republic of the Congo,Den demokratiske republikken Kongo,FN-medlem,116452162,1 Jul 2026,UN projection
+13,183,Philippines,Filippinene,FN-medlem,114849400,1 Jul 2026,Official projection
+14,182,Ethiopia,Etiopia,FN-medlem,111652998,1 Jul 2025,National annual projection
+15,181,Egypt,Egypt,FN-medlem,108613296,1 Jan 2026,Official estimate
+16,180,Vietnam,Vietnam,FN-medlem,102300000,31 Dec 2025,Official estimate
+17,179,Iran,Iran,FN-medlem,87134000,21 Mar 2026,Official estimate
+18,178,Turkey,Tyrkia,FN-medlem,86502286,31 Dec 2026,Official estimate
+19,177,Germany,Tyskland,FN-medlem,83298787,30 Jun 2026,National quarterly estimate
+20,176,Thailand,Thailand,FN-medlem,70250751,2025,Preliminary census results
+21,175,Tanzania,Tanzania,FN-medlem,70038850,1 Jul 2026,Official projection
+22,174,United Kingdom,Storbritannia,FN-medlem,69564000,30 Jun 2026,Official estimate
+23,173,France,Frankrike,FN-medlem,69081996,1 Jan 2026,Yearly national estimate
+24,172,South Africa,Sør-Afrika,FN-medlem,63522380,30 Jun 2026,Official estimate
+25,171,Italy,Italia,FN-medlem,58946570,31 Aug 2026,Monthly national estimate
+26,170,Kenya,Kenya,FN-medlem,54227015,1 Jul 2026,Official projection
+27,169,Colombia,Colombia,FN-medlem,53399171,1 Jan 2026,Official projection
+28,168,Sudan,Sudan,FN-medlem,53282719,1 Jul 2026,UN projection
+29,167,Myanmar,Myanmar,FN-medlem,51375327,15 Oct 2024,2024 census result
+30,166,South Korea,Sør-Korea,FN-medlem,51088284,31 Jul 2026,Monthly national estimate
+31,165,Spain,Spania,FN-medlem,49935642,1 Oct 2026,National quarterly estimate
+32,164,Algeria,Algerie,FN-medlem,47400000,1 Jan 2025,National annual projection
+33,163,Argentina,Argentina,FN-medlem,46466688,1 Jul 2026,National annual projection
+34,162,Iraq,Irak,FN-medlem,46118793,21 Nov 2024,2024 census result
+35,161,Uganda,Uganda,FN-medlem,45905417,10 May 2024,2024 census result
+36,160,Afghanistan,Afghanistan,FN-medlem,43844000,1 Jul 2025,UN projection (see note)
+37,159,Canada,Canada,FN-medlem,41798407,1 Jul 2026,National quarterly estimate
+38,158,Uzbekistan,Usbekistan,FN-medlem,39047321,15 Jan 2026,2026 census result
+39,157,Angola,Angola,FN-medlem,38778554,1 Jan 2026,National estimate
+40,156,Morocco,Marokko,FN-medlem,37254695,1 Jul 2026,National annual projection
+41,155,Poland,Polen,FN-medlem,37212000,30 Sep 2026,Monthly national estimate
+42,154,Saudi Arabia,Saudi-Arabia,FN-medlem,35300280,1 Jul 2024,Official estimate
+43,153,Mozambique,Mosambik,FN-medlem,34958973,1 Jul 2026,National annual projection
+44,152,Malaysia,Malaysia,FN-medlem,34389400,30 Jun 2026,National quarterly estimate
+45,151,Ghana,Ghana,FN-medlem,34378768,1 Jul 2026,National annual projection
+46,150,Peru,Peru,FN-medlem,34157732,4 Aug 2025,Census 2025
+47,149,Cote d'Ivoire,Elfenbenskysten,FN-medlem,33293101,1 Jul 2026,National annual projection
+48,148,Yemen,Jemen,FN-medlem,32684503,1 Jul 2023,Official estimate
+49,147,Madagascar,Madagaskar,FN-medlem,32658977,1 Jul 2026,National annual projection
+50,146,Nepal,Nepal,FN-medlem,30034040,1 Jul 2026,National annual projection
+51,145,Cameroon,Kamerun,FN-medlem,29442327,1 Jul 2025,National annual projection
+52,144,Venezuela,Venezuela,FN-medlem,28633711,1 Jul 2026,UN projection
+53,143,Ukraine,Ukraina,FN-medlem,28500000,1 Jul 2026,State migration service
+54,142,Australia,Australia,FN-medlem,27921150,31 Mar 2026,Official projection
+55,141,Niger,Niger,FN-medlem,27522750,1 Jul 2025,National annual projection
+56,140,Syria,Syria,FN-medlem,26472497,1 Jul 2026,Monthly estimate
+57,139,North Korea,Nord-Korea,FN-medlem,25950000,1 Jul 2024,National annual projection
+58,138,Burkina Faso,Burkina Faso,FN-medlem,24736828,1 Jul 2026,Official projection
+59,137,Mali,Mali,FN-medlem,23929000,1 Jul 2024,Official projection
+60,136,Zambia,Zambia,FN-medlem,23003214,1 Jul 2026,Official estimate
+61,135,Sri Lanka,Sri Lanka,FN-medlem,21778000,1 Jul 2026,Official estimate
+62,134,Malawi,Malawi,FN-medlem,21201635,1 Jul 2026,National annual projection
+63,133,Kazakhstan,Kasakhstan,FN-medlem,20633529,1 Oct 2026,Official estimate
+64,132,Somalia,Somalia,FN-medlem,20305907,1 Jul 2026,UN projection
+65,131,Chile,Chile,FN-medlem,20150948,30 Jun 2026,National annual projection
+66,130,Chad,Tsjad,FN-medlem,20031602,1 Jul 2026,National annual projection
+67,129,Senegal,Senegal,FN-medlem,19575061,1 Jul 2026,National annual projection
+68,128,Romania,Romania,FN-medlem,19041322,1 Jan 2026,Official estimate
+69,127,Guatemala,Guatemala,FN-medlem,18312373,1 Jul 2026,National annual projection
+70,126,Ecuador,Ecuador,FN-medlem,18243816,1 Jul 2026,National annual projection
+71,125,Netherlands,Nederland,FN-medlem,18192693,30 Sep 2026,Official estimate
+72,124,Cambodia,Kambodsja,FN-medlem,17816143,1 Jul 2026,Official projection
+73,123,Guinea,Guinea,FN-medlem,17521167,1 Jul 2025,Census July 2025
+74,122,Zimbabwe,Zimbabwe,FN-medlem,16175966,1 Jul 2026,Official projection
+75,121,South Sudan,Sør-Sudan,FN-medlem,15786898,1 Jul 2025,National annual projection
+76,120,Rwanda,Rwanda,FN-medlem,14418145,1 Jul 2026,National annual projection
+77,119,Benin,Benin,FN-medlem,13551992,1 Jul 2026,National annual projection
+78,118,Burundi,Burundi,FN-medlem,12332788,16 Aug 2024,Preliminary census result
+79,117,United Arab Emirates,De forente arabiske emirater,FN-medlem,12063953,31 Dec 2025,Official estimate
+80,116,Tunisia,Tunisia,FN-medlem,11992843,1 Jan 2026,National estimate
+81,115,Belgium,Belgia,FN-medlem,11956868,1 Oct 2026,Official estimate
+82,114,Jordan,Jordan,FN-medlem,11937000,31 Dec 2025,National estimate
+83,113,Haiti,Haiti,FN-medlem,11867032,1 Jul 2024,National annual projection
+84,112,Portugal,Portugal,FN-medlem,11424031,31 Dec 2025,Official estimate
+85,111,Bolivia,Bolivia,FN-medlem,11365333,23 Mar 2024,2024 census result
+86,110,Czechia,Tsjekkia,FN-medlem,10903655,30 Jun 2026,Official estimate
+87,109,Dominican Republic,Den dominikanske republikk,FN-medlem,10771504,10 Nov 2022,2022 census result
+88,108,Tajikistan,Tadsjikistan,FN-medlem,10721000,1 Jan 2026,Official estimate
+89,107,Sweden,Sverige,FN-medlem,10623148,31 Oct 2026,Monthly national estimate
+90,106,Greece,Hellas,FN-medlem,10372335,1 Jan 2025,Official estimate
+91,105,Israel,Israel,FN-medlem,10310300,31 Oct 2026,Monthly national estimate
+92,104,Azerbaijan,Aserbajdsjan,FN-medlem,10273450,1 Jul 2026,Monthly national estimate
+93,103,Honduras,Honduras,FN-medlem,10186738,1 Jul 2026,National annual projection
+94,102,Papua New Guinea,Papua Ny-Guinea,FN-medlem,10185363,16 Jun 2024,2024 census result
+95,101,Hungary,Ungarn,FN-medlem,9488428,1 Jan 2026,Official estimate
+96,100,Cuba,Cuba,FN-medlem,9434593,31 Dec 2025,Official estimate
+97,99,Sierra Leone,Sierra Leone,FN-medlem,9270700,1 Jul 2026,National annual projection
+98,98,Austria,Østerrike,FN-medlem,9228795,1 Oct 2026,National quarterly estimate
+99,97,Switzerland,Sveits,FN-medlem,9175991,30 Sep 2026,National quarterly estimate
+100,96,Belarus,Belarus,FN-medlem,9056080,1 Jan 2026,Official estimate
+101,95,Togo,Togo,FN-medlem,8095498,8 Nov 2022,2022 census result
+102,94,Laos,Laos,FN-medlem,7745000,1 Jul 2025,National annual projection
+103,93,Libya,Libya,FN-medlem,7539852,1 Jul 2026,UN projection
+104,92,Kyrgyzstan,Kirgisistan,FN-medlem,7404300,1 Jan 2026,Monthly national estimate
+105,91,Turkmenistan,Turkmenistan,FN-medlem,7057841,17 Dec 2022,2022 census result
+106,90,Nicaragua,Nicaragua,FN-medlem,6874748,30 Jun 2024,Official estimate
+107,89,Serbia,Serbia,FN-medlem,6532019,1 Jan 2026,Official estimate
+108,88,Central African Republic,Den sentralafrikanske republikk,FN-medlem,6470307,1 Jul 2024,National annual projection
+109,87,Bulgaria,Bulgaria,FN-medlem,6423207,31 Dec 2025,Official estimate
+110,86,Singapore,Singapore,FN-medlem,6208500,30 Jun 2026,National annual projection
+111,85,Republic of the Congo,Republikken Kongo,FN-medlem,6142180,17 May 2023,2023 census result
+112,84,Paraguay,Paraguay,FN-medlem,6109644,9 Nov 2022,2022 census result
+113,83,Denmark,Danmark,FN-medlem,6047010,1 Nov 2026,Monthly national estimate
+114,82,El Salvador,El Salvador,FN-medlem,6029976,2 May 2024,2024 census result
+115,81,Lebanon,Libanon,FN-medlem,5897467,1 Jul 2026,UN projection
+116,80,Finland,Finland,FN-medlem,5664010,31 Oct 2026,Monthly national estimate
+117,79,Norway,Norge,FN-medlem,5646598,30 Oct 2026,National quarterly estimate
+118,78,Palestine,Palestina,FN-observatør,5557096,31 Dec 2025,National annual projection
+119,77,Ireland,Irland,FN-medlem,5525600,1 Apr 2026,National estimate
+120,76,Oman,Oman,FN-medlem,5454352,30 Sep 2026,Monthly national estimate
+121,75,Slovakia,Slovakia,FN-medlem,5403009,30 Jun 2026,National quarterly estimate
+122,74,New Zealand,New Zealand,FN-medlem,5372400,30 Sep 2026,National quarterly estimate
+123,73,Liberia,Liberia,FN-medlem,5248621,10 Nov 2022,2022 census result
+124,72,Costa Rica,Costa Rica,FN-medlem,5217296,30 Jun 2026,National annual projection
+125,71,Mauritania,Mauritania,FN-medlem,4927532,25 Dec 2023,2023 census result
+126,70,Kuwait,Kuwait,FN-medlem,4691416,1 Jan 2026,Official estimate
+127,69,Panama,Panama,FN-medlem,4064780,1 Jul 2026,2023 census result
+128,68,Georgia,Georgia,FN-medlem,3941100,1 Jan 2026,Official estimate
+129,67,Croatia,Kroatia,FN-medlem,3874993,1 Jul 2025,Official estimate
+130,66,Eritrea,Eritrea,FN-medlem,3682669,1 Jul 2026,UN projection (see note)
+131,65,Mongolia,Mongolia,FN-medlem,3591120,31 Dec 2025,National annual projection
+132,64,Uruguay,Uruguay,FN-medlem,3480601,30 Jun 2026,National annual projection
+133,63,Bosnia and Herzegovina,Bosnia-Hercegovina,FN-medlem,3402000,1 Jul 2025,Official estimate
+134,62,Qatar,Qatar,FN-medlem,3370611,31 Mar 2026,Monthly national estimate
+135,61,Armenia,Armenia,FN-medlem,3103900,1 Jan 2026,Official estimate
+136,60,Namibia,Namibia,FN-medlem,3022401,24 Sep 2023,2023 Census
+137,59,Lithuania,Litauen,FN-medlem,2890874,1 Nov 2026,Monthly national estimate
+138,58,Jamaica,Jamaica,FN-medlem,2774538,12 Sep 2022,2022 census result
+139,57,Botswana,Botswana,FN-medlem,2515633,1 Jul 2026,Official estimate
+140,56,Gabon,Gabon,FN-medlem,2469296,1 Jul 2025,National annual projection
+141,55,Gambia,Gambia,FN-medlem,2422712,1 May 2024,Preliminary census results
+142,54,Moldova,Moldova,FN-medlem,2365600,1 Jan 2026,Official estimate
+143,53,Albania,Albania,FN-medlem,2335930,1 Jan 2026,Official estimate
+144,52,Slovenia,Slovenia,FN-medlem,2138751,1 Jul 2026,National quarterly estimate
+145,51,Lesotho,Lesotho,FN-medlem,2116427,2024,Official survey
+146,50,Guinea-Bissau,Guinea-Bissau,FN-medlem,1890252,1 Jul 2026,National annual projection
+147,49,Latvia,Latvia,FN-medlem,1828600,1 Oct 2026,Monthly national estimate
+148,48,North Macedonia,Nord-Makedonia,FN-medlem,1819074,31 Dec 2025,Official estimate
+149,47,Equatorial Guinea,Ekvatorial-Guinea,FN-medlem,1727151,1 Jul 2025,Official estimate
+150,46,Bahrain,Bahrain,FN-medlem,1603260,30 Jun 2025,Official estimate
+151,45,Timor-Leste,Øst-Timor,FN-medlem,1409452,1 Jul 2026,National annual projection
+152,44,Trinidad and Tobago,Trinidad og Tobago,FN-medlem,1367764,30 Jun 2025,Official estimate
+153,43,Estonia,Estland,FN-medlem,1360745,1 Jan 2026,Official estimate
+154,42,Mauritius,Mauritius,FN-medlem,1240316,30 Jun 2026,National estimate
+155,41,Eswatini,Eswatini,FN-medlem,1235549,1 Jul 2024,Official projection
+156,40,Djibouti,Djibouti,FN-medlem,1066809,20 May 2024,2024 census result
+157,39,Cyprus,Kypros,FN-medlem,996600,31 Dec 2025,Official estimate
+158,38,Guyana,Guyana,FN-medlem,956044,31 Dec 2024,Official estimate
+159,37,Comoros,Komorene,FN-medlem,944388,2026,Official estimate
+160,36,Fiji,Fiji,FN-medlem,902623,1 Jan 2026,National annual projection
+161,35,Bhutan,Bhutan,FN-medlem,790718,2026,National annual projection
+162,34,Solomon Islands,Salomonøyene,FN-medlem,750325,1 Jul 2024,National annual projection
+163,33,Luxembourg,Luxembourg,FN-medlem,690959,1 Jan 2026,Official estimate
+164,32,Montenegro,Montenegro,FN-medlem,622902,1 Jan 2026,Official estimate
+165,31,Suriname,Surinam,FN-medlem,616500,1 Jul 2021,Official estimate
+166,30,Malta,Malta,FN-medlem,588254,31 Dec 2025,Official estimate
+167,29,Maldives,Maldivene,FN-medlem,515132,13 Sep 2022,2022 census result
+168,28,Cape Verde,Kapp Verde,FN-medlem,491233,16 Jun 2021,2021 census result
+169,27,Brunei,Brunei,FN-medlem,458600,1 Jul 2025,Official estimate
+170,26,Belize,Belize,FN-medlem,418982,1 Jul 2026,Official estimate
+171,25,Bahamas,Bahamas,FN-medlem,398165,4 Apr 2022,2022 census result
+172,24,Iceland,Island,FN-medlem,397710,30 Sep 2026,National quarterly estimate
+173,23,Vanuatu,Vanuatu,FN-medlem,343320,1 Jun 2025,National annual projection
+174,22,Barbados,Barbados,FN-medlem,261692,31 Dec 2025,Official estimate
+175,21,Sao Tome and Principe,Sao Tome og Principe,FN-medlem,209607,2024,Preliminary census result
+176,20,Samoa,Samoa,FN-medlem,205557,6 Nov 2021,2021 Census
+177,19,Saint Lucia,Saint Lucia,FN-medlem,184100,1 Jul 2023,Official estimate
+178,18,Seychelles,Seychellene,FN-medlem,123565,30 Jun 2026,Official estimate
+179,17,Kiribati,Kiribati,FN-medlem,120740,1 Jul 2021,National annual projection
+180,16,Saint Vincent and the Grenadines,Saint Vincent og Grenadinene,FN-medlem,109296,15 Jun 2023,2023 census result
+181,15,Grenada,Grenada,FN-medlem,109021,2021,Preliminary Census results
+182,14,Antigua and Barbuda,Antigua og Barbuda,FN-medlem,106365,1 Jan 2026,Official estimate
+183,13,Tonga,Tonga,FN-medlem,100179,30 Nov 2021,2021 census result
+184,12,Andorra,Andorra,FN-medlem,90271,31 Oct 2026,Monthly national estimate
+185,11,Micronesia,Mikronesia,FN-medlem,75817,12 Feb 2023,2023 Census
+186,10,Dominica,Dominica,FN-medlem,65385,Dec 2026,Official estimate
+187,9,Saint Kitts and Nevis,Saint Kitts og Nevis,FN-medlem,51320,2022,2022 census result
+188,8,Marshall Islands,Marshalløyene,FN-medlem,42418,30 Sep 2021,2021 Census
+189,7,Liechtenstein,Liechtenstein,FN-medlem,41228,31 Dec 2025,National estimate
+190,6,Monaco,Monaco,FN-medlem,38857,31 Dec 2025,Census
+191,5,San Marino,San Marino,FN-medlem,34151,30 Sep 2026,Monthly national estimate
+192,4,Palau,Palau,FN-medlem,16733,1 Jul 2021,2021 Census
+193,3,Nauru,Nauru,FN-medlem,11680,30 Oct 2021,2021 Census
+194,2,Tuvalu,Tuvalu,FN-medlem,10643,12 Dec 2022,2022 Census
+195,1,Vatican City,Vatikanstaten,FN-observatør,882,31 Dec 2024,Official figure
+,,Kosovo,Kosovo,ikke FN (utenfor rangering),1582322,31 Dec 2025,2024 national census
+,,Taiwan,Taiwan,ikke FN (utenfor rangering),23204000,31 Oct 2026,Official estimate

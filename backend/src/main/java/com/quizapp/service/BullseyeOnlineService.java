@@ -235,8 +235,19 @@ public class BullseyeOnlineService {
         BullseyeRoundAnswer eliminatedAnswer = pointsMode ? null : withDistance.get(0).getKey();
         Map<Long, Integer> placements = pointsMode ? sharedPlacements(withDistance) : Collections.emptyMap();
 
+        // The reveal (BullseyeReveal.vue) numbers its rows 1, 2, 3... closest first,
+        // same as pass-and-play - so the results go out in that order: by distance,
+        // equal distances in submission order (roundAnswers' own order, kept by the
+        // stable sort). Only the list's order changes; who's eliminated is still
+        // read off withDistance (farthest first) above.
+        List<Map.Entry<BullseyeRoundAnswer, Integer>> closestFirst = new ArrayList<>();
+        for (BullseyeRoundAnswer answer : roundAnswers) {
+            withDistance.stream().filter(e -> e.getKey() == answer).findFirst().ifPresent(closestFirst::add);
+        }
+        closestFirst.sort(Comparator.comparingInt(Map.Entry::getValue));
+
         List<BullseyeOnlineResultDto> results = new ArrayList<>();
-        for (Map.Entry<BullseyeRoundAnswer, Integer> entry : withDistance) {
+        for (Map.Entry<BullseyeRoundAnswer, Integer> entry : closestFirst) {
             BullseyeRoundAnswer answer = entry.getKey();
             BullseyeEntryViewDto matched = entryByName.get(answer.getGuessedName().trim().toLowerCase());
             int statValue = (matched != null && matched.getStatValue() != null) ? matched.getStatValue() : 0;
