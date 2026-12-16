@@ -1,6 +1,13 @@
 <template>
   <span class="game-image" :class="{ 'is-ready': ready }">
-    <img :src="src" v-bind="$attrs" @load="ready = true" @error="onError" />
+    <img
+      :src="src"
+      v-bind="$attrs"
+      :class="{ 'is-zoomable': zoomable }"
+      @load="ready = true"
+      @error="onError"
+      @click="zoomable && imageViewer.open(src)"
+    />
   </span>
 </template>
 
@@ -12,10 +19,14 @@
 // *before* an image is ever assigned here - between the two, a player should
 // basically never see this component's own loading gap, only the fade.
 import { ref, watch } from 'vue'
+import imageViewer from '../services/imageViewer'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps({
-  src: { type: String, default: '' }
+  src: { type: String, default: '' },
+  // Tapping the picture opens it full screen (services/imageViewer.js) - for boards whose pictures get small on a
+  // phone. Only where the picture isn't itself a button.
+  zoomable: { type: Boolean, default: false }
 })
 
 const ready = ref(false)
@@ -44,5 +55,8 @@ function onError(event) {
 }
 .game-image.is-ready img {
   opacity: 1;
+}
+.game-image img.is-zoomable {
+  cursor: zoom-in;
 }
 </style>

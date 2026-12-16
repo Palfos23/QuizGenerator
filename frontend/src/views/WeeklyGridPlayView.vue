@@ -111,6 +111,7 @@
             :src="tileImage(e)"
             alt=""
             class="grid-tile-logo"
+            zoomable
             :class="{ 'is-photo': !!e.athletePhotoUrl, 'is-fit': state.fitImages && !!e.athletePhotoUrl }"
           />
           <div

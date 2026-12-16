@@ -80,6 +80,16 @@ export function loadImage(url, questionId) {
   return imageCache.get(key)
 }
 
+/** Uses a picture picked from the admin's own machine for a question, until the page is reloaded. */
+export async function useImageFile(url, questionId, file) {
+  const local = URL.createObjectURL(file)
+  const img = await decode(local)
+  URL.revokeObjectURL(local)
+  if (!img) return false
+  imageCache.set(`${questionId} ${url}`, Promise.resolve(img))
+  return true
+}
+
 // ------------------------------------------------------------------ drawing helpers
 
 function setFont(ctx, size, { serif = false, weight = 600, italic = false } = {}) {

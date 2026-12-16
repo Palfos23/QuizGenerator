@@ -114,6 +114,7 @@
                   :src="tileImage(e)"
                   alt=""
                   class="grid-tile-logo"
+            zoomable
                   :class="{ 'is-photo': !!e.athletePhotoUrl, 'is-fit': gridState.fitImages && !!e.athletePhotoUrl }"
                 />
                 <div
@@ -149,6 +150,7 @@
             :src="tileImage(e)"
             alt=""
             class="grid-tile-logo"
+            zoomable
             :class="{ 'is-photo': !!e.athletePhotoUrl, 'is-fit': gridState.fitImages && !!e.athletePhotoUrl }"
           />
           <div

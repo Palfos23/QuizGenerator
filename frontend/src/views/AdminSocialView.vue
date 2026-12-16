@@ -32,7 +32,19 @@
     </section>
 
     <div v-if="error" class="banner error">{{ error }}</div>
-    <div v-if="missingImages.length" class="banner error">{{ $t('Bildet til spørsmål {0} kunne ikke hentes. Sjekk bildelenken i spørsmålsredigeringen, eller last opp bildet der.', [missingImages.join(', ')]) }}</div>
+    <div v-if="unsolved.length" class="banner error">{{ $t('Bildet til spørsmål {0} kunne ikke hentes. Legg det inn under, eller last det opp i spørsmålsredigeringen.', [unsolved.join(', ')]) }}</div>
+    <section v-if="!loading && missingImages.length" class="dq-card so-card">
+      <h2 class="dq-section-title">{{ $t('Legg inn bildet selv') }}</h2>
+      <p class="so-hint">{{ $t('Dra bildet hit, velg en fil, eller kopier bildet og lim det inn. Bildet brukes bare på disse slidene, spørsmålet endres ikke.') }}</p>
+      <div class="so-drops">
+        <label v-for="m in missingImages" :key="m.number" class="so-drop" :class="{ 'is-done': m.done, 'is-over': dragOver === m.number }"
+               @dragover.prevent="dragOver = m.number" @dragleave="dragOver = null" @drop.prevent="onDrop(m, $event)">
+          <strong>{{ $t('Spørsmål {0}', [m.number]) }}</strong>
+          <span>{{ m.done ? $t('Lagt inn. Trykk for å bytte.') : $t('Velg eller dra inn bilde') }}</span>
+          <input type="file" accept="image/*" class="so-file" @change="onPick(m, $event)" />
+        </label>
+      </div>
+    </section>
     <LoadingSkeleton v-if="loading" />
     <p v-else-if="emptyText" class="so-none">{{ emptyText }}</p>
 
@@ -79,7 +91,7 @@ import api from '../services/api'
 import toast from '../services/toast'
 import { zip } from '../services/zip'
 import {
-  adventCaption, adventSlides, answerCaption, answerSlides, loadFonts, loadImage, questionCaption, questionSlides
+  adventCaption, adventSlides, answerCaption, answerSlides, loadFonts, loadImage, questionCaption, questionSlides, useImageFile
 } from '../services/socialSlides'
 
 const MODES = [
@@ -99,7 +111,9 @@ const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
 const emptyText = ref('')
-const missingImages = ref([])
+const missingImages = ref([]) // { number, done }: pictures that couldn't be fetched, filled in by hand
+const dragOver = ref(null)
+const unsolved = computed(() => missingImages.value.filter(m => !m.done).map(m => m.number))
 
 let questions = []
 let advent = null
@@ -121,6 +135,7 @@ const canShare = computed(() => {
 })
 
 onMounted(async () => {
+  document.addEventListener('paste', onPaste)
   try {
     const [active, archive] = await Promise.all([api.getActiveDailyQuizzes(), api.getArchiveDailyQuizzes()])
     sets.value = [...active, ...archive]
@@ -131,6 +146,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('paste', onPaste)
   clearTimeout(timer)
   loadRun++
   drawRun++
@@ -181,7 +197,7 @@ async function loadQuiz() {
       : []
     const loaded = await Promise.all(list.map(q => loadImage(q.photoUrl, q.id)))
     if (run !== loadRun) return
-    missingImages.value = list.map((q, i) => (q.photoUrl && !loaded[i] ? i + 1 : null)).filter(Boolean)
+    missingImages.value = list.flatMap((q, i) => (q.photoUrl && !loaded[i] ? [{ number: i + 1, done: false }] : []))
     caption.value = wantAnswers ? answerCaption(items.value) : questionCaption(list.length)
     await render()
   } catch (e) {
@@ -223,6 +239,40 @@ async function loadAdvent() {
   } finally {
     if (run === loadRun) loading.value = false
   }
+}
+
+async function addImage(missing, file) {
+  if (!file) return
+  const run = loadRun
+  const q = questions[missing.number - 1]
+  const used = file.type.startsWith('image/') && await useImageFile(q.photoUrl, q.id, file)
+  if (run !== loadRun) return
+  if (!used) {
+    toast.show(_t('Filen er ikke et bilde som kan brukes.'))
+    return
+  }
+  missing.done = true
+  await render()
+}
+
+function onPick(missing, event) {
+  const file = event.target.files[0]
+  event.target.value = '' // so the same file can be picked again
+  addImage(missing, file)
+}
+
+function onDrop(missing, event) {
+  dragOver.value = null
+  addImage(missing, event.dataTransfer.files[0])
+}
+
+// a copied picture goes to the first question still without one
+function onPaste(event) {
+  const file = [...(event.clipboardData?.files || [])].find(f => f.type.startsWith('image/'))
+  const missing = missingImages.value.find(m => !m.done)
+  if (!file || !missing || loading.value) return
+  event.preventDefault()
+  addImage(missing, file)
 }
 
 function renderSoon() {
@@ -301,6 +351,11 @@ async function copyCaption() {
 .so-field select { min-width: 200px; }
 .so-hint { margin: 12px 0 0; font-size: 0.9rem; opacity: 0.75; }
 .so-none { opacity: 0.75; }
+.so-drops { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.so-drop { position: relative; display: grid; gap: 4px; min-width: 220px; padding: 18px 20px; border: 2px dashed rgb(var(--fg-rgb) / 0.35); border-radius: 6px; cursor: pointer; text-align: center; }
+.so-drop.is-over, .so-drop:focus-within { border-color: var(--primary); }
+.so-drop.is-done { border-style: solid; }
+.so-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .so-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
 .so-slide { padding: 0; border: 1px solid rgb(var(--fg-rgb) / 0.22); border-radius: 6px; overflow: hidden; background: none; cursor: pointer; line-height: 0; }
 .so-slide img { width: 100%; height: auto; }

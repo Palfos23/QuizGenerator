@@ -151,6 +151,7 @@
 
   <LoginDialog />
   <ToastHost />
+  <ImageViewer />
   <!-- The only optional cookies are Google sign-in's, which the iOS app doesn't offer: no banner there -->
   <CookieConsentBanner v-if="!isNativeApp" />
   <div>
@@ -185,6 +186,7 @@ import { useRouter } from 'vue-router'
 import navTrigger from './services/navTrigger'
 import cookieConsent from './services/cookieConsent'
 import ToastHost from './components/ToastHost.vue'
+import ImageViewer from './components/ImageViewer.vue'
 import LanguageToggle from './components/LanguageToggle.vue'
 import AppIcon from './components/AppIcon.vue'
 import LoginDialog from './components/LoginDialog.vue'

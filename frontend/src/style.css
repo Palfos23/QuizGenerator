@@ -1314,6 +1314,9 @@ mark {
 .grid-board .grid-tile.solved-overtime::after { box-shadow: inset 0 0 0 2px rgb(139, 124, 255); }
 .grid-board .grid-tile.revealed-only::after { box-shadow: inset 0 0 0 2px rgb(255, 77, 109); }
 .grid-board .grid-tile-logo:not(.is-photo) { background: transparent; }
+/* The hint and name labels sit on top of the picture: let a tap go through them, so tapping anywhere on a tile opens
+   its picture full screen (GameImage zoomable) */
+.grid-board .grid-tile-hint, .grid-board .grid-tile-name { pointer-events: none; }
 /* A photo on a card fills it edge to edge - the ring (::after) is drawn on top. */
 .grid-board .grid-tile-logo.is-photo:not(.is-fit) { padding: 0; }
 /* No "?" on a tile that hasn't been found - the empty card already says that. */
