@@ -18,8 +18,9 @@
           :src="viewer.state.src"
           alt=""
           draggable="false"
-          :style="{ transform: `translate(${tx}px, ${ty}px) scale(${scale})` }"
-          :class="{ 'is-gesturing': gesturing }"
+          :style="{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, '--ratio': ratio }"
+          :class="{ 'is-gesturing': gesturing, 'is-loaded': ratio !== null }"
+          @load="onLoad"
         />
         <button type="button" class="image-viewer-close" :aria-label="$t('Lukk')" @pointerdown.stop @click="viewer.close()">✕</button>
       </div>
@@ -42,6 +43,13 @@ const scale = ref(1)
 const tx = ref(0)
 const ty = ref(0)
 const gesturing = ref(false)
+// The picture's own width/height, once loaded - sizes it to fill the frame (see the CSS)
+const ratio = ref(null)
+
+function onLoad(e) {
+  const { naturalWidth: w, naturalHeight: h } = e.target
+  ratio.value = w && h ? w / h : 1.5
+}
 
 const pointers = new Map() // pointerId -> { x, y }
 let pinch = null // { dist, scale, midX, midY, tx, ty } at the start of a two-finger gesture
@@ -54,6 +62,7 @@ useEscapeKey(() => viewer.close())
 
 watch(() => viewer.state.src, () => {
   scale.value = 1; tx.value = 0; ty.value = 0
+  ratio.value = null
   pointers.clear(); pinch = null; pan = null
   clearTimeout(closeTimer)
 })
@@ -169,15 +178,28 @@ function onWheel(e) {
 .image-viewer.is-zoomed { cursor: grab; }
 .image-viewer.is-zoomed.is-gesturing { cursor: grabbing; }
 .image-viewer img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  padding: calc(env(safe-area-inset-top, 0px) + 56px) 12px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  /* Every picture opens in the same frame - about 720 x 480 on a computer, the
+     screen width (less a margin) on a phone - scaled up or down to fit it, so a
+     small source image opens as big as a large one. Sized from the picture's own
+     ratio (--ratio, set on load) rather than with object-fit, so the rounded
+     corners and shadow sit on the picture itself, not on empty letterbox space. */
+  --frame-w: min(720px, 100vw - 24px);
+  --frame-h: min(480px, 100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 112px);
+  width: min(var(--frame-w), var(--frame-h) * var(--ratio, 1.5));
+  aspect-ratio: var(--ratio, 1.5);
+  height: auto;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  opacity: 0;
   transform-origin: center center;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.15s ease;
   will-change: transform;
   -webkit-user-drag: none;
   pointer-events: none;
+}
+.image-viewer img.is-loaded {
+  opacity: 1;
 }
 .image-viewer img.is-gesturing {
   transition: none;
