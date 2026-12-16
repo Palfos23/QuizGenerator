@@ -56,7 +56,18 @@ function onError(event) {
 .game-image.is-ready img {
   opacity: 1;
 }
+/* A plain hand plus a slight lift on hover says "open this" - the browser's
+   zoom-in magnifier (+) and the viewer's zoom-out (-) looked out of place. */
 .game-image img.is-zoomable {
-  cursor: zoom-in;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .game-image.is-ready img.is-zoomable:hover {
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-image.is-ready img.is-zoomable:hover { transform: none; }
 }
 </style>

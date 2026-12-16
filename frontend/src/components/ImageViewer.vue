@@ -4,6 +4,7 @@
       <div
         v-if="viewer.state.src"
         class="image-viewer"
+        :class="{ 'is-zoomed': scale > 1, 'is-gesturing': gesturing }"
         role="dialog"
         aria-modal="true"
         :aria-label="$t('Bilde')"
@@ -161,8 +162,12 @@ function onWheel(e) {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  cursor: zoom-out;
+  /* Click closes, the ✕ is there too - no zoom-out magnifier (-). Once zoomed
+     in, a hand shows the picture can be dragged around. */
+  cursor: default;
 }
+.image-viewer.is-zoomed { cursor: grab; }
+.image-viewer.is-zoomed.is-gesturing { cursor: grabbing; }
 .image-viewer img {
   max-width: 100%;
   max-height: 100%;

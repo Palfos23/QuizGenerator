@@ -36,7 +36,7 @@ Lag en liga med venner, familie eller kollegaer og konkurrer på dagens quiz –
 SELSKAPSSPILL
 Spill sammen på én skjerm, eller hver på sin egen telefon med en romkode:
 • Tension – gå for en gjetning med høy verdi, eller spill det trygt
-• Imposter – én spiller får ikke svaret; finn ut hvem
+• Imposter – snu ruter og unngå dem som ikke passer til temaet
 • Bullseye – den med lavest poengsum ryker ut hver runde
 • 501 – en dartlignende nedtelling, én mot én
 • Flashback – gjett det nøyaktige året ut fra hint
@@ -96,7 +96,7 @@ Start a league with friends, family or colleagues and compete on the daily quiz 
 PARTY GAMES
 Play together on one screen, or each on your own phone with a room code:
 • Tension – go for a high-value guess, or play it safe
-• Imposter – one player doesn't get the answer; find out who
+• Imposter – flip tiles and avoid the ones that don't fit the theme
 • Bullseye – the lowest score is knocked out each round
 • 501 – a darts-style countdown, one on one
 • Flashback – guess the exact year from clues

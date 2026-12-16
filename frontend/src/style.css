@@ -1209,7 +1209,11 @@ mark {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 28px 14px 34px;
+  /* In % (of the tile's width - the tile is square), not px: the logo then takes
+     the same share of its tile at every tile size. With px the margin stayed fixed
+     while the tile grew or shrank with browser zoom and window width, so the same
+     logo looked bigger or smaller depending on zoom. */
+  padding: 15% 8% 19%;
   transition: opacity 0.25s ease, background 0.25s ease;
 }
 .grid-tile-logo:not(.is-photo) {
@@ -1231,7 +1235,7 @@ mark {
 .grid-tile-logo.is-fit {
   object-fit: contain;
   object-position: center;
-  padding: 30px 14px 40px;
+  padding: 16% 8% 22%;
   background: transparent;
 }
 
@@ -3468,12 +3472,7 @@ table.scoreboard-table {
      than the old 2-per-row layout did. Tile chrome (logo padding, name/hint/
      status badge sizing) is scaled down to match the narrower tile width. */
   .grid-tiles { grid-template-columns: repeat(3, 1fr); }
-  /* Logos only - a photo (cover) or fit image keeps its own padding below. This
-     used to hit every .grid-tile-logo, and since it sits later in the file with
-     the same specificity as .is-photo/.is-fit it overrode their padding on
-     phones: photos that filled the tile on desktop sat in a padded frame here. */
-  .grid-tiles .grid-tile-logo:not(.is-photo) { padding: 16px 8px 22px; }
-  .grid-tiles .grid-tile-logo.is-fit { padding: 18px 8px 26px; }
+  /* (.grid-tile-logo padding is in % of the tile, so it needs no phone override) */
   .grid-tiles .grid-tile-name { padding: 6px 4px; font-size: 0.72rem; min-height: 1.1em; }
   .grid-tiles .grid-tile-hint { top: 4px; left: 4px; padding: 2px 5px; font-size: 0.62rem; }
   .grid-tiles .grid-tile-status { top: 4px; right: 4px; width: 17px; height: 17px; font-size: 0.6rem; }
