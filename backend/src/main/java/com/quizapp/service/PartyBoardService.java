@@ -25,7 +25,7 @@ import java.util.Set;
 @Service
 public class PartyBoardService {
 
-    public static final int MAX_BOARDS = 3;
+    public static final int MAX_BOARDS = 5;
     static final int MAX_CATEGORIES = 6;
     static final int MAX_TILES = 5;
     static final int MAX_TEAMS = 8;

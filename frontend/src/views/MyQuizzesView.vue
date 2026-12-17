@@ -25,7 +25,7 @@
       <!-- Kategorikamp: your saved boards (the game itself is on its own page) -->
       <template v-if="activeTab === 'boards'">
         <div class="boards-head">
-          <p class="page-subtitle" style="margin:0;">{{ $t('Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 3 brett.') }}</p>
+          <p class="page-subtitle" style="margin:0;">{{ $t('Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 5 brett.') }}</p>
           <router-link to="/kategorikamp" class="btn btn-primary btn-sm">{{ boards.length ? $t('Åpne Kategorikamp') : $t('Lag et brett') }}</router-link>
         </div>
         <LoadingSkeleton v-if="boardsLoading" />

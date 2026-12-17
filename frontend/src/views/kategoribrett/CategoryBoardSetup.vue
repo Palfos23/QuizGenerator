@@ -183,7 +183,7 @@ import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, currentBoar
 
 defineEmits(['start'])
 
-const MAX_BOARDS = 3
+const MAX_BOARDS = 5
 const open = ref(0)
 const note = ref('')
 const error = ref('')
@@ -268,10 +268,11 @@ async function save(asNew, { force = false, auto = false } = {}) {
   }
   saving.value = true
   const board = currentBoard()
+  const overwriting = !!state.boardId && !asNew
   try {
     const content = exportContent()
     const sent = JSON.stringify(content)
-    const saved = state.boardId && !asNew
+    const saved = overwriting
       ? await api.updatePartyBoard(state.boardId, content, force ? null : state.savedAt)
       : await api.createPartyBoard(content)
     if (board !== currentBoard()) { loadBoards(); return } // that board was closed meanwhile - it's saved, nothing to mark
@@ -282,9 +283,14 @@ async function save(asNew, { force = false, auto = false } = {}) {
     if (!auto) say(_t('Lagret.'))
     loadBoards()
   } catch (e) {
-    if (e.response?.status === 409) {
+    // Only a save over a board can clash with a newer version. A 409 on a new board is the 3-board limit - showing
+    // that as a clash would offer «Behold denne», which just tries the same new board again, forever.
+    if (e.response?.status === 409 && overwriting) {
       sync.conflict = true
       say(e.response.data?.message || _t('Brettet er endret på en annen enhet siden du åpnet det.'), true)
+    } else if (e.response?.status === 409) {
+      // the limit: deleting happens in the list, and going there drops this board - so say how to keep it
+      say(`${e.response.data?.message || ''} ${_t('Vil du beholde dette brettet: trykk «Last ned som fil», slett et gammelt brett i lista og hent filen inn igjen.')}`.trim(), true)
     } else {
       say(e.response?.data?.message || _t('Kunne ikke lagre brettet.'), true)
     }

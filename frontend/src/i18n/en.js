@@ -1,5 +1,6 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  'Vil du beholde dette brettet: trykk «Last ned som fil», slett et gammelt brett i lista og hent filen inn igjen.': 'To keep this board: press «Download as file», delete an old board in the list and load the file back in.',
  "Svaret kan endre seg over tid - sjekk at det fortsatt stemmer før du bruker quizen.": "The answer can change over time - check it's still right before you use the quiz.",
  "Kan endre seg - sjekk svaret": "Can change - check the answer",
  "Du har ingen lagrede brett ennå. Trykk «+ Nytt brett» for å lage ditt første.": "You have no saved boards yet. Press “+ New board” to make your first.",
@@ -28,7 +29,7 @@ export default {
  "Brettet finnes ikke lenger på kontoen. Trykk «Lagre» for å lagre det på nytt.": "The board is no longer on your account. Press “Save” to save it again.",
  "Kategorikamp": "Category Clash",
  "Fila ser ikke ut som et Kategorikamp-brett.": "The file doesn't look like a Category Clash board.",
- "Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 3 brett.": "Make a board of categories and questions worth 100 to 500, split into teams and play on a big screen. You can have up to 3 boards.",
+ "Lag et brett med kategorier og spørsmål fra 100 til 500, del inn i lag og spill på storskjerm. Du kan ha opptil 5 brett.": "Make a board of categories and questions worth 100 to 500, split into teams and play on a big screen. You can have up to 5 boards.",
  "Åpne Kategorikamp": "Open Category Clash",
  "Lag et brett": "Make a board",
  "Ingen lagrede brett ennå.": "No saved boards yet.",
