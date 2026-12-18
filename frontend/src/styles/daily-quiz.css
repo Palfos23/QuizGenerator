@@ -369,6 +369,21 @@ a.dq-row:hover, .dq-row--link:hover {
   box-shadow: 0 0 0 4px rgb(var(--gold-rgb) / 0.18);
 }
 .dq-q.is-year .dq-input:focus { border-color: var(--dq-year); box-shadow: 0 0 0 4px rgb(var(--violet-rgb) / 0.25); }
+.dq-skip {
+  margin-top: 8px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.86rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dq-skip:hover, .dq-skip:focus-visible { color: var(--text); }
+.dq-q.is-skipped .dq-q-num { background: rgb(var(--fg-rgb) / 0.22); color: var(--text); }
+.dq-q.is-skipped .dq-input { border-style: dashed; }
 
 .dq-submit { margin: 26px 0 8px; }
 .dq-submit .btn { width: 100%; min-height: 54px; font-size: 1rem; border-radius: var(--radius-sm); }

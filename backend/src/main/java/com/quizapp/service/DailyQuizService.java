@@ -562,6 +562,10 @@ public class DailyQuizService {
                 boolean correct = rules.get(questionId).get(AnswerText.key(trimmed));
                 answer.setVerdict(correct ? DailyQuizAnswerVerdict.CORRECT : DailyQuizAnswerVerdict.INCORRECT);
                 answer.setDecidedBy(DailyQuizDecisionSource.RULE);
+            } else if (AnswerText.isNonAnswer(trimmed)) {
+                // "a", "-", "vet ikke": typed so the box isn't empty - wrong like a blank, and nothing for the admin to grade
+                answer.setVerdict(DailyQuizAnswerVerdict.INCORRECT);
+                answer.setPoints(0);
             } else {
                 answer.setVerdict(DailyQuizAnswerVerdict.PENDING);
                 pendingCount++;

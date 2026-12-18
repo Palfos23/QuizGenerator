@@ -1,5 +1,9 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Vet ikke": "Don't know",
+  "Angre - jeg vil svare": "Undo - I'll answer",
+  "Hoppet over - skriv her hvis du kommer på svaret": "Skipped - type here if the answer comes to you",
+  "{0} spørsmål står tomt. Det er helt greit - et tomt svar teller som feil, akkurat som et gjett som bommer, så du trenger ikke skrive noe der.¦{0} spørsmål står tomme. Det er helt greit - et tomt svar teller som feil, akkurat som et gjett som bommer, så du trenger ikke skrive noe der.": "{0} question is empty. That's fine - an empty answer counts as wrong, just like a guess that misses, so there's no need to type anything there.¦{0} questions are empty. That's fine - an empty answer counts as wrong, just like a guess that misses, so there's no need to type anything there.",
   'Vil du beholde dette brettet: trykk «Last ned som fil», slett et gammelt brett i lista og hent filen inn igjen.': 'To keep this board: press «Download as file», delete an old board in the list and load the file back in.',
  "Svaret kan endre seg over tid - sjekk at det fortsatt stemmer før du bruker quizen.": "The answer can change over time - check it's still right before you use the quiz.",
  "Kan endre seg - sjekk svaret": "Can change - check the answer",

@@ -44,8 +44,8 @@
         </aside>
         <div class="dq-progress">
           <div class="dq-progress-label">
-            <span><strong>{{ answeredCount }}</strong> {{ $t('av') }} {{ state.questions.length }} {{ $t('besvart') }}</span>
-            <span v-if="answeredCount === state.questions.length">{{ $t('Alt ferdig - klar til å sendes inn') }}</span>
+            <span><strong>{{ doneCount }}</strong> {{ $t('av') }} {{ state.questions.length }} {{ $t('besvart') }}</span>
+            <span v-if="doneCount === state.questions.length">{{ $t('Alt ferdig - klar til å sendes inn') }}</span>
             <button v-if="!visitor" type="button" class="dq-save-chip" :class="{ 'is-saved': !dirty && savedAt }" :disabled="saving || submitting || !dirty" @click="saveDraft()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" v-if="!dirty && savedAt" /><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8" v-else /></svg>
               {{ saving ? $t('Lagrer…') : (!dirty && savedAt ? $t('Lagret') : $t('Lagre')) }}
@@ -58,7 +58,7 @@
           v-for="q in state.questions"
           :key="q.questionId"
           class="dq-q"
-          :class="{ 'is-year': q.yearQuestion, 'is-answered': isFilled(q) }"
+          :class="{ 'is-year': q.yearQuestion, 'is-answered': isFilled(q), 'is-skipped': isSkipped(q) }"
         >
           <div class="dq-q-head">
             <span class="dq-q-num">{{ q.questionNumber }}</span>
@@ -87,8 +87,12 @@
             v-model="answers[q.questionId]"
             autocomplete="off"
             :inputmode="q.yearQuestion ? 'numeric' : undefined"
-            :placeholder="q.yearQuestion ? $t('År, f.eks. 1994') : $t('Ditt svar')"
+            :placeholder="isSkipped(q) ? $t('Hoppet over - skriv her hvis du kommer på svaret') : (q.yearQuestion ? $t('År, f.eks. 1994') : $t('Ditt svar'))"
           />
+          <!-- A way to pass that isn't typing a stray letter: it counts as done here, and is sent in blank. -->
+          <button v-if="!isFilled(q)" type="button" class="dq-skip" :aria-pressed="isSkipped(q)" @click="skipped[q.questionId] = !isSkipped(q)">
+            {{ isSkipped(q) ? $t('Angre - jeg vil svare') : $t('Vet ikke') }}
+          </button>
         </div>
 
         <div class="dq-submit">
@@ -222,12 +226,12 @@
         <p class="dq-modal-sub">
           {{ $t('Du har svart på') }} {{ answeredCount }} {{ $t('av') }} {{ state?.questions?.length }}{{ $t('. Du kan ikke endre dem etter at de er sendt inn.') }}
         </p>
-        <div v-if="blankCount" class="dq-note">
-          {{ $t('{0} spørsmål er fortsatt ubesvart - ubesvarte spørsmål teller som feil.¦{0} spørsmål er fortsatt ubesvart - ubesvarte spørsmål teller som feil.', [blankCount]) }}
+        <div v-if="openCount" class="dq-note">
+          {{ $t('{0} spørsmål står tomt. Det er helt greit - et tomt svar teller som feil, akkurat som et gjett som bommer, så du trenger ikke skrive noe der.¦{0} spørsmål står tomme. Det er helt greit - et tomt svar teller som feil, akkurat som et gjett som bommer, så du trenger ikke skrive noe der.', [openCount]) }}
         </div>
         <div class="dq-modal-actions">
           <button class="btn btn-secondary" :disabled="submitting" @click="showSubmitConfirm = false">
-            {{ blankCount ? $t('Fortsett å svare') : $t('Gå tilbake') }}
+            {{ openCount ? $t('Fortsett å svare') : $t('Gå tilbake') }}
           </button>
           <button class="btn btn-primary" :disabled="submitting" :aria-busy="submitting" @click="submit">
             {{ submitting ? $t('Sender inn…') : $t('Send inn') }}
@@ -387,11 +391,15 @@ useEscapeKey(() => { if (showSubmitConfirm.value && !submitting.value) showSubmi
 function isFilled(q) {
   return !!(answers[q.questionId] || '').trim()
 }
+// «Vet ikke»: passed on purpose. Only here on the page - it is sent (and saved) as a blank, and typing an answer undoes it.
+const skipped = reactive({})
+const isSkipped = q => !!skipped[q.questionId] && !isFilled(q)
 const answeredCount = computed(() => (state.value?.questions || []).filter(isFilled).length)
-const blankCount = computed(() => (state.value?.questions?.length || 0) - answeredCount.value)
+const doneCount = computed(() => (state.value?.questions || []).filter(q => isFilled(q) || isSkipped(q)).length)
+const openCount = computed(() => (state.value?.questions?.length || 0) - doneCount.value)
 const progressPct = computed(() => {
   const total = state.value?.questions?.length || 0
-  return total ? (answeredCount.value / total) * 100 : 0
+  return total ? (doneCount.value / total) * 100 : 0
 })
 
 const subtitle = computed(() => {

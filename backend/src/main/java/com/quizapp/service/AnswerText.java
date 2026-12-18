@@ -18,6 +18,27 @@ public final class AnswerText {
         return decomposed.replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
+    /** "I don't know" written out - normalised, so "Vet ikke!" and "vet  ikke" are both here. */
+    private static final java.util.Set<String> DONT_KNOW = java.util.Set.of(
+            "vet ikke", "veit ikke", "vet ik", "vet itte", "aner ikke", "ane ikke", "ingen anelse", "ingen aning",
+            "aner ingenting", "har ingen anelse", "pass", "idk", "dunno", "i dont know", "dont know", "no idea",
+            "no clue", "ikke peiling", "null peiling", "ikke peil", "null peil");
+
+    /**
+     * Typed only so the box isn't empty: no letters or digits ("-", "?", "..."), one letter ("a", "x"), one letter over
+     * and over ("aaa"), or "vet ikke" written out. Graded like a blank - wrong at once, never sent to the admin. Only asked
+     * after the answer has been checked against the right answer and the remembered ones, so a question whose answer
+     * really is "K" still takes "K". A digit is never a non-answer: "5" is a guess.
+     */
+    public static boolean isNonAnswer(String s) {
+        String n = normalize(s);
+        if (n.isEmpty()) return true;
+        if (n.chars().anyMatch(Character::isDigit)) return false;
+        String letters = n.replace(" ", "");
+        if (letters.chars().distinct().count() == 1) return true;
+        return DONT_KNOW.contains(n);
+    }
+
     /**
      * What identifies "the same answer" when grouping and remembering decisions: the normalised text, or - for an answer
      * with no letters or digits at all ("???") - the lower-cased text itself, so even that can be grouped.

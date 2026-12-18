@@ -33,4 +33,14 @@ class AnswerTextTest {
         assertThat(AnswerText.likelyTypo("Aleksander Sæther", "Alexander Sæther")).isTrue(); // long: two letters allowed
         assertThat(AnswerText.likelyTypo("", "Stavanger")).isFalse();
     }
+
+    @Test
+    void answersTypedOnlyToFillTheBoxAreRecognised() {
+        for (String junk : new String[]{"a", "X", " - ", "?", "...", "aaa", "x x", "Vet ikke!", "vet  ikke", "aner ikke", "IDK", "pass"}) {
+            assertThat(AnswerText.isNonAnswer(junk)).as(junk).isTrue();
+        }
+        for (String real : new String[]{"5", "1", "Oslo", "ab", "Nei", "ikke", "vet ikke hvem, men Oslo"}) {
+            assertThat(AnswerText.isNonAnswer(real)).as(real).isFalse();
+        }
+    }
 }

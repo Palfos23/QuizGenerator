@@ -724,4 +724,28 @@ class DailyQuizServiceTest {
         assertThat(play.getQuestions()).hasSize(1);
         assertThat(play.getQuestions().get(0).getPhotoUrl()).isEqualTo(logo.getPhotoUrl());
     }
+
+    @Test
+    void aLetterTypedOnlyToFillTheBoxIsWrongAtOnceButARealGuessWaitsForTheAdmin() {
+        seedQuestions(20);
+        AppUser user = newUser();
+        Long setId = dailyQuizService.getOrCreateCurrentSet().getId();
+        DailyQuizPlayStateDto play = dailyQuizService.getPlayState(setId, user.getEmail());
+
+        DailyQuizSubmitRequest request = new DailyQuizSubmitRequest();
+        List<DailyQuizSubmitRequest.AnswerSubmission> answers = new ArrayList<>();
+        String[] junk = {"a", "-", "vet ikke", "?"};
+        for (int i = 0; i < play.getQuestions().size(); i++) {
+            DailyQuizSubmitRequest.AnswerSubmission a = new DailyQuizSubmitRequest.AnswerSubmission();
+            a.setQuestionId(play.getQuestions().get(i).getQuestionId());
+            a.setAnswerText(i == 0 ? "Definitely not the right answer" : junk[i % junk.length]);
+            answers.add(a);
+        }
+        request.setAnswers(answers);
+
+        DailyQuizPlayStateDto result = dailyQuizService.submitAnswers(setId, user.getEmail(), request);
+
+        assertThat(result.getAttemptStatus()).isEqualTo("SUBMITTED");
+        assertThat(result.getResult().getPendingCount()).as("only the real guess goes to the admin").isEqualTo(1);
+    }
 }
