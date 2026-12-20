@@ -41,6 +41,11 @@ public class GridPlayService {
     private final AthleteDescriptionRepository athleteDescriptionRepository;
     private final AthleteRepository athleteRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private WeeklyGridScheduleService weeklyGridScheduleService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.quizapp.repository.WeeklyGridSlotRepository weeklyGridSlotRepository;
+
     public GridPlayService(GridRepository gridRepository, GridAttemptRepository gridAttemptRepository,
                             AppUserRepository appUserRepository,
                             AthleteDescriptionRepository athleteDescriptionRepository,
@@ -123,52 +128,65 @@ public class GridPlayService {
         return dto;
     }
 
+    // "Ukens grid": the grid in the current week's slot - drawn from the pool on the spot if this is the first
+    // request of the week (see WeeklyGridScheduleService).
     @Transactional(readOnly = true)
     public List<GridSummaryDto> findActive(String userEmail) {
-        LocalDate today = LocalDate.now();
-        List<GridSummaryProjection> rows = gridRepository.findAllSummaries().stream()
-                .filter(row -> isActive(row, today))
-                .collect(Collectors.toList());
-        return toSummariesWithStatusFromProjections(rows, userEmail);
+        return weeklyGridScheduleService.ensure(LocalDate.now())
+                .map(slot -> toWeeklySummaries(List.of(slot), userEmail))
+                .orElse(List.of());
     }
 
     @Transactional(readOnly = true)
     public List<GridSummaryDto> findArchive(String userEmail) {
-        LocalDate today = LocalDate.now();
-        List<GridSummaryProjection> rows = gridRepository.findAllSummaries().stream()
-                .filter(row -> !isActive(row, today) && row.getWeekStartDate().isBefore(today))
-                .sorted((a, b) -> b.getWeekStartDate().compareTo(a.getWeekStartDate()))
-                .limit(9) // together with the 1 currently-active grid, matches the 10-grid
-                          // window GridAttemptCleanupService also uses - keep these in sync
+        LocalDate currentWeek = WeeklyGridScheduleService.currentWeek();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        // This week's grid is shown as this week's, not again in the archive (it can have run before).
+        weeklyGridScheduleService.find(currentWeek).ifPresent(slot -> seen.add(slot.getGrid().getId()));
+        List<com.quizapp.model.WeeklyGridSlot> slots = weeklyGridSlotRepository
+                .findByWeekStartDateLessThanEqualOrderByWeekStartDateDesc(currentWeek.minusDays(1)).stream()
+                // A grid that has run more than once is listed once, under its latest week.
+                .filter(slot -> seen.add(slot.getGrid().getId()))
+                .limit(9) // together with the 1 currently-active grid, matches the 12-grid
+                          // window GridAttemptCleanupService keeps attempts for (with room to spare)
                 .collect(Collectors.toList());
-        return toSummariesWithStatusFromProjections(rows, userEmail);
+        return toWeeklySummaries(slots, userEmail);
     }
 
-    // Grids scheduled for a future week - not yet visible on the regular Weekly
-    // Grid page (which only shows what's currently active or already past), but
-    // still valid content for Grid Battle, where "this week's theme" pacing
-    // doesn't apply the same way.
+    // Grids already lined up for an upcoming week - not visible on the regular Weekly Grid page yet.
     @Transactional(readOnly = true)
     public List<GridSummaryDto> findFuture(String userEmail) {
-        LocalDate today = LocalDate.now();
-        List<GridSummaryProjection> rows = gridRepository.findAllSummaries().stream()
-                .filter(row -> row.getWeekStartDate().isAfter(today))
-                .sorted((a, b) -> a.getWeekStartDate().compareTo(b.getWeekStartDate()))
-                .collect(Collectors.toList());
-        return toSummariesWithStatusFromProjections(rows, userEmail);
+        LocalDate currentWeek = WeeklyGridScheduleService.currentWeek();
+        List<com.quizapp.model.WeeklyGridSlot> slots = weeklyGridSlotRepository
+                .findByWeekStartDateBetweenOrderByWeekStartDateAsc(currentWeek.plusWeeks(1), currentWeek.plusYears(5));
+        return toWeeklySummaries(slots, userEmail);
     }
 
-    // Grid Battle draws from every grid regardless of date (past, current, or
-    // future) since it doesn't have "this week's theme" pacing - the one thing
-    // it excludes is a grid an admin has explicitly retired after duplicating
-    // it forward with updated content.
+    // Grid Battle draws from every grid in the pool, whether or not (or whenever) it has run as Ukens grid -
+    // the one thing it excludes is a grid an admin has explicitly retired after duplicating it forward with
+    // updated content. Newest grids first.
     @Transactional(readOnly = true)
     public List<GridSummaryDto> findEligibleForGridBattle(String userEmail) {
         List<GridSummaryProjection> rows = gridRepository.findAllSummaries().stream()
                 .filter(row -> !row.getExcludedFromGridBattle())
-                .sorted((a, b) -> b.getWeekStartDate().compareTo(a.getWeekStartDate()))
+                .sorted(java.util.Comparator.comparing(GridSummaryProjection::getId).reversed())
                 .collect(Collectors.toList());
-        return toSummariesWithStatusFromProjections(rows, userEmail);
+        return toSummariesWithStatusFromProjections(rows, userEmail, java.util.Map.of());
+    }
+
+    /** Summaries for the given weeks' grids, in the slots' order, each carrying the week it ran as weekStartDate. */
+    private List<GridSummaryDto> toWeeklySummaries(List<com.quizapp.model.WeeklyGridSlot> slots, String userEmail) {
+        if (slots.isEmpty()) return List.of();
+        java.util.Map<Long, LocalDate> weekByGridId = new java.util.LinkedHashMap<>();
+        slots.forEach(slot -> weekByGridId.putIfAbsent(slot.getGrid().getId(), slot.getWeekStartDate()));
+        java.util.Map<Long, GridSummaryProjection> byId = gridRepository
+                .findSummariesByIdIn(new java.util.ArrayList<>(weekByGridId.keySet())).stream()
+                .collect(Collectors.toMap(GridSummaryProjection::getId, row -> row));
+        List<GridSummaryProjection> rows = weekByGridId.keySet().stream()
+                .map(byId::get)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
+        return toSummariesWithStatusFromProjections(rows, userEmail, weekByGridId);
     }
 
     /**
@@ -191,7 +209,7 @@ public class GridPlayService {
             return Collections.emptyList();
         }
         return gridRepository.findSummariesByIdIn(sampled).stream()
-                .map(row -> new GridSummaryDto(row.getId(), row.getTitle(), row.getSport(), row.getWeekStartDate(),
+                .map(row -> new GridSummaryDto(row.getId(), row.getTitle(), row.getSport(), null,
                         row.getEntryCount().intValue(), null, null))
                 .collect(Collectors.toList());
     }
@@ -200,7 +218,8 @@ public class GridPlayService {
      * One query for all the user's attempts across every grid being listed, rather
      * than a separate query per grid - matters once there are a lot of grids.
      */
-    private List<GridSummaryDto> toSummariesWithStatusFromProjections(List<GridSummaryProjection> rows, String userEmail) {
+    private List<GridSummaryDto> toSummariesWithStatusFromProjections(List<GridSummaryProjection> rows, String userEmail,
+                                                                      java.util.Map<Long, LocalDate> weekByGridId) {
         List<Long> gridIds = rows.stream().map(GridSummaryProjection::getId).collect(Collectors.toList());
         java.util.Map<Long, GridAttempt> attemptByGridId = gridIds.isEmpty()
                 ? java.util.Map.of()
@@ -214,17 +233,11 @@ public class GridPlayService {
             // included) - never entries that were merely revealed - so this is the
             // same "found" count shown during actual play, not an inflated one.
             Integer guessedCount = attempt == null ? null : attempt.getSolvedEntryIds().size();
-            GridSummaryDto dto = new GridSummaryDto(row.getId(), row.getTitle(), row.getSport(), row.getWeekStartDate(),
+            GridSummaryDto dto = new GridSummaryDto(row.getId(), row.getTitle(), row.getSport(), weekByGridId.get(row.getId()),
                     row.getEntryCount().intValue(), status, guessedCount);
             dto.setExcludedFromGridBattle(row.getExcludedFromGridBattle());
             return dto;
         }).collect(Collectors.toList());
-    }
-
-    private boolean isActive(GridSummaryProjection row, LocalDate today) {
-        LocalDate start = row.getWeekStartDate();
-        LocalDate end = start.plusDays(6);
-        return !today.isBefore(start) && !today.isAfter(end);
     }
 
     @Transactional

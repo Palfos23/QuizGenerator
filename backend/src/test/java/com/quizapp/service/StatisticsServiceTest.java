@@ -34,6 +34,8 @@ class StatisticsServiceTest {
     private GridRepository gridRepository;
     @Autowired
     private GridAttemptRepository gridAttemptRepository;
+    @Autowired
+    private com.quizapp.repository.WeeklyGridSlotRepository weeklyGridSlotRepository;
 
     // A category name unique to this test run so assertions aren't disturbed by
     // grids/athletes other test classes seed into the shared H2 instance.
@@ -144,7 +146,12 @@ class StatisticsServiceTest {
             entries.add(e);
         }
         g.setEntries(entries);
-        return gridRepository.save(g);
+        g = gridRepository.save(g);
+        // Grids carry no date any more - make this the current week's Ukens grid (WeeklyGridSlot).
+        LocalDate week = WeeklyGridScheduleService.currentWeek();
+        weeklyGridSlotRepository.findByWeekStartDate(week).ifPresent(weeklyGridSlotRepository::delete);
+        weeklyGridSlotRepository.save(new com.quizapp.model.WeeklyGridSlot(week, g, true, java.time.Instant.now().minusSeconds(60)));
+        return g;
     }
 
     private void saveCompletedAttempt(Grid grid, List<Long> solvedEntryIds, Set<Long> overtimeEntryIds) {

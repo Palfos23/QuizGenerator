@@ -36,6 +36,9 @@ public class GridAdminService {
     private final AthleteDescriptionRepository athleteDescriptionRepository;
     private final AthleteService athleteService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private WeeklyGridScheduleService weeklyGridScheduleService;
+
     public GridAdminService(GridRepository gridRepository, AthleteRepository athleteRepository,
                              ClubRepository clubRepository, AthletePoolRepository athletePoolRepository,
                              AthletePhotoRepository athletePhotoRepository,
@@ -51,11 +54,20 @@ public class GridAdminService {
 
     @Transactional(readOnly = true)
     public List<GridSummaryDto> findAll() {
+        // Grids have no date of their own any more - where each one stands in the weekly pool comes from
+        // WeeklyGridSlot instead (see WeeklyGridScheduleService).
+        java.time.LocalDate currentWeek = WeeklyGridScheduleService.currentWeek();
+        Map<Long, List<java.time.LocalDate>> usesByGrid = weeklyGridScheduleService.usesByGrid();
         return gridRepository.findAll().stream()
-                .sorted((a, b) -> a.getWeekStartDate().compareTo(b.getWeekStartDate()))
+                .sorted(java.util.Comparator.comparing(Grid::getId).reversed())
                 .map(g -> {
-                    GridSummaryDto dto = new GridSummaryDto(g.getId(), g.getTitle(), g.getSport(), g.getWeekStartDate(),
+                    GridSummaryDto dto = new GridSummaryDto(g.getId(), g.getTitle(), g.getSport(), null,
                             g.getEntries().size(), null, null);
+                    List<java.time.LocalDate> uses = usesByGrid.getOrDefault(g.getId(), List.of());
+                    List<java.time.LocalDate> past = uses.stream().filter(d -> d.isBefore(currentWeek)).sorted().toList();
+                    dto.setTimesUsed(past.size());
+                    dto.setLastUsedWeek(past.isEmpty() ? null : past.get(past.size() - 1));
+                    dto.setPlannedWeek(uses.stream().filter(d -> !d.isBefore(currentWeek)).min(java.util.Comparator.naturalOrder()).orElse(null));
                     dto.setMaxStrikes(g.getMaxStrikes());
                     dto.setExcludedFromGridBattle(g.isExcludedFromGridBattle());
                     dto.setCanExpire(g.isCanExpire());
@@ -73,9 +85,10 @@ public class GridAdminService {
         return toDetailDto(grid);
     }
 
+    // Grids are made without a date: they go into the pool that Ukens grid is drawn from each week (see
+    // WeeklyGridScheduleService), so there is no "is this week free" check to make any more.
     @Transactional
     public GridAdminDetailDto create(GridRequest request) {
-        validateDateNotTaken(request.getWeekStartDate(), null);
         Grid grid = new Grid();
         applyRequest(grid, request);
         return toDetailDto(gridRepository.save(grid));
@@ -83,21 +96,10 @@ public class GridAdminService {
 
     @Transactional
     public GridAdminDetailDto update(Long id, GridRequest request) {
-        validateDateNotTaken(request.getWeekStartDate(), id);
         Grid grid = gridRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ikke grid med id " + id));
         applyRequest(grid, request);
         return toDetailDto(gridRepository.save(grid));
-    }
-
-    // excludeGridId lets an edit keep its own existing date without flagging
-    // itself as a conflict.
-    private void validateDateNotTaken(java.time.LocalDate weekStartDate, Long excludeGridId) {
-        boolean taken = gridRepository.findByWeekStartDate(weekStartDate).stream()
-                .anyMatch(g -> !g.getId().equals(excludeGridId));
-        if (taken) {
-            throw new IllegalStateException("Et annet grid bruker allerede uken som starter " + weekStartDate + ".");
-        }
     }
 
     @Transactional
@@ -112,7 +114,6 @@ public class GridAdminService {
         grid.setTitle(request.getTitle());
         grid.setTheme(request.getTheme());
         grid.setSport(request.getSport());
-        grid.setWeekStartDate(request.getWeekStartDate());
         grid.setMaxStrikes(request.getMaxStrikes());
         grid.setSortAscending(request.isSortAscending());
         grid.setRanked(request.isRanked());
@@ -260,7 +261,6 @@ public class GridAdminService {
         dto.setTitle(grid.getTitle());
         dto.setTheme(grid.getTheme());
         dto.setSport(grid.getSport());
-        dto.setWeekStartDate(grid.getWeekStartDate());
         dto.setMaxStrikes(grid.getMaxStrikes());
         dto.setSortAscending(grid.isSortAscending());
         dto.setRanked(grid.isRanked());

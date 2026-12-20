@@ -2,7 +2,6 @@ package com.quizapp.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,9 +28,11 @@ public class Grid {
     @Column(nullable = false)
     private String sport;
 
-    // The Monday this grid is "live" for. Active window is [weekStartDate, weekStartDate + 6 days].
-    @NotNull
-    @Column(name = "week_start_date", nullable = false)
+    // Legacy: the week this grid was fixed to before grids became an undated pool. Which grid runs which week
+    // now lives in WeeklyGridSlot; this column is only read once, by WeeklyGridScheduleMigration, to carry old
+    // dates over, and is null for every grid made since. Nullable here, and WeeklyGridScheduleMigration drops
+    // the old NOT NULL on the existing column, since ddl-auto=update never relaxes a constraint by itself.
+    @Column(name = "week_start_date")
     private LocalDate weekStartDate;
 
     @Column(name = "max_strikes", nullable = false)

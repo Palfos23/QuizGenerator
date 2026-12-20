@@ -61,6 +61,8 @@ public class StatisticsService {
     private final GridCategoryRepository gridCategoryRepository;
     private final GridRepository gridRepository;
     private final GridAttemptRepository gridAttemptRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.quizapp.repository.WeeklyGridSlotRepository weeklyGridSlotRepository;
     private final LineupRepository lineupRepository;
     private final ImposterGridRepository imposterGridRepository;
     private final BullseyeQuestionRepository bullseyeQuestionRepository;
@@ -226,32 +228,33 @@ public class StatisticsService {
     }
 
     private List<WeeklyGridStat> weeklyGridStats() {
-        LocalDate today = LocalDate.now();
-        List<Grid> activeGrids = gridRepository
-                .findByWeekStartDateLessThanEqualOrderByWeekStartDateDesc(today).stream()
-                .filter(g -> !today.isAfter(g.getWeekStartDate().plusDays(6)))
-                .sorted(Comparator.comparing(Grid::getSport, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(Grid::getTitle))
+        // This week's grid (WeeklyGridSlot) - read only, the statistics page never draws a week itself.
+        com.quizapp.model.WeeklyGridSlot slot = weeklyGridSlotRepository
+                .findByWeekStartDate(WeeklyGridScheduleService.currentWeek()).orElse(null);
+        if (slot == null) return new ArrayList<>();
+        Grid grid = slot.getGrid();
+        List<LocalDate> gridWeeks = weeklyGridSlotRepository.findByGrid_Id(grid.getId()).stream()
+                .map(com.quizapp.model.WeeklyGridSlot::getWeekStartDate).collect(Collectors.toList());
+
+        int entryCount = grid.getEntries().size();
+
+        List<Integer> scores = gridAttemptRepository.findByGrid_Id(grid.getId()).stream()
+                .filter(GridAttempt::isCompleted)
+                // A grid can have run before - only this week's attempts count.
+                .filter(a -> slot.getWeekStartDate().equals(
+                        WeeklyGridScheduleService.weekOfAttempt(gridWeeks, a.getCreatedAt())))
+                .map(StatisticsService::scoreOf)
                 .collect(Collectors.toList());
 
+        int players = scores.size();
+        double average = players == 0 ? 0
+                : scores.stream().mapToInt(Integer::intValue).average().orElse(0);
+        int lowest = scores.stream().mapToInt(Integer::intValue).min().orElse(0);
+        int highest = scores.stream().mapToInt(Integer::intValue).max().orElse(0);
+
         List<WeeklyGridStat> out = new ArrayList<>();
-        for (Grid grid : activeGrids) {
-            int entryCount = grid.getEntries().size();
-
-            List<Integer> scores = gridAttemptRepository.findByGrid_Id(grid.getId()).stream()
-                    .filter(GridAttempt::isCompleted)
-                    .map(StatisticsService::scoreOf)
-                    .collect(Collectors.toList());
-
-            int players = scores.size();
-            double average = players == 0 ? 0
-                    : scores.stream().mapToInt(Integer::intValue).average().orElse(0);
-            int lowest = scores.stream().mapToInt(Integer::intValue).min().orElse(0);
-            int highest = scores.stream().mapToInt(Integer::intValue).max().orElse(0);
-
-            out.add(new WeeklyGridStat(grid.getId(), grid.getTitle(), grid.getSport(), grid.getWeekStartDate(),
-                    entryCount, players, average, lowest, highest));
-        }
+        out.add(new WeeklyGridStat(grid.getId(), grid.getTitle(), grid.getSport(), slot.getWeekStartDate(),
+                entryCount, players, average, lowest, highest));
         return out;
     }
 

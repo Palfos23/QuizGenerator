@@ -433,7 +433,7 @@ public class GridBattleOnlineService {
     private List<GridSummaryDto> resolveChoiceSummaries(Set<Long> ids) {
         if (ids.isEmpty()) return Collections.emptyList();
         return gridRepository.findAllById(ids).stream()
-                .map(g -> new GridSummaryDto(g.getId(), g.getTitle(), g.getSport(), g.getWeekStartDate(),
+                .map(g -> new GridSummaryDto(g.getId(), g.getTitle(), g.getSport(), null,
                         g.getEntries().size(), null, null))
                 .collect(Collectors.toList());
     }

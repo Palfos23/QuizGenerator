@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public class GridRequest {
@@ -17,9 +16,6 @@ public class GridRequest {
 
     @NotNull
     private String sport;
-
-    @NotNull
-    private LocalDate weekStartDate;
 
     @NotNull
     private Integer maxStrikes;
@@ -83,14 +79,6 @@ public class GridRequest {
 
     public void setSport(String sport) {
         this.sport = sport;
-    }
-
-    public LocalDate getWeekStartDate() {
-        return weekStartDate;
-    }
-
-    public void setWeekStartDate(LocalDate weekStartDate) {
-        this.weekStartDate = weekStartDate;
     }
 
     public Integer getMaxStrikes() {

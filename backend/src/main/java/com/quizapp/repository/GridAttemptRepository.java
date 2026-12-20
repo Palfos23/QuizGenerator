@@ -13,10 +13,13 @@ public interface GridAttemptRepository extends JpaRepository<GridAttempt, Long> 
     // Distinct players who started any grid since the given moment (admin statistics).
     @org.springframework.data.jpa.repository.Query("SELECT DISTINCT a.user.id FROM GridAttempt a WHERE a.createdAt >= :since")
     List<Long> findUserIdsActiveSince(java.time.Instant since);
-    // For the weekly standings: every attempt on a board that went live in the window, with what the
-    // standings need loaded up front (one query, not one per attempt).
+    // For the weekly standings: every attempt on the grids that ran in the window (see WeeklyGridSlot), with
+    // what the standings need loaded up front (one query, not one per attempt).
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "grid", "solvedEntryIds", "overtimeSolvedEntryIds"})
-    List<GridAttempt> findByGrid_WeekStartDateBetween(java.time.LocalDate from, java.time.LocalDate to);
+    List<GridAttempt> findByGrid_IdIn(java.util.Collection<Long> gridIds);
+    // Has anyone played this grid since it was put in a week's slot? That locks the week (WeeklyGridScheduleService).
+    boolean existsByGrid_IdAndCreatedAtGreaterThanEqual(Long gridId, java.time.Instant since);
+    long countByGrid_IdAndCreatedAtGreaterThanEqual(Long gridId, java.time.Instant since);
     // For account export/deletion - every attempt this user has, across all grids.
     List<GridAttempt> findByUser_Email(String email);
 

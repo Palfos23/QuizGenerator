@@ -90,6 +90,22 @@ export default {
   adminDailyQuizRemoveExclusion(kind, value) {
     return client.post('/admin/daily-quiz/preview/exclusions/remove', { kind, value }).then(r => r.data)
   },
+  // --- Admin: planning Ukens grid - which pooled grid each week gets (drawn at random, changeable until it locks) ---
+  adminWeeklyGridPlan() {
+    return client.get('/admin/weekly-grid/plan').then(r => r.data)
+  },
+  adminWeeklyGridReroll(week) {
+    return client.post(`/admin/weekly-grid/plan/${week}/reroll`).then(r => r.data)
+  },
+  adminWeeklyGridChoose(week, gridId) {
+    return client.post(`/admin/weekly-grid/plan/${week}/choose`, { gridId }).then(r => r.data)
+  },
+  adminWeeklyGridKeep(week) {
+    return client.post(`/admin/weekly-grid/plan/${week}/keep`).then(r => r.data)
+  },
+  adminWeeklyGridPool(search) {
+    return client.get('/admin/weekly-grid/pool', { params: { search } }).then(r => r.data)
+  },
   adminExportTranslations(onlyMissing) {
     return client.get('/admin/translations/export', { params: { onlyMissing } }).then(r => r.data)
   },

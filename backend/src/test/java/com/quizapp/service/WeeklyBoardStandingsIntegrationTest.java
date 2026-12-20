@@ -37,6 +37,14 @@ class WeeklyBoardStandingsIntegrationTest {
     @Autowired private LineupAttemptRepository lineupAttemptRepository;
     @Autowired private AppUserRepository appUserRepository;
     @Autowired private AthleteRepository athleteRepository;
+    @Autowired private com.quizapp.repository.WeeklyGridSlotRepository weeklyGridSlotRepository;
+
+    // Grids carry no date any more - make this grid the current week's Ukens grid (WeeklyGridSlot).
+    private void makeThisWeeksGrid(Grid grid) {
+        java.time.LocalDate week = WeeklyGridScheduleService.currentWeek();
+        weeklyGridSlotRepository.findByWeekStartDate(week).ifPresent(weeklyGridSlotRepository::delete);
+        weeklyGridSlotRepository.save(new com.quizapp.model.WeeklyGridSlot(week, grid, true, java.time.Instant.now().minusSeconds(60)));
+    }
 
     // The suite shares one database and the battle-mode tests draw from every grid / lineup in it with
     // assumptions about their size, so leave nothing behind.
@@ -83,6 +91,7 @@ class WeeklyBoardStandingsIntegrationTest {
         }
         g.setEntries(entries);
         g = gridRepository.save(g);
+        makeThisWeeksGrid(g);
         java.util.List<Long> entryIds = g.getEntries().stream().map(GridEntry::getId).toList();
         final Grid savedGrid = g;
         cleanup.add(() -> {

@@ -6,11 +6,14 @@
         <div>
           <h1>{{ $t('Ukentlige grids') }} <span v-if="!loading && grids.length" class="header-count">{{ grids.length }}</span></h1>
           <p class="page-subtitle">
-            {{ $t('Lag og administrer de ukentlige gjette-grid-utfordringene.') }}
+            {{ $t('Lag og administrer de ukentlige gjette-grid-utfordringene. Nye grids havner i poolen, og hver uke trekkes Ukens grid automatisk derfra.') }}
             <router-link to="/admin/clubs">{{ $t('Administrer klubber →') }}</router-link>
           </p>
         </div>
-        <button class="btn btn-primary" @click="openCreate">{{ $t('+ Lag grid') }}</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <router-link class="btn btn-secondary" to="/admin/weekly-grid-plan">{{ $t('Planlegg Ukens grid') }}</router-link>
+          <button class="btn btn-primary" @click="openCreate">{{ $t('+ Lag grid') }}</button>
+        </div>
       </div>
 
       <div v-if="error" class="banner error">{{ error }}</div>
@@ -43,7 +46,7 @@
               <span v-if="g.entireCategoryPool" class="tag" style="background:rgb(var(--teal-rgb) / 0.15); color:var(--teal); margin-left:6px;">{{ $t('Automatisk utvalg') }}</span>
               <span v-if="g.canExpire" class="tag" style="background:rgba(255,196,0,0.15); color:var(--gold); margin-left:6px;">{{ $t('Kan utløpe') }}</span>
             </div>
-            <div class="saved-quiz-meta">{{ sportLabel(g.sport) }} · {{ g.entryCount }} {{ $t('oppføringer ·') }} {{ $t('{0} liv¦{0} liv', [g.maxStrikes]) }} {{ $t('· uke') }} {{ g.weekStartDate }}</div>
+            <div class="saved-quiz-meta">{{ sportLabel(g.sport) }} · {{ g.entryCount }} {{ $t('oppføringer ·') }} {{ $t('{0} liv¦{0} liv', [g.maxStrikes]) }} · {{ poolStatus(g) }}</div>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-secondary btn-sm" @click="openEdit(g.id)">{{ $t('Rediger') }}</button>
@@ -90,12 +93,6 @@
       </div>
 
       <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
-        <div style="flex:1; min-width:180px;">
-          <label>{{ $t('Startdato for uken') }}<input type="date" v-model="form.weekStartDate" /></label>
-          <p v-if="weekConflict" style="margin:6px 0 0; color:var(--coral); font-size:0.82rem;">
-            ⚠ '{{ weekConflict.title }}{{ $t('\' bruker allerede denne uken.') }}
-          </p>
-        </div>
         <div style="flex:1; min-width:140px;">
           <label>{{ $t('Maks liv') }}<input type="number" min="1" max="20" v-model.number="form.maxStrikes" /></label>
         </div>
@@ -123,6 +120,7 @@
         </label>
         <p class="page-subtitle" style="margin-top:4px;">
           {{ $t('Bruk dette når et grids tropp er utdatert (f.eks. en spiller passerte en statistikkgrense) - det forblir helt intakt for alle som allerede har spilt det, og vises fortsatt i det vanlige arkivet for Ukens grid, men slutter å tilbys i Grid Battles tilfeldige eller manuelle valg. Dupliser det først for å lage en oppdatert versjon med samme innhold å redigere.') }}
+          {{ $t('Det trekkes heller ikke som nytt Ukens grid (men kan fortsatt velges manuelt).') }}
         </p>
       </div>
 
@@ -374,7 +372,7 @@ const {
   pageSize: 10,
   searchFields: [g => g.title, g => g.sport],
   sorts: [
-    { key: 'week', label: _t('Uke'), accessor: g => g.weekStartDate, dir: 'desc' },
+    { key: 'week', label: _t('Uke'), accessor: g => g.plannedWeek || g.lastUsedWeek || '', dir: 'desc' },
     { key: 'title', label: _t('Tittel'), accessor: g => g.title },
     { key: 'category', label: _t('Kategori'), accessor: g => g.sport },
     { key: 'entries', label: _t('Oppføringer'), accessor: g => g.entryCount, dir: 'desc' }
@@ -384,21 +382,26 @@ const {
 const editingGridId = ref(null)
 const translationEditor = ref(null)
 
-// The date picker itself can't show which weeks are taken - the browser owns
-// that popup entirely - so this flags a collision as soon as one is picked
-// instead of only after "Save grid" round-trips to the server and back with
-// an error. Mirrors GridAdminService.validateDateNotTaken. Excludes whichever
-// grid is currently being edited, so editing a grid doesn't flag its own
-// existing date as a conflict with itself.
-const weekConflict = computed(() =>
-  grids.value.find(g => g.id !== editingGridId.value && g.weekStartDate === form.weekStartDate) || null
-)
+// Grids have no date: they sit in the pool Ukens grid is drawn from (see AdminWeeklyGridPlanView). The list
+// says where each one stands - lined up for a week, how often it has run, or never used.
+function poolStatus(g) {
+  if (g.plannedWeek) return _t('valgt for uke {0}', [weekNumber(g.plannedWeek)])
+  if (g.timesUsed) return _t('brukt {0} gang, sist uke {1}¦brukt {0} ganger, sist uke {1}', [g.timesUsed, weekNumber(g.lastUsedWeek)])
+  return _t('ikke brukt ennå')
+}
+
+function weekNumber(iso) {
+  const d = new Date(iso + 'T12:00:00')
+  const thursday = new Date(d)
+  thursday.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7))
+  const firstThursday = new Date(thursday.getFullYear(), 0, 4)
+  return 1 + Math.round(((thursday - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7)
+}
 
 const form = reactive({
   title: '',
   theme: '',
   sport: gridCategories.categories.value[0] || '',
-  weekStartDate: '',
   maxStrikes: 5,
   sortAscending: false,
   ranked: true,
@@ -685,7 +688,6 @@ function resetForm() {
   form.title = ''
   form.theme = ''
   form.sport = gridCategories.categories.value[0] || ''
-  form.weekStartDate = ''
   form.maxStrikes = 5
   form.sortAscending = false
   form.ranked = true
@@ -720,7 +722,6 @@ async function openEdit(id) {
     form.title = detail.title
     form.theme = detail.theme
     form.sport = detail.sport
-    form.weekStartDate = detail.weekStartDate
     form.maxStrikes = detail.maxStrikes
     form.sortAscending = detail.sortAscending
     form.ranked = detail.ranked
@@ -787,8 +788,8 @@ function duplicateAsNewVersion() {
 
 async function saveGrid() {
   error.value = ''
-  if (!form.title.trim() || !form.weekStartDate) {
-    error.value = _t('Tittel og startdato for uken må fylles ut.')
+  if (!form.title.trim()) {
+    error.value = _t('Tittelen må fylles ut.')
     return
   }
   const entries = candidates.value.filter(c => c.correct)
@@ -805,7 +806,6 @@ async function saveGrid() {
     title: form.title,
     theme: form.theme,
     sport: form.sport,
-    weekStartDate: form.weekStartDate,
     maxStrikes: form.maxStrikes,
     sortAscending: form.sortAscending,
     ranked: form.ranked,

@@ -15,6 +15,7 @@ export const ADMIN_SECTIONS = [
     items: [
       { to: '/admin/daily-quiz-answers', label: _t('Rett svar'), icon: 'check', badge: 'daily', also: ['/admin/daily-quiz-review', '/admin/daily-quiz-day'] },
       { to: '/admin/daily-quiz-preview', label: _t('Morgendagens quiz'), icon: 'calendar' },
+      { to: '/admin/weekly-grid-plan', label: _t('Ukens grid'), icon: 'grid' },
       { to: '/admin/advent', label: _t('Julekalender'), icon: 'gift', badge: 'advent' },
       { to: '/admin/social', label: _t('Sosiale medier'), icon: 'arrow-out' }
     ]

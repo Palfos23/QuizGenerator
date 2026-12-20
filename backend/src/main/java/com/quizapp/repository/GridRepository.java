@@ -6,19 +6,11 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public interface GridRepository extends JpaRepository<Grid, Long> {
     List<Grid> findBySport(String sport);
-    List<Grid> findByWeekStartDate(LocalDate weekStartDate);
     boolean existsBySport(String sport);
-
-    // Every grid that's live or already past, newest first. Used both by the
-    // player-facing weekly grid list and by the attempt-cleanup job, so the two
-    // always agree on exactly which grids are "visible" without risk of drifting
-    // apart from each other over time.
-    List<Grid> findByWeekStartDateLessThanEqualOrderByWeekStartDateDesc(LocalDate date);
 
     @Modifying
     @Transactional
