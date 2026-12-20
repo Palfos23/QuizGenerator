@@ -44,8 +44,8 @@ public class WeeklyGridScheduleService {
 
     private static final Logger log = LoggerFactory.getLogger(WeeklyGridScheduleService.class);
 
-    /** The current week plus this many - 1 upcoming ones are shown (and drawn) on the planning page. */
-    static final int PLAN_WEEKS = 4;
+    /** The current week (read-only) and the next PLAN_WEEKS - 1 = 2 weeks are shown (and drawn) on the planning page. */
+    static final int PLAN_WEEKS = 3;
     static final int HISTORY_WEEKS = 6;
     /** A random pick is made among this many of the least-used, longest-unused grids. */
     static final int SHORTLIST = 5;
@@ -165,7 +165,7 @@ public class WeeklyGridScheduleService {
         assign(slot, gridRepository.getReferenceById(newGridId), false);
     }
 
-    /** Puts a specific grid in an upcoming week. */
+    /** Puts a specific grid in an upcoming week - also one already lined up for another open week (see below). */
     @Transactional
     public void choose(LocalDate week, Long gridId) {
         if (gridId == null) {
@@ -183,15 +183,30 @@ public class WeeklyGridScheduleService {
             slotRepository.save(slot);
             return;
         }
+        // Already lined up for another week? Move it here. Within the planning window the two weeks swap, so the
+        // other week isn't left empty; a week further ahead is simply freed and drawn again when it comes up.
+        // Only a week that has started (the current one) or been played holds on to its grid.
         LocalDate current = currentWeek();
         Optional<WeeklyGridSlot> elsewhere = slotRepository.findByGrid_Id(gridId).stream()
                 .filter(s -> !s.getWeekStartDate().isBefore(current) && !s.getId().equals(slot.getId()))
                 .findFirst();
         if (elsewhere.isPresent()) {
-            String when = formatWeek(elsewhere.get().getWeekStartDate());
-            throw new IllegalArgumentException(RequestLang.t(
-                    "Det gridet er allerede valgt for uke " + when + ". Bytt det ut der først.",
-                    "That grid is already lined up for week " + when + ". Swap it out there first."));
+            WeeklyGridSlot other = elsewhere.get();
+            if (isLocked(other)) {
+                String when = formatWeek(other.getWeekStartDate());
+                throw new IllegalArgumentException(RequestLang.t(
+                        "Det gridet er Ukens grid i uke " + when + ", som er låst.",
+                        "That grid is the Weekly Grid for week " + when + ", which is locked."));
+            }
+            if (other.getWeekStartDate().isAfter(current.plusWeeks(PLAN_WEEKS - 1))) {
+                slotRepository.delete(other);
+            } else {
+                Grid displaced = slot.getGrid();
+                // Swap: this week gets the chosen grid, the other week this week's old one.
+                assign(slot, grid, true);
+                assign(other, displaced, true);
+                return;
+            }
         }
         assign(slot, grid, true);
     }

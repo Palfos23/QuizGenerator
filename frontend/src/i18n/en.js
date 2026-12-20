@@ -3362,7 +3362,7 @@ export default {
  "Denne uken": "This week",
  "Det finnes ingen grids med oppføringer ennå. Lag et grid først, så trekkes Ukens grid automatisk.": "There are no grids with entries yet. Make a grid first, and the Weekly Grid will be drawn automatically.",
  "Gridet beholdes for uke {0}.": "The grid is kept for week {0}.",
- "Hver uke trekkes et grid automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de neste ukene: behold trekningen, trekk på nytt eller velg et bestemt grid. En uke låses når den starter, eller når noen har spilt gridet.": "Every week a grid is drawn automatically from the pool - preferably one that hasn't been used before, otherwise the one used least and longest ago. Look over the coming weeks: keep the draw, draw again or pick a specific grid. A week locks when it starts, or once someone has played its grid.",
+ "Hver uke trekkes et grid automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de to neste ukene: behold trekningen, trekk på nytt eller velg et bestemt grid. En uke låses når den starter, eller når noen har spilt gridet.": "Every week a grid is drawn automatically from the pool - preferably one that hasn't been used before, otherwise the one used least and longest ago. Look over the next two weeks: keep the draw, draw again or pick a specific grid. A week locks when it starts, or once someone has played its grid.",
  "Ikke brukt før": "Not used before",
  "Kunne ikke hente planen for Ukens grid.": "Couldn't load the Weekly Grid plan.",
  "Lag eller rediger grids →": "Make or edit grids →",
@@ -3381,7 +3381,6 @@ export default {
  "Uke {0}": "Week {0}",
  "Ukens grid": "Weekly Grid",
  "Valgt av admin": "Chosen by an admin",
- "Valgt for uke {0}": "Lined up for week {0}",
  "Valgt nå": "Current choice",
  "Velg grid for uke {0}": "Choose the grid for week {0}",
  "brukt {0} gang, sist uke {1}¦brukt {0} ganger, sist uke {1}": "used {0} time, last in week {1}¦used {0} times, last in week {1}",
@@ -3390,5 +3389,9 @@ export default {
  "{0} grids i poolen · {1} ikke brukt ennå": "{0} grids in the pool · {1} not used yet",
  "{0} å finne": "{0} to find",
  "«{0}» er valgt for uke {1}.": "«{0}» is lined up for week {1}.",
- "Det trekkes heller ikke som nytt Ukens grid (men kan fortsatt velges manuelt).": "It also won't be drawn as a new Weekly Grid (but can still be picked by hand)."
+ "Det trekkes heller ikke som nytt Ukens grid (men kan fortsatt velges manuelt).": "It also won't be drawn as a new Weekly Grid (but can still be picked by hand).",
+ "Ukens grid denne uken": "This week's Weekly Grid",
+ "Bytter plass med uke {0}": "Swaps with week {0}",
+ "Flyttes fra uke {0}": "Moved from week {0}",
+ "«{0}» er valgt for uke {1}, og uke {2} har fått «{3}».": "«{0}» is lined up for week {1}, and week {2} now has «{3}»."
 }

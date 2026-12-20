@@ -235,18 +235,53 @@ class WeeklyGridScheduleServiceTest {
     }
 
     @Test
-    void aGridCannotBeChosenForTwoUpcomingWeeks() {
+    void choosingAGridPlannedForTheOtherUpcomingWeekSwapsTheTwoWeeks() {
+        Grid a = newGrid("A");
+        Grid b = newGrid("B");
+        LocalDate next = WeeklyGridScheduleService.currentWeek().plusWeeks(1);
+        LocalDate after = next.plusWeeks(1);
+        slotRepository.findByWeekStartDate(next).ifPresent(slotRepository::delete);
+        slotRepository.findByWeekStartDate(after).ifPresent(slotRepository::delete);
+        slot(next, a);
+        slot(after, b);
+
+        service.choose(next, b.getId());
+
+        assertThat(slotRepository.findByWeekStartDate(next).orElseThrow().getGrid().getId()).isEqualTo(b.getId());
+        assertThat(slotRepository.findByWeekStartDate(after).orElseThrow().getGrid().getId()).isEqualTo(a.getId());
+    }
+
+    @Test
+    void choosingAGridPlannedFurtherAheadMovesItAndFreesThatWeek() {
+        Grid a = newGrid("A");
+        Grid b = newGrid("B");
+        LocalDate next = WeeklyGridScheduleService.currentWeek().plusWeeks(1);
+        LocalDate farAway = farWeek(8);
+        slotRepository.findByWeekStartDate(next).ifPresent(slotRepository::delete);
+        slot(next, a);
+        slot(farAway, b);
+
+        service.choose(next, b.getId());
+
+        assertThat(slotRepository.findByWeekStartDate(next).orElseThrow().getGrid().getId()).isEqualTo(b.getId());
+        assertThat(slotRepository.findByWeekStartDate(farAway)).isEmpty(); // drawn again when it comes up
+    }
+
+    @Test
+    void aGridCannotBeTakenFromAWeekThatIsLocked() {
         Grid a = newGrid("A");
         Grid b = newGrid("B");
         LocalDate first = farWeek(7);
-        LocalDate second = farWeek(8);
+        LocalDate played = farWeek(11);
         slot(first, a);
-        slot(second, b);
+        slot(played, b);
+        play(b);
 
-        assertThatThrownBy(() -> service.choose(second, a.getId()))
+        assertThatThrownBy(() -> service.choose(first, b.getId()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("allerede valgt");
-        assertThat(slotRepository.findByWeekStartDate(second).orElseThrow().getGrid().getId()).isEqualTo(b.getId());
+                .hasMessageContaining("låst");
+        assertThat(slotRepository.findByWeekStartDate(first).orElseThrow().getGrid().getId()).isEqualTo(a.getId());
+        assertThat(slotRepository.findByWeekStartDate(played).orElseThrow().getGrid().getId()).isEqualTo(b.getId());
     }
 
     @Test
@@ -297,7 +332,7 @@ class WeeklyGridScheduleServiceTest {
         assertThat(plan.weeks().get(0).locked()).isTrue();
         assertThat(plan.weeks().get(1).weekStart()).isEqualTo(plan.currentWeek().plusWeeks(1));
         assertThat(plan.weeks()).allSatisfy(w -> assertThat(w.grid()).isNotNull());
-        // Four different grids when the pool allows it.
+        // Different grids each week when the pool allows it.
         if (plan.poolSize() >= WeeklyGridScheduleService.PLAN_WEEKS) {
             assertThat(plan.weeks().stream().map(w -> w.grid().id()).distinct()).hasSize(WeeklyGridScheduleService.PLAN_WEEKS);
         }

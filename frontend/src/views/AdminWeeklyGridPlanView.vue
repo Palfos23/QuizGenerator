@@ -4,7 +4,7 @@
       <span class="dq-eyebrow">{{ $t('Planlegging') }}</span>
       <h1 class="dq-title">{{ $t('Ukens grid') }}</h1>
       <p class="dq-sub">
-        {{ $t('Hver uke trekkes et grid automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de neste ukene: behold trekningen, trekk på nytt eller velg et bestemt grid. En uke låses når den starter, eller når noen har spilt gridet.') }}
+        {{ $t('Hver uke trekkes et grid automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de to neste ukene: behold trekningen, trekk på nytt eller velg et bestemt grid. En uke låses når den starter, eller når noen har spilt gridet.') }}
       </p>
     </header>
 
@@ -87,8 +87,12 @@
               </div>
             </div>
             <span v-if="g.id === picking.grid.id" class="wg-taken">{{ $t('Valgt nå') }}</span>
-            <span v-else-if="otherPlannedWeek(g)" class="wg-taken">{{ $t('Valgt for uke {0}', [weekNumber(otherPlannedWeek(g))]) }}</span>
-            <button v-else class="btn btn-primary btn-sm" :disabled="busy" @click="choose(g)">{{ $t('Velg') }}</button>
+            <span v-else-if="otherPlannedWeek(g) === plan.currentWeek" class="wg-taken">{{ $t('Ukens grid denne uken') }}</span>
+            <div v-else class="wg-pick">
+              <button class="btn btn-primary btn-sm" :disabled="busy" @click="choose(g)">{{ $t('Velg') }}</button>
+              <span v-if="otherPlannedWeek(g) && isPlannedHere(otherPlannedWeek(g))" class="wg-taken">{{ $t('Bytter plass med uke {0}', [weekNumber(otherPlannedWeek(g))]) }}</span>
+              <span v-else-if="otherPlannedWeek(g)" class="wg-taken">{{ $t('Flyttes fra uke {0}', [weekNumber(otherPlannedWeek(g))]) }}</span>
+            </div>
           </article>
           <p v-if="!candidates.length" class="pv-none">{{ $t('Ingen treff.') }}</p>
         </div>
@@ -172,14 +176,20 @@ function searchSoon() {
 }
 watch(picking, w => { term.value = ''; candidates.value = []; if (w) loadCandidates() })
 
-// Another current/upcoming week this grid is already lined up for (it can't be in two).
+// Another current/upcoming week this grid is already lined up for. Choosing it moves it here: with the other week
+// on this page the two weeks swap grids; a week further ahead is freed and drawn again when it comes up.
 function otherPlannedWeek(g) {
   return (g.plannedWeeks || []).find(d => d !== picking.value?.weekStart) || null
 }
+const isPlannedHere = week => !!plan.value?.weeks.some(w => w.weekStart === week)
 
 async function choose(g) {
   const w = picking.value
-  if (await change(() => api.adminWeeklyGridChoose(w.weekStart, g.id), _t('«{0}» er valgt for uke {1}.', [g.title, weekNumber(w.weekStart)]))) {
+  const other = otherPlannedWeek(g)
+  const message = other && isPlannedHere(other)
+    ? _t('«{0}» er valgt for uke {1}, og uke {2} har fått «{3}».', [g.title, weekNumber(w.weekStart), weekNumber(other), w.grid.title])
+    : _t('«{0}» er valgt for uke {1}.', [g.title, weekNumber(w.weekStart)])
+  if (await change(() => api.adminWeeklyGridChoose(w.weekStart, g.id), message)) {
     picking.value = null
   }
 }
@@ -232,6 +242,7 @@ function dateRange(from, to) {
 .wg-history-players { color: var(--text-dim); white-space: nowrap; }
 .wg-candidates { max-height: 55vh; overflow-y: auto; margin-top: 12px; }
 .wg-candidates .dq-qrow { align-items: center; }
+.wg-pick { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .wg-taken { color: var(--text-dim); font-size: 0.82rem; white-space: nowrap; }
 .pv-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgb(var(--fg-rgb) / 0.08); font-size: 0.78rem; color: var(--text); }
 .pv-none { color: var(--text-dim); font-size: 0.9rem; }
