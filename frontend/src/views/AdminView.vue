@@ -91,6 +91,42 @@
           </select>
         </label>
       </div>
+      <div class="field" style="margin-bottom:0; flex:1; min-width:160px;">
+        <label>{{ $t('Vanskelighetsgrad§AdminViewT') }}
+          <select v-model="difficultyFilter" :class="{ 'is-active-filter': difficultyFilter !== 'ALL' }">
+            <option value="ALL">{{ $t('Alle') }}</option>
+            <option value="EASY">{{ $t('Lett (1-3)') }}</option>
+            <option value="MEDIUM">{{ $t('Middels (4-6)') }}</option>
+            <option value="HARD">{{ $t('Vanskelig (7-10)') }}</option>
+            <option v-for="n in 10" :key="n" :value="String(n)">{{ n }}/10</option>
+          </select>
+        </label>
+      </div>
+      <div v-if="availableLabels.length" class="field" style="margin-bottom:0; flex:1; min-width:160px;">
+        <label>{{ $t('Etikett') }}
+          <select v-model="labelFilter" :class="{ 'is-active-filter': labelFilter !== 'ALL' }">
+            <option value="ALL">{{ $t('Alle') }}</option>
+            <option v-for="l in availableLabels" :key="l" :value="l">{{ l }}</option>
+            <option value="NONE">{{ $t('(uten etikett)') }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="field" style="margin-bottom:0; flex:1; min-width:160px;">
+        <label>{{ $t('Merking') }}
+          <select v-model="extraFilter" :class="{ 'is-active-filter': extraFilter !== 'ALL' }">
+            <option value="ALL">{{ $t('Alle') }}</option>
+            <option value="ALTERNATIVES">{{ $t('Har aksepterte svar') }}</option>
+            <option value="NO_ALTERNATIVES">{{ $t('Uten aksepterte svar') }}</option>
+            <option value="PHOTO">{{ $t('Har bilde') }}</option>
+            <option value="TOPICAL">{{ $t('Aktuelt nå') }}</option>
+            <option value="TOPICAL_EXPIRED">{{ $t('Aktualitet utløpt') }}</option>
+          </select>
+        </label>
+      </div>
+      <div v-if="anyFilterActive" class="filter-reset">
+        {{ filteredQuestions.length }} {{ $t('av') }} {{ questions.length }}
+        <button type="button" class="link-button" @click="resetFilters">{{ $t('Nullstill filtre') }}</button>
+      </div>
     </div>
 
     <LoadingSkeleton v-if="loading" />
@@ -212,6 +248,44 @@ const searchText = ref('')
 const languageFilter = ref('ALL')
 const categoryFilter = ref('ALL')
 const couldChangeFilter = ref('ALL')
+const difficultyFilter = ref('ALL')
+const labelFilter = ref('ALL')
+const extraFilter = ref('ALL')
+
+const availableLabels = computed(() =>
+  [...new Set(questions.value.flatMap(q => q.labelNames || []))].sort((a, b) => a.localeCompare(b, 'nb'))
+)
+
+const anyFilterActive = computed(() =>
+  !!searchText.value.trim() || [languageFilter, categoryFilter, couldChangeFilter, difficultyFilter, labelFilter, extraFilter]
+    .some(f => f.value !== 'ALL')
+)
+
+function resetFilters() {
+  searchText.value = ''
+  for (const f of [languageFilter, categoryFilter, couldChangeFilter, difficultyFilter, labelFilter, extraFilter]) f.value = 'ALL'
+}
+
+const todayIso = () => new Date().toISOString().slice(0, 10)
+
+function matchesDifficulty(q, filter) {
+  const d = q.difficultyLevel
+  if (filter === 'EASY') return d >= 1 && d <= 3
+  if (filter === 'MEDIUM') return d >= 4 && d <= 6
+  if (filter === 'HARD') return d >= 7
+  return d === Number(filter)
+}
+
+function matchesExtra(q, filter) {
+  const hasAlternatives = (q.alternatives || []).some(a => (a || '').trim())
+  if (filter === 'ALTERNATIVES') return hasAlternatives
+  if (filter === 'NO_ALTERNATIVES') return !hasAlternatives
+  if (filter === 'PHOTO') return !!q.photoUrl
+  const expired = !!q.topicalUntil && q.topicalUntil < todayIso()
+  if (filter === 'TOPICAL') return !!q.topical && !expired
+  if (filter === 'TOPICAL_EXPIRED') return !!q.topical && expired
+  return true
+}
 const page = ref(1)
 
 const sortColumn = ref('category')
@@ -281,8 +355,12 @@ const filteredQuestions = computed(() => {
     if (categoryFilter.value !== 'ALL' && (q.category || '').trim().toLowerCase() !== category) return false
     if (couldChangeFilter.value === 'YES' && !q.couldChange) return false
     if (couldChangeFilter.value === 'NO' && q.couldChange) return false
+    if (difficultyFilter.value !== 'ALL' && !matchesDifficulty(q, difficultyFilter.value)) return false
+    if (labelFilter.value === 'NONE' && (q.labelNames || []).length) return false
+    if (labelFilter.value !== 'ALL' && labelFilter.value !== 'NONE' && !(q.labelNames || []).includes(labelFilter.value)) return false
+    if (extraFilter.value !== 'ALL' && !matchesExtra(q, extraFilter.value)) return false
     if (term) {
-      const haystack = `${q.questionText} ${q.category} ${q.answer}`.toLowerCase()
+      const haystack = `${q.questionText} ${q.category} ${q.answer} ${(q.alternatives || []).join(' ')}`.toLowerCase()
       if (!haystack.includes(term)) return false
     }
     return true
@@ -311,7 +389,7 @@ const pagedQuestions = computed(() => {
 })
 
 // jump back to a valid page whenever the filtered set shrinks (new filter, deletion, etc.)
-watch([searchText, languageFilter, categoryFilter, couldChangeFilter], () => { page.value = 1 })
+watch([searchText, languageFilter, categoryFilter, couldChangeFilter, difficultyFilter, labelFilter, extraFilter], () => { page.value = 1 })
 watch(totalPages, (newTotal) => { if (page.value > newTotal) page.value = newTotal })
 
 // Renaming a category: it's free text on each question, so the server changes it on every question that uses it
@@ -496,3 +574,25 @@ async function onFileChosen(event) {
   }
 }
 </script>
+
+<style scoped>
+.filter-bar select.is-active-filter { border-color: var(--gold); }
+.filter-reset {
+  align-self: flex-end;
+  padding-bottom: 10px;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.link-button {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:active { transform: none; }
+</style>

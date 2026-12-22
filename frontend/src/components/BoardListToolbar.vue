@@ -12,33 +12,35 @@
     </div>
 
     <div class="field board-toolbar-sort">
-      <div class="board-toolbar-sort-row">
-        <label>{{ $t('Sorter etter') }}
+      <!-- The direction button sits inside the label, next to the dropdown, so it lines up with the dropdown
+           (and with the filters beside it) instead of stretching down from the label text. -->
+      <label>{{ $t('Sorter etter') }}
+        <div class="board-toolbar-sort-row">
           <select :value="sortKey" @change="$emit('update:sortKey', $event.target.value)">
             <option v-for="s in sorts" :key="s.key" :value="s.key">{{ s.label }}</option>
           </select>
-        </label>
-        <button
-          type="button"
-          class="board-toolbar-dir"
-          :aria-label="sortDir === 'asc' ? $t('Sortert stigende, klikk for synkende') : $t('Sortert synkende, klikk for stigende')"
-          :title="sortDir === 'asc' ? $t('Stigende') : $t('Synkende')"
-          @click="$emit('update:sortDir', sortDir === 'asc' ? 'desc' : 'asc')"
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path
-              v-if="sortDir === 'asc'"
-              d="M8 3.5v9M8 3.5 4.5 7M8 3.5 11.5 7"
-              fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
-            />
-            <path
-              v-else
-              d="M8 12.5v-9M8 12.5 4.5 9M8 12.5 11.5 9"
-              fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
+          <button
+            type="button"
+            class="board-toolbar-dir"
+            :aria-label="sortDir === 'asc' ? $t('Sortert stigende, klikk for synkende') : $t('Sortert synkende, klikk for stigende')"
+            :title="sortDir === 'asc' ? $t('Stigende') : $t('Synkende')"
+            @click.prevent="$emit('update:sortDir', sortDir === 'asc' ? 'desc' : 'asc')"
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path
+                v-if="sortDir === 'asc'"
+                d="M8 3.5v9M8 3.5 4.5 7M8 3.5 11.5 7"
+                fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+              />
+              <path
+                v-else
+                d="M8 12.5v-9M8 12.5 4.5 9M8 12.5 11.5 9"
+                fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </label>
     </div>
 
     <div v-for="f in filters" :key="f.key" class="field board-toolbar-filter">
@@ -117,18 +119,25 @@ function resetFilters() {
   display: flex;
   gap: 8px;
   align-items: stretch;
+  margin-top: 8px;
 }
-.board-toolbar-sort-row select { flex: 1; min-width: 0; }
+.board-toolbar-sort-row select { flex: 1; min-width: 0; margin-top: 0; }
 
+/* Same height, border and corners as the dropdown next to it - a small square, not a tall slab. */
 .board-toolbar-dir {
-  flex: 0 0 42px;
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 0;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: rgb(var(--fg-rgb) / 0.07);
+  border: 1px solid rgb(var(--fg-rgb) / 0.25);
+  border-radius: var(--radius-md);
+  background: var(--field-bg);
   color: var(--text-dim);
+  box-shadow: none;
+  cursor: pointer;
 }
 .board-toolbar-dir:hover {
   border-color: var(--gold);

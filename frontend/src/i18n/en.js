@@ -1,5 +1,15 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Lett (1-3)": "Easy (1-3)",
+  "Middels (4-6)": "Medium (4-6)",
+  "Vanskelig (7-10)": "Hard (7-10)",
+  "Etikett": "Label",
+  "(uten etikett)": "(no label)",
+  "Har aksepterte svar": "Has accepted answers",
+  "Uten aksepterte svar": "No accepted answers",
+  "Har bilde": "Has a picture",
+  "Aktuelt nå": "Topical now",
+  "Aktualitet utløpt": "Topicality expired",
   "(ikke satt)": "(not set)",
   "Uten merking": "No markings",
   "Engelsk versjon": "English version",
