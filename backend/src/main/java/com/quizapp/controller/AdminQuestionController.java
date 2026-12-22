@@ -44,6 +44,15 @@ public class AdminQuestionController {
         return questionService.findAllCategories();
     }
 
+    public record RenameCategoryRequest(String from, String to) {}
+    public record RenameCategoryResult(int updated) {}
+
+    /** Renames a category on every question that uses it; picking an existing name merges the two. */
+    @PostMapping("/categories/rename")
+    public RenameCategoryResult renameCategory(@RequestBody RenameCategoryRequest body) {
+        return new RenameCategoryResult(questionService.renameCategory(body.from(), body.to()));
+    }
+
     /** Coverage breakdown (count + difficulty range per category/language) for the "bank health" view. */
     @GetMapping("/stats")
     public List<CategoryStatDto> getStats() {

@@ -1,5 +1,13 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Gi kategorien nytt navn": "Rename category",
+  "Alle {0} spørsmål i «{1}» får det nye navnet, på alle språk.": "All {0} questions in \"{1}\" get the new name, in every language.",
+  "Velger du et navn som finnes fra før, slås kategoriene sammen.": "Pick a name that already exists and the two categories are merged.",
+  "Nytt navn": "New name",
+  "«{0}» finnes allerede - spørsmålene slås sammen med den.": "\"{0}\" already exists - the questions will be merged into it.",
+  "Lagre nytt navn": "Save new name",
+  "«{0}» heter nå «{1}» ({2} spørsmål).": "\"{0}\" is now called \"{1}\" ({2} questions).",
+  "Kunne ikke gi kategorien nytt navn.": "Couldn't rename the category.",
   "joker brukt": "joker used",
   "Vet ikke": "Don't know",
   "Angre - jeg vil svare": "Undo - I'll answer",

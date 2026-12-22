@@ -26,6 +26,15 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     // The list of categories, worked out by the database: a handful of rows instead of loading every
     // question in the bank just to read one column off each. (The Render health check used to trigger the
     // heavy version of this every few seconds, around the clock.)
+    /**
+     * Renames a category on every question that uses it. Matches case- and whitespace-insensitively, the same rule
+     * the category list uses, so every spelling the admin sees as one category moves together.
+     */
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Question q SET q.category = :to WHERE LOWER(TRIM(q.category)) = LOWER(TRIM(:from))")
+    int renameCategory(@org.springframework.data.repository.query.Param("from") String from,
+                       @org.springframework.data.repository.query.Param("to") String to);
+
     @Query("SELECT q.category AS category, COUNT(q) AS total FROM Question q GROUP BY q.category")
     List<CategoryCount> countByCategory();
 

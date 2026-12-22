@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.config.RequestLang;
 import com.quizapp.dto.QuestionDto;
 import com.quizapp.exception.ResourceNotFoundException;
 import com.quizapp.model.Question;
@@ -53,6 +54,23 @@ public class QuestionService {
     @Transactional(readOnly = true)
     public List<String> findAllCategories() {
         return dedupeCategoryCounts(questionRepository.countByCategory());
+    }
+
+    /**
+     * Gives a category a new name on every question in the bank (all languages). Choosing a name that already
+     * exists merges the two. Quiz templates and saved quizzes keep their own copies and are left as they are.
+     * Returns how many questions were changed.
+     */
+    @Transactional
+    public int renameCategory(String from, String to) {
+        String oldName = from == null ? "" : from.trim();
+        String newName = to == null ? "" : to.trim();
+        if (oldName.isEmpty()) throw new IllegalArgumentException(RequestLang.t("Velg en kategori.", "Choose a category."));
+        if (newName.isEmpty()) throw new IllegalArgumentException(RequestLang.t("Det nye navnet kan ikke være tomt.", "The new name can't be empty."));
+        if (newName.length() > 255) throw new IllegalArgumentException(RequestLang.t("Navnet er for langt (maks 255 tegn).", "The name is too long (max 255 characters)."));
+        int changed = questionRepository.renameCategory(oldName, newName);
+        if (changed == 0) throw new ResourceNotFoundException(RequestLang.t("Fant ingen spørsmål i kategorien «" + oldName + "».", "No questions found in the category \"" + oldName + "\"."));
+        return changed;
     }
 
     @Transactional(readOnly = true)

@@ -44,4 +44,27 @@ class QuestionCategoriesTest {
         assertThat(questionService.findCategoriesForLanguage(Language.FR)).contains(stem + "Other");
         assertThat(questionService.findAllCategories()).contains(stem + "Geo", stem + "Other");
     }
+
+    @Test
+    void renamingACategoryMovesEverySpellingOfItAndCanMergeIntoAnExistingOne() {
+        String stem = "RenTest" + System.nanoTime();
+        question(stem + "Geo", Language.NO);
+        question(stem.toLowerCase() + "geo ", Language.EN); // other spelling, other language - same category
+        question(stem + "Kart", Language.NO);               // the name we merge into
+
+        int changed = questionService.renameCategory(" " + stem + "GEO", stem + "Kart");
+
+        assertThat(changed).isEqualTo(2);
+        assertThat(questionService.findAllCategories()).contains(stem + "Kart").doesNotContain(stem + "Geo");
+        assertThat(questionRepository.countByCategory().stream()
+                .filter(c -> (stem + "Kart").equals(c.getCategory())).findFirst().orElseThrow().getTotal()).isEqualTo(3);
+    }
+
+    @Test
+    void renamingNeedsANewNameAndAnExistingCategory() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> questionService.renameCategory("x", "  "))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> questionService.renameCategory("NoSuch" + System.nanoTime(), "Ny"))
+                .isInstanceOf(com.quizapp.exception.ResourceNotFoundException.class);
+    }
 }

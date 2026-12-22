@@ -264,6 +264,9 @@ export default {
       headers: { 'Content-Type': 'multipart/form-data' }
     }).then(r => r.data)
   },
+  adminRenameCategory(from, to) {
+    return client.post('/admin/questions/categories/rename', { from, to }).then(r => r.data)
+  },
   adminGetStats() {
     return client.get('/admin/questions/stats').then(r => r.data)
   },

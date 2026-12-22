@@ -79,6 +79,9 @@
           </select>
         </label>
       </div>
+      <div v-if="categoryFilter !== 'ALL'" class="field" style="margin-bottom:0; align-self:flex-end;">
+        <button class="btn btn-secondary btn-sm" @click="openRename">{{ $t('Gi kategorien nytt navn') }}</button>
+      </div>
       <div class="field" style="margin-bottom:0; flex:1; min-width:160px;">
         <label>{{ $t('Kan endre seg?') }}
           <select v-model="couldChangeFilter">
@@ -151,6 +154,33 @@
       @close="showModal = false"
       @saved="onSaved"
     />
+
+    <div v-if="renaming" class="modal-backdrop" @click.self="!renameBusy && (renaming = null)">
+      <form class="modal" role="dialog" aria-modal="true" :aria-label="$t('Gi kategorien nytt navn')" @submit.prevent="doRename">
+        <h2>{{ $t('Gi kategorien nytt navn') }}</h2>
+        <p class="page-subtitle">
+          {{ $t('Alle {0} spørsmål i «{1}» får det nye navnet, på alle språk.', [renaming.count, renaming.from]) }}
+          {{ $t('Velger du et navn som finnes fra før, slås kategoriene sammen.') }}
+        </p>
+        <div class="field">
+          <label>{{ $t('Nytt navn') }}
+            <input ref="renameInput" type="text" v-model="renameTo" maxlength="255" list="rename-category-options" />
+          </label>
+          <datalist id="rename-category-options">
+            <option v-for="c in allCategories" :key="c" :value="c" />
+          </datalist>
+          <p v-if="renameMerges" class="hint" style="color:var(--text-dim); font-size:0.85rem; margin:6px 0 0;">
+            {{ $t('«{0}» finnes allerede - spørsmålene slås sammen med den.', [renameMerges]) }}
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" :disabled="renameBusy" @click="renaming = null">{{ $t('Avbryt') }}</button>
+          <button type="submit" class="btn btn-primary" :disabled="renameBusy || !renameTo.trim() || renameTo.trim() === renaming.from">
+            {{ renameBusy ? $t('Lagrer…') : $t('Lagre nytt navn') }}
+          </button>
+        </div>
+      </form>
+    </div>
 
     <ConfirmModal
       v-if="pendingDelete"
@@ -283,6 +313,57 @@ const pagedQuestions = computed(() => {
 // jump back to a valid page whenever the filtered set shrinks (new filter, deletion, etc.)
 watch([searchText, languageFilter, categoryFilter, couldChangeFilter], () => { page.value = 1 })
 watch(totalPages, (newTotal) => { if (page.value > newTotal) page.value = newTotal })
+
+// Renaming a category: it's free text on each question, so the server changes it on every question that uses it
+// (every spelling and language). Picking a name that already exists merges the two.
+const renaming = ref(null) // { from, count }
+const renameTo = ref('')
+const renameBusy = ref(false)
+const renameInput = ref(null)
+
+const sameCategory = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase()
+
+const allCategories = computed(() => {
+  const seen = new Map()
+  for (const q of questions.value) {
+    const raw = (q.category || '').trim()
+    if (raw && !seen.has(raw.toLowerCase())) seen.set(raw.toLowerCase(), raw)
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b))
+})
+
+const renameMerges = computed(() => {
+  if (!renaming.value) return null
+  const target = renameTo.value.trim()
+  if (!target || sameCategory(target, renaming.value.from)) return null
+  return allCategories.value.find(c => sameCategory(c, target)) || null
+})
+
+function openRename() {
+  const from = categoryFilter.value
+  renaming.value = { from, count: questions.value.filter(q => sameCategory(q.category, from)).length }
+  renameTo.value = from
+  setTimeout(() => renameInput.value?.select(), 0)
+}
+
+async function doRename() {
+  const from = renaming.value.from
+  const to = renameTo.value.trim()
+  if (!to || to === from) return
+  renameBusy.value = true
+  try {
+    const result = await api.adminRenameCategory(from, to)
+    toast.show(_t('«{0}» heter nå «{1}» ({2} spørsmål).', [from, to, result.updated]))
+    renaming.value = null
+    await loadQuestions()
+    loadStats()
+    categoryFilter.value = availableCategories.value.find(c => sameCategory(c, to)) || 'ALL'
+  } catch (e) {
+    toast.show(e.response?.data?.message || _t('Kunne ikke gi kategorien nytt navn.'), 'error')
+  } finally {
+    renameBusy.value = false
+  }
+}
 
 onMounted(() => {
   loadQuestions()
