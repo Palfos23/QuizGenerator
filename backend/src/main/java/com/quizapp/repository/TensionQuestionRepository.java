@@ -43,8 +43,9 @@ public interface TensionQuestionRepository extends JpaRepository<TensionQuestion
     // for) any question's actual answer entries just to show how many there are.
     @Query("SELECT q.id as id, q.title as title, q.mainCategory as mainCategory, " +
            "q.answersCategory as answersCategory, q.source as source, " +
-           "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.tension = false) as safeCount, " +
-           "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.tension = true) as tensionCount, " +
+           "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.tension = false AND a.lang IS NULL) as safeCount, " +
+           "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.tension = true AND a.lang IS NULL) as tensionCount, " +
+           "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.lang = 'no') as norwegianCount, " +
            "q.canExpire as canExpire, q.updatedAt as updatedAt " +
            "FROM TensionQuestion q")
     List<TensionQuestionSummaryProjection> findAllSummaries();

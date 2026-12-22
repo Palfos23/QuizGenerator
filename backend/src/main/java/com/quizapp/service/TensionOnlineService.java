@@ -52,6 +52,7 @@ public class TensionOnlineService {
         state.setRoom(room);
         state.setQuestionIds(questions.stream().map(TensionQuestionDto::getId).collect(Collectors.toList()));
         state.setCategoryFilter(category != null && !category.isBlank() ? category : null);
+        state.setLang(com.quizapp.config.RequestLang.isEnglish() ? "en" : "no");
         state.setExcludedCategories(excludeCategories == null ? new ArrayList<>() : new ArrayList<>(excludeCategories));
         roomStateRepository.save(state);
     }
@@ -111,6 +112,7 @@ public class TensionOnlineService {
         Integer previousCount = roomStateRepository.findByRoom_Id(room.getId())
                 .map(s -> s.getQuestionIds().size())
                 .orElse(null);
+        String previousLang = roomStateRepository.findByRoom_Id(room.getId()).map(TensionRoomState::getLang).orElse(null);
         roomStateRepository.findByRoom_Id(room.getId()).ifPresent(state -> {
             roundAnswerRepository.deleteByRoomState_Id(state.getId());
             participantStateRepository.deleteByRoomState_Id(state.getId());
@@ -118,6 +120,13 @@ public class TensionOnlineService {
         });
         roomStateRepository.flush();
         initializeQuestionSequence(room, previousCount, null, null);
+        // the replay keeps the language the room was made in, whoever pressed "play again"
+        if (previousLang != null) {
+            roomStateRepository.findByRoom_Id(room.getId()).ifPresent(s -> {
+                s.setLang(previousLang);
+                roomStateRepository.save(s);
+            });
+        }
     }
 
     // Host-only removal of a stuck/disconnected participant (see
@@ -185,7 +194,8 @@ public class TensionOnlineService {
         }
 
         Long currentQuestionId = state.getQuestionIds().get(state.getCurrentQuestionIndex());
-        TensionQuestionDto question = tensionQuestionService.getOne(currentQuestionId);
+        // the room's language picks the answer lists, so every player in it plays against the same ones
+        TensionQuestionDto question = tensionQuestionService.getForPlay(currentQuestionId, "no".equals(state.getLang()));
         dto.setQuestionId(currentQuestionId);
         dto.setQuestionTitle(question.getTitle());
         dto.setQuestionUpdatedAt(question.getUpdatedAt());
@@ -224,10 +234,8 @@ public class TensionOnlineService {
             dto.setTensionAnswers(question.getTensionAnswers());
 
             List<TensionRoundResultDto> results = new ArrayList<>();
-            Map<String, TensionAnswerEntryDto> safeByText = question.getSafeAnswers().stream()
-                    .collect(Collectors.toMap(a -> a.getText().toLowerCase(), a -> a, (a, b) -> a));
-            Map<String, TensionAnswerEntryDto> tensionByText = question.getTensionAnswers().stream()
-                    .collect(Collectors.toMap(a -> a.getText().toLowerCase(), a -> a, (a, b) -> a));
+            Map<String, TensionAnswerEntryDto> safeByText = byText(question.getSafeAnswers());
+            Map<String, TensionAnswerEntryDto> tensionByText = byText(question.getTensionAnswers());
 
             Map<Long, Integer> scoreByParticipant = new HashMap<>();
             for (TensionRoundAnswer ra : roundAnswers) {
@@ -333,6 +341,17 @@ public class TensionOnlineService {
         }
         roomStateRepository.save(state);
         return getState(room, requestingEmail);
+    }
+
+    // Answers looked up by their text, and also by the subject's English name - a Norwegian list may hold
+    // "Østerrike" or "Austria", and a player may have written either.
+    private Map<String, TensionAnswerEntryDto> byText(List<TensionAnswerEntryDto> answers) {
+        Map<String, TensionAnswerEntryDto> map = new HashMap<>();
+        for (TensionAnswerEntryDto a : answers) map.putIfAbsent(a.getText().trim().toLowerCase(), a);
+        for (TensionAnswerEntryDto a : answers) {
+            map.putIfAbsent(subjectNameService.toBaseName(a.getText().trim()).trim().toLowerCase(), a);
+        }
+        return map;
     }
 
     private List<TensionOnlinePlayerDto> toPlayerDtos(List<TensionParticipantState> states, Set<Long> answeredIds) {

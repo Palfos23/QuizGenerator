@@ -32,6 +32,20 @@ public class TensionRoomState {
     @Column(name = "category_filter")
     private String categoryFilter;
 
+    // The language the host created the room in ("no"/"en"). Decides which answer lists the whole room plays with,
+    // so everyone in it has the same answers whatever language their own app is in. Null for rooms made before
+    // this existed - they keep the main lists.
+    @Column(name = "lang", length = 5)
+    private String lang;
+
+    public String getLang() {
+        return lang;
+    }
+
+    public void setLang(String lang) {
+        this.lang = lang;
+    }
+
     @ElementCollection
     @CollectionTable(name = "tension_room_excluded_categories", joinColumns = @JoinColumn(name = "state_id"))
     @Column(name = "category_name")

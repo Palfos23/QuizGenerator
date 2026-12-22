@@ -65,6 +65,7 @@
               <div class="saved-quiz-meta">
                 {{ q.mainCategory || $t('Uten kategori') }} · {{ q.safeCount }} {{ $t('trygge ·') }} {{ q.tensionCount }} tension
                 <span v-if="q.canExpire" class="tag" style="color:var(--gold); border-color:var(--gold);">{{ $t('Kan utløpe') }}</span>
+                <span v-if="q.hasNorwegianAnswers" class="tag" :title="$t('Har egen norsk svarliste')">🇳🇴 {{ $t('Norsk svarliste') }}</span>
               </div>
             </div>
             <div style="display:flex; gap:8px;">
@@ -180,6 +181,44 @@
         <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="addTensionAnswer">{{ $t('+ Legg til Tension-svar') }}</button>
       </div>
 
+      <div class="field option-card" style="flex-direction:column; align-items:stretch;">
+        <div style="display:flex; gap:8px; align-items:flex-start;">
+          <input type="checkbox" id="useNorwegian" v-model="useNorwegian" style="width:auto; margin-top:3px;" />
+          <label for="useNorwegian" style="margin:0; text-transform:none; font-weight:400;">
+            {{ $t('Egen norsk svarliste') }}
+            <div style="color:var(--text-dim); font-size:0.8rem; font-weight:400; margin-top:2px;">
+              {{ $t('For spørsmål der svarene endres med de norske navnene, f.eks. alfabetisk rekkefølge eller «land som starter på A». Spilles det på norsk, brukes denne lista i stedet - i online-rom avgjør vertens språk.') }}
+            </div>
+          </label>
+        </div>
+
+        <template v-if="useNorwegian">
+          <div style="margin-top:14px;">
+            <button class="btn btn-secondary btn-sm" type="button" @click="copyMainToNorwegian">{{ $t('Kopier hovedlista med norske navn') }}</button>
+          </div>
+
+          <label style="margin-top:14px;">{{ $t('Trygge svar (norsk)') }} <span class="picker-hint">{{ $t('rangert 1-10 - høyere plassering gir flere poeng') }}</span></label>
+          <div v-for="(a, idx) in form.safeAnswersNo" :key="'sn' + idx" class="candidate-row">
+            <input type="number" min="1" max="10" v-model.number="a.rank" style="width:70px;" :placeholder="$t('Plassering')" />
+            <div style="flex:1;">
+              <SearchableSelect v-model="a.text" :options="norwegianOptions" :placeholder="$t('Søk etter svar…')" />
+            </div>
+            <button class="btn btn-danger btn-sm" @click="form.safeAnswersNo.splice(idx, 1)">✕</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="addAnswer(form.safeAnswersNo, 10)">{{ $t('+ Legg til trygt svar') }}</button>
+
+          <label style="margin-top:14px;">{{ $t('Tension-svar (norsk)') }}</label>
+          <div v-for="(a, idx) in form.tensionAnswersNo" :key="'tn' + idx" class="candidate-row">
+            <input type="number" min="1" v-model.number="a.rank" style="width:70px;" :placeholder="$t('Plassering')" />
+            <div style="flex:1;">
+              <SearchableSelect v-model="a.text" :options="norwegianOptions" :placeholder="$t('Søk etter svar…')" />
+            </div>
+            <button class="btn btn-danger btn-sm" @click="form.tensionAnswersNo.splice(idx, 1)">✕</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="addAnswer(form.tensionAnswersNo)">{{ $t('+ Legg til Tension-svar') }}</button>
+        </template>
+      </div>
+
       <TranslationEditor ref="translationEditor" type="TENSION" :entity-id="editingId" />
 
       <button class="btn btn-primary" :disabled="saving" @click="save">{{ saving ? $t('Lagrer…') : $t('Lagre spørsmål') }}</button>
@@ -206,6 +245,7 @@ import ConfirmModal from '../components/ConfirmModal.vue'
 import Pagination from '../components/Pagination.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 import gridCategories from '../services/gridCategories'
+import { loadSubjectNames, subjectName } from '../services/subjectNames'
 
 const view = ref('list')
 const questions = ref([])
@@ -236,8 +276,32 @@ const pendingDelete = ref(null)
 
 const form = reactive({
   title: '', mainCategory: '', answersCategory: '', answersFromSubjects: false, answersSport: '',
-  source: '', tiebreaker: '', canExpire: false, safeAnswers: [], tensionAnswers: []
+  source: '', tiebreaker: '', canExpire: false, safeAnswers: [], tensionAnswers: [],
+  safeAnswersNo: [], tensionAnswersNo: []
 })
+
+// The optional Norwegian answer lists. The main lists hold the subjects' English names; these hold the names as
+// Norwegian players see them, so the pickers offer the Norwegian name of every option (and the English one too,
+// for anything typed the same in both).
+const useNorwegian = ref(false)
+const subjectNamesReady = ref(false)
+loadSubjectNames().finally(() => { subjectNamesReady.value = true })
+
+const norwegianOptions = computed(() => {
+  subjectNamesReady.value // re-run once the Norwegian names have arrived
+  return [...new Set(categoryOptions.value.flatMap(o => [subjectName(o), o]))]
+})
+
+function addAnswer(list, maxRank) {
+  const nextRank = list.length ? Math.max(...list.map(a => a.rank)) + 1 : 1
+  list.push({ rank: maxRank ? Math.min(nextRank, maxRank) : nextRank, text: '' })
+}
+
+// A starting point: the main lists with Norwegian names, to reorder and swap from there.
+function copyMainToNorwegian() {
+  form.safeAnswersNo = form.safeAnswers.map(a => ({ rank: a.rank, text: subjectName(a.text) }))
+  form.tensionAnswersNo = form.tensionAnswers.map(a => ({ rank: a.rank, text: subjectName(a.text) }))
+}
 
 // Powers the Safe/Tension answer SearchableSelects - pulled from whichever
 // answer source is currently chosen: a Tension answer category's word list,
@@ -359,6 +423,9 @@ function resetForm() {
   // clicking "+ Add safe answer" ten times on every single new question.
   form.safeAnswers = Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, text: '' }))
   form.tensionAnswers = Array.from({ length: 2 }, (_, i) => ({ rank: i + 1, text: '' }))
+  form.safeAnswersNo = []
+  form.tensionAnswersNo = []
+  useNorwegian.value = false
 }
 
 function addSafeAnswer() {
@@ -390,6 +457,9 @@ async function openEdit(id) {
     form.canExpire = detail.canExpire || false
     form.safeAnswers = detail.safeAnswers.map(a => ({ rank: a.rank, text: a.text }))
     form.tensionAnswers = detail.tensionAnswers.map(a => ({ rank: a.rank, text: a.text }))
+    form.safeAnswersNo = (detail.safeAnswersNo || []).map(a => ({ rank: a.rank, text: a.text }))
+    form.tensionAnswersNo = (detail.tensionAnswersNo || []).map(a => ({ rank: a.rank, text: a.text }))
+    useNorwegian.value = form.safeAnswersNo.length > 0
     editingId.value = id
     view.value = 'builder'
   } catch (e) {
@@ -412,13 +482,26 @@ async function save() {
     return
   }
 
+  if (useNorwegian.value) {
+    if (!form.safeAnswersNo.length || form.safeAnswersNo.some(a => !a.text.trim())) {
+      error.value = _t('Den norske svarlista trenger minst ett trygt svar, og ingen kan være tomme.')
+      return
+    }
+    if (form.tensionAnswersNo.some(a => !a.text.trim())) {
+      error.value = _t('Norske tension-svar kan ikke være tomme - fjern eventuelle tomme rader.')
+      return
+    }
+  }
+  // Unticked = no Norwegian lists: empty lists clear any the question had.
+  const payload = useNorwegian.value ? form : { ...form, safeAnswersNo: [], tensionAnswersNo: [] }
+
   saving.value = true
   try {
     let savedId = editingId.value
     if (editingId.value) {
-      await api.adminUpdateTensionQuestion(editingId.value, form)
+      await api.adminUpdateTensionQuestion(editingId.value, payload)
     } else {
-      savedId = (await api.adminCreateTensionQuestion(form)).id
+      savedId = (await api.adminCreateTensionQuestion(payload)).id
     }
     await translationEditor.value?.flush(savedId)
     toast.show(_t('Spørsmålet er lagret.'))

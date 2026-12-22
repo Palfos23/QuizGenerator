@@ -37,6 +37,30 @@ public class TensionQuestionDto {
     @Valid
     private List<TensionAnswerEntryDto> tensionAnswers;
 
+    // The optional Norwegian lists (see TensionQuestion#safeAnswersNo). Only the admin editor sees these - what
+    // players get has already been switched to the right lists for their language.
+    @Valid
+    private List<TensionAnswerEntryDto> safeAnswersNo;
+
+    @Valid
+    private List<TensionAnswerEntryDto> tensionAnswersNo;
+
+    public List<TensionAnswerEntryDto> getSafeAnswersNo() {
+        return safeAnswersNo;
+    }
+
+    public void setSafeAnswersNo(List<TensionAnswerEntryDto> safeAnswersNo) {
+        this.safeAnswersNo = safeAnswersNo;
+    }
+
+    public List<TensionAnswerEntryDto> getTensionAnswersNo() {
+        return tensionAnswersNo;
+    }
+
+    public void setTensionAnswersNo(List<TensionAnswerEntryDto> tensionAnswersNo) {
+        this.tensionAnswersNo = tensionAnswersNo;
+    }
+
     public Long getId() {
         return id;
     }

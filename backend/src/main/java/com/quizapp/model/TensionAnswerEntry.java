@@ -30,6 +30,20 @@ public class TensionAnswerEntry {
     @Column(nullable = false)
     private boolean tension;
 
+    // Which answer list this entry belongs to: null = the main list, "no" = the question's own Norwegian list (for
+    // questions where the order or the set depends on how the names are spelled, e.g. alphabetical). Nullable so
+    // the ALTER is safe on a table that already has rows - they all stay in the main list.
+    @Column(name = "lang", length = 5)
+    private String lang;
+
+    public String getLang() {
+        return lang;
+    }
+
+    public void setLang(String lang) {
+        this.lang = lang;
+    }
+
     public Long getId() {
         return id;
     }

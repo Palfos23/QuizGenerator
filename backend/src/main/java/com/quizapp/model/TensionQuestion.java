@@ -119,14 +119,25 @@ public class TensionQuestion {
     // Lazy - loading every question's answers eagerly made any bulk query (the
     // admin list, random-question fetching) load the entire answer table too.
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @SQLRestriction("tension = false")
+    @SQLRestriction("tension = false and lang is null")
     private List<TensionAnswerEntry> safeAnswers = new ArrayList<>();
 
     // The tension list - answers ranked just past the safe cutoff. Guessing one of
     // these costs a flat -5, regardless of its own rank.
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @SQLRestriction("tension = true")
+    @SQLRestriction("tension = true and lang is null")
     private List<TensionAnswerEntry> tensionAnswers = new ArrayList<>();
+
+    // Optional Norwegian version of both lists - used instead of the main ones when the game is played in Norwegian,
+    // for questions where the spelling changes the answer (alphabetical order, "starts with A"...). Empty = the main
+    // lists are used in every language, as before.
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @SQLRestriction("tension = false and lang = 'no'")
+    private List<TensionAnswerEntry> safeAnswersNo = new ArrayList<>();
+
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @SQLRestriction("tension = true and lang = 'no'")
+    private List<TensionAnswerEntry> tensionAnswersNo = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -170,6 +181,7 @@ public class TensionQuestion {
             for (TensionAnswerEntry e : safeAnswers) {
                 e.setQuestion(this);
                 e.setTension(false);
+                e.setLang(null);
                 this.safeAnswers.add(e);
             }
         }
@@ -185,7 +197,40 @@ public class TensionQuestion {
             for (TensionAnswerEntry e : tensionAnswers) {
                 e.setQuestion(this);
                 e.setTension(true);
+                e.setLang(null);
                 this.tensionAnswers.add(e);
+            }
+        }
+    }
+
+    public List<TensionAnswerEntry> getSafeAnswersNo() {
+        return safeAnswersNo;
+    }
+
+    public void setSafeAnswersNo(List<TensionAnswerEntry> entries) {
+        this.safeAnswersNo.clear();
+        if (entries != null) {
+            for (TensionAnswerEntry e : entries) {
+                e.setQuestion(this);
+                e.setTension(false);
+                e.setLang("no");
+                this.safeAnswersNo.add(e);
+            }
+        }
+    }
+
+    public List<TensionAnswerEntry> getTensionAnswersNo() {
+        return tensionAnswersNo;
+    }
+
+    public void setTensionAnswersNo(List<TensionAnswerEntry> entries) {
+        this.tensionAnswersNo.clear();
+        if (entries != null) {
+            for (TensionAnswerEntry e : entries) {
+                e.setQuestion(this);
+                e.setTension(true);
+                e.setLang("no");
+                this.tensionAnswersNo.add(e);
             }
         }
     }

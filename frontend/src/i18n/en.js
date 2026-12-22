@@ -1,5 +1,14 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Har egen norsk svarliste": "Has its own Norwegian answer list",
+  "Norsk svarliste": "Norwegian answers",
+  "Egen norsk svarliste": "Separate Norwegian answer list",
+  "For spørsmål der svarene endres med de norske navnene, f.eks. alfabetisk rekkefølge eller «land som starter på A». Spilles det på norsk, brukes denne lista i stedet - i online-rom avgjør vertens språk.": "For questions whose answers change with the Norwegian names, e.g. alphabetical order or \"countries starting with A\". When the game is played in Norwegian this list is used instead - in online rooms the host's language decides.",
+  "Kopier hovedlista med norske navn": "Copy the main list with Norwegian names",
+  "Trygge svar (norsk)": "Safe answers (Norwegian)",
+  "Tension-svar (norsk)": "Tension answers (Norwegian)",
+  "Den norske svarlista trenger minst ett trygt svar, og ingen kan være tomme.": "The Norwegian answer list needs at least one safe answer, and none can be empty.",
+  "Norske tension-svar kan ikke være tomme - fjern eventuelle tomme rader.": "Norwegian tension answers can't be empty - remove any empty rows.",
   "Gi kategorien nytt navn": "Rename category",
   "Alle {0} spørsmål i «{1}» får det nye navnet, på alle språk.": "All {0} questions in \"{1}\" get the new name, in every language.",
   "Velger du et navn som finnes fra før, slås kategoriene sammen.": "Pick a name that already exists and the two categories are merged.",

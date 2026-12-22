@@ -43,7 +43,7 @@ public class TensionQuestionService {
                 .map(p -> new com.quizapp.dto.TensionQuestionSummaryDto(
                         p.getId(), p.getTitle(), p.getMainCategory(), p.getAnswersCategory(),
                         p.getSource(), p.getSafeCount(), p.getTensionCount(), Boolean.TRUE.equals(p.getCanExpire()),
-                        p.getUpdatedAt()))
+                        p.getUpdatedAt(), p.getNorwegianCount() != null && p.getNorwegianCount() > 0))
                 .collect(Collectors.toList());
     }
 
@@ -52,6 +52,28 @@ public class TensionQuestionService {
         TensionQuestion q = questionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ikke Tension-spørsmål med id " + id));
         return toDto(q);
+    }
+
+    /**
+     * A question as a game plays it: the Norwegian answer lists replace the main ones when the game is in Norwegian
+     * and the question has them. Online rooms pass the room's language; everything else goes by the request.
+     */
+    @Transactional(readOnly = true)
+    public TensionQuestionDto getForPlay(Long id, boolean norwegian) {
+        TensionQuestion q = questionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Fant ikke Tension-spørsmål med id " + id));
+        return toPlayDto(q, norwegian);
+    }
+
+    static TensionQuestionDto toPlayDto(TensionQuestion q, boolean norwegian) {
+        TensionQuestionDto dto = toDto(q);
+        if (norwegian && dto.getSafeAnswersNo() != null && !dto.getSafeAnswersNo().isEmpty()) {
+            dto.setSafeAnswers(dto.getSafeAnswersNo());
+            dto.setTensionAnswers(dto.getTensionAnswersNo());
+        }
+        dto.setSafeAnswersNo(null);
+        dto.setTensionAnswersNo(null);
+        return dto;
     }
 
     @Transactional(readOnly = true)
@@ -94,8 +116,9 @@ public class TensionQuestionService {
         Collections.shuffle(shuffled);
         shuffled = languagePreference.preferTranslated(com.quizapp.model.ContentTranslation.TYPE_TENSION, shuffled);
         List<Long> sampled = shuffled.stream().limit(count).collect(Collectors.toList());
+        boolean norwegian = !com.quizapp.config.RequestLang.isEnglish();
         return questionRepository.findAllById(sampled).stream()
-                .map(TensionQuestionService::toDto)
+                .map(q -> toPlayDto(q, norwegian))
                 .collect(Collectors.toList());
     }
 
@@ -187,6 +210,18 @@ public class TensionQuestionService {
         q.setCanExpire(dto.isCanExpire());
         q.setSafeAnswers(toEntryEntities(dto.getSafeAnswers()));
         q.setTensionAnswers(toEntryEntities(dto.getTensionAnswers()));
+        // Both Norwegian lists missing = an older client that doesn't know about them: leave them as they are.
+        if (dto.getSafeAnswersNo() != null || dto.getTensionAnswersNo() != null) {
+            List<TensionAnswerEntryDto> safeNo = dto.getSafeAnswersNo() == null ? List.of() : dto.getSafeAnswersNo();
+            List<TensionAnswerEntryDto> tensionNo = dto.getTensionAnswersNo() == null ? List.of() : dto.getTensionAnswersNo();
+            if (safeNo.isEmpty() && !tensionNo.isEmpty()) {
+                throw new IllegalArgumentException(com.quizapp.config.RequestLang.t(
+                        "Den norske svarlisten trenger minst ett trygt svar.",
+                        "The Norwegian answer list needs at least one safe answer."));
+            }
+            q.setSafeAnswersNo(toEntryEntities(safeNo));
+            q.setTensionAnswersNo(toEntryEntities(tensionNo));
+        }
         q.setUpdatedAt(java.time.Instant.now());
     }
 
@@ -217,6 +252,14 @@ public class TensionQuestionService {
                 .map(TensionQuestionService::toEntryDto)
                 .collect(Collectors.toList()));
         dto.setTensionAnswers(q.getTensionAnswers().stream()
+                .sorted((a, b) -> a.getRank() - b.getRank())
+                .map(TensionQuestionService::toEntryDto)
+                .collect(Collectors.toList()));
+        dto.setSafeAnswersNo(q.getSafeAnswersNo().stream()
+                .sorted((a, b) -> a.getRank() - b.getRank())
+                .map(TensionQuestionService::toEntryDto)
+                .collect(Collectors.toList()));
+        dto.setTensionAnswersNo(q.getTensionAnswersNo().stream()
                 .sorted((a, b) -> a.getRank() - b.getRank())
                 .map(TensionQuestionService::toEntryDto)
                 .collect(Collectors.toList()));

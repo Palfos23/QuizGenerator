@@ -15,11 +15,13 @@ public class TensionQuestionSummaryDto {
     private long safeCount;
     private long tensionCount;
     private boolean canExpire;
+    private boolean hasNorwegianAnswers;
     private Instant updatedAt;
 
     public TensionQuestionSummaryDto(Long id, String title, String mainCategory, String answersCategory,
                                       String source, long safeCount, long tensionCount, boolean canExpire,
-                                      Instant updatedAt) {
+                                      Instant updatedAt, boolean hasNorwegianAnswers) {
+        this.hasNorwegianAnswers = hasNorwegianAnswers;
         this.id = id;
         this.title = title;
         this.mainCategory = mainCategory;
@@ -39,5 +41,6 @@ public class TensionQuestionSummaryDto {
     public long getSafeCount() { return safeCount; }
     public long getTensionCount() { return tensionCount; }
     public boolean isCanExpire() { return canExpire; }
+    public boolean isHasNorwegianAnswers() { return hasNorwegianAnswers; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
