@@ -29,6 +29,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="gridSorts"
         :total-count="grids.length"
         :filtered-count="filteredGrids.length"
@@ -352,7 +354,7 @@ import ConfirmModal from '../components/ConfirmModal.vue'
 import AthleteFormModal from '../components/AthleteFormModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 import { sportLabel, readableTextColor, formatHint } from '../constants'
 import gridCategories from '../services/gridCategories'
 
@@ -367,8 +369,23 @@ const editingAthleteForModal = ref(null)
 // Search / sort / paginate the grid list.
 const {
   searchTerm, sortKey, sortDir, page: gridPage,
-  filtered: filteredGrids, paged: pagedGrids, sorts: gridSorts
+  filtered: filteredGrids, paged: pagedGrids, sorts: gridSorts,
+  filterValues, filterOptions
 } = useBoardList(grids, {
+  filters: [
+    valueFilter('category', _t('Kategori'), g => g.sport),
+    flagFilter('weekly', _t('Ukens grid'), [
+      { value: 'planned', label: _t('Planlagt'), test: g => !!g.plannedWeek },
+      { value: 'never', label: _t('Aldri brukt'), test: g => !g.timesUsed && !g.plannedWeek },
+      { value: 'used', label: _t('Brukt før'), test: g => !!g.timesUsed }
+    ]),
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: g => !!g.canExpire },
+      { value: 'excluded', label: _t('Ikke i Grid Battle'), test: g => !!g.excludedFromGridBattle },
+      { value: 'auto', label: _t('Automatisk utvalg'), test: g => !!g.entireCategoryPool }
+    ]),
+    translationFilter('GRID')
+  ],
   pageSize: 10,
   searchFields: [g => g.title, g => g.sport],
   sorts: [

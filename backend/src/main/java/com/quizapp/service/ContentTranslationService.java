@@ -73,6 +73,12 @@ public class ContentTranslationService {
     }
 
     @Transactional(readOnly = true)
+    public List<Long> translatedIds(String type, String lang) {
+        if (!TYPES.contains(type)) throw new IllegalArgumentException("Unknown content type: " + type);
+        return repository.findAllTranslatedIds(type, lang);
+    }
+
+    @Transactional(readOnly = true)
     public List<FieldView> getEditor(String type, Long id) {
         Map<String, String> base = baseFields(type, id);
         Map<String, Map<String, String>> saved = new HashMap<>();

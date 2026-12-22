@@ -23,6 +23,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="shootoutSorts"
         :total-count="shootouts.length"
         :filtered-count="filteredShootouts.length"
@@ -191,7 +193,7 @@ import toast from '../services/toast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 import PenaltyShootoutBoard from '../components/PenaltyShootoutBoard.vue'
 
 const FOOTBALL_CATEGORY = 'Football'
@@ -202,8 +204,14 @@ const loading = ref(true)
 
 const {
   searchTerm, sortKey, sortDir, page: shootoutPage,
-  filtered: filteredShootouts, paged: pagedShootouts, sorts: shootoutSorts
+  filtered: filteredShootouts, paged: pagedShootouts, sorts: shootoutSorts,
+  filterValues, filterOptions
 } = useBoardList(shootouts, {
+  filters: [
+    valueFilter('competition', _t('Turnering'), s => s.competition),
+    valueFilter('team', _t('Lag'), s => s.teamName),
+    translationFilter('SHOOTOUT')
+  ],
   pageSize: 10,
   searchFields: [s => s.title, s => s.teamName, s => s.opponentName],
   sorts: [

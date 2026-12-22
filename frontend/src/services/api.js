@@ -51,6 +51,9 @@ client.interceptors.response.use(
 
 export default {
   // --- Admin: Norwegian / English versions of a game board's text (see TranslationEditor) ---
+  adminTranslatedIds(type, lang = 'en') {
+    return client.get(`/admin/translations/${type}/translated`, { params: { lang } }).then(r => r.data)
+  },
   adminGetTranslations(type, id) {
     return client.get(`/admin/translations/${type}/${id}`).then(r => r.data)
   },

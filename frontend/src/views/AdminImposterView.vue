@@ -18,6 +18,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="gridSorts"
         :total-count="grids.length"
         :filtered-count="filteredGrids.length"
@@ -260,7 +262,7 @@ import ConfirmModal from '../components/ConfirmModal.vue'
 import AthleteFormModal from '../components/AthleteFormModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 import toast from '../services/toast'
 
 const view = ref('list')
@@ -271,8 +273,16 @@ const grids = ref([])
 // Search / sort / paginate the board list.
 const {
   searchTerm, sortKey, sortDir, page: gridPage,
-  filtered: filteredGrids, paged: pagedGrids, sorts: gridSorts
+  filtered: filteredGrids, paged: pagedGrids, sorts: gridSorts,
+  filterValues, filterOptions
 } = useBoardList(grids, {
+  filters: [
+    valueFilter('category', _t('Kategori'), g => g.sport),
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: g => !!g.canExpire }
+    ]),
+    translationFilter('IMPOSTER')
+  ],
   pageSize: 10,
   searchFields: [g => g.title, g => g.sport, g => g.description],
   sorts: [

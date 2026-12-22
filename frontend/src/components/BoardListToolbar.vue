@@ -41,24 +41,47 @@
       </div>
     </div>
 
-    <div v-if="search.trim()" class="board-toolbar-count">
+    <div v-for="f in filters" :key="f.key" class="field board-toolbar-filter">
+      <label>{{ f.label }}
+        <select :value="filterValues[f.key] || ''" :class="{ 'is-active': filterValues[f.key] }" @change="setFilter(f.key, $event.target.value)">
+          <option value="">{{ $t('Alle') }}</option>
+          <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div v-if="search.trim() || anyFilter" class="board-toolbar-count">
       {{ filteredCount }} {{ $t('av') }} {{ totalCount }}
+      <button v-if="anyFilter" type="button" class="board-toolbar-reset" @click="resetFilters">{{ $t('Nullstill filtre') }}</button>
     </div>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { t as _t } from '../i18n'
-defineProps({
+const props = defineProps({
   search: { type: String, default: '' },
   sortKey: { type: String, default: '' },
   sortDir: { type: String, default: 'asc' },
   sorts: { type: Array, default: () => [] },
   totalCount: { type: Number, default: 0 },
   filteredCount: { type: Number, default: 0 },
-  placeholder: { type: String, default: _t('Søk…') }
+  placeholder: { type: String, default: _t('Søk…') },
+  // From useBoardList: [{ key, label, options: [{ value, label }] }] and the chosen value per key ('' = all)
+  filters: { type: Array, default: () => [] },
+  filterValues: { type: Object, default: () => ({}) }
 })
-defineEmits(['update:search', 'update:sortKey', 'update:sortDir'])
+const emit = defineEmits(['update:search', 'update:sortKey', 'update:sortDir', 'update:filterValues'])
+
+const anyFilter = computed(() => Object.values(props.filterValues).some(Boolean))
+
+function setFilter(key, value) {
+  emit('update:filterValues', { ...props.filterValues, [key]: value })
+}
+function resetFilters() {
+  emit('update:filterValues', Object.fromEntries(Object.keys(props.filterValues).map(k => [k, ''])))
+}
 </script>
 
 <style scoped>
@@ -76,6 +99,19 @@ defineEmits(['update:search', 'update:sortKey', 'update:sortDir'])
 .board-toolbar .field { margin-bottom: 0; }
 .board-toolbar-search { flex: 2; min-width: 200px; }
 .board-toolbar-sort { flex: 1; min-width: 190px; }
+.board-toolbar-filter { flex: 1; min-width: 160px; }
+.board-toolbar-filter select.is-active { border-color: var(--gold); }
+.board-toolbar-reset {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.board-toolbar-reset:active { transform: none; }
 
 .board-toolbar-sort-row {
   display: flex;

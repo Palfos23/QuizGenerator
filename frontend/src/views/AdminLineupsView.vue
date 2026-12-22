@@ -23,6 +23,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="lineupSorts"
         :total-count="lineups.length"
         :filtered-count="filteredLineups.length"
@@ -340,7 +342,7 @@ import ConfirmModal from '../components/ConfirmModal.vue'
 import AthleteFormModal from '../components/AthleteFormModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 import PitchMarkings from '../components/PitchMarkings.vue'
 import { readableTextColor } from '../constants'
 import { FORMATION_NAMES, slotLabels, slotCount, displayRowsFor } from '../services/formations'
@@ -356,8 +358,20 @@ const loading = ref(true)
 // Search / sort / paginate the board list.
 const {
   searchTerm, sortKey, sortDir, page: lineupPage,
-  filtered: filteredLineups, paged: pagedLineups, sorts: lineupSorts
+  filtered: filteredLineups, paged: pagedLineups, sorts: lineupSorts,
+  filterValues, filterOptions
 } = useBoardList(lineups, {
+  filters: [
+    valueFilter('competition', _t('Turnering'), l => l.competition),
+    valueFilter('team', _t('Lag'), l => l.teamName),
+    valueFilter('formation', _t('Formasjon'), l => l.formation),
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: l => !!l.canExpire },
+      { value: 'excluded', label: _t('Ikke i XI Battle'), test: l => !!l.excludedFromBattle },
+      { value: 'auto', label: _t('Automatisk utvalg'), test: l => !!l.entireCategoryPool }
+    ]),
+    translationFilter('LINEUP')
+  ],
   pageSize: 10,
   searchFields: [l => l.title, l => l.teamName, l => l.opponentName, l => l.formation],
   sorts: [

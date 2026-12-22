@@ -25,6 +25,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="yearSorts"
         :total-count="years.length"
         :filtered-count="filteredYears.length"
@@ -157,7 +159,7 @@ import toast from '../services/toast'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 
 const view = ref('list')
 const years = ref([])
@@ -165,8 +167,17 @@ const loading = ref(true)
 
 const {
   searchTerm, sortKey, sortDir, page: yearPage,
-  filtered: filteredYears, paged: pagedYears, sorts: yearSorts
+  filtered: filteredYears, paged: pagedYears, sorts: yearSorts,
+  filterValues, filterOptions
 } = useBoardList(years, {
+  filters: [
+    valueFilter('decade', _t('Tiår'), y => (y.year != null ? Math.floor(y.year / 10) * 10 : null), { format: v => _t('{0}-tallet', [v]) }),
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: y => !!y.canExpire },
+      { value: 'excluded', label: _t('Ikke i Flashback'), test: y => !!y.excludedFromFlashback }
+    ]),
+    translationFilter('FLASHBACK')
+  ],
   pageSize: 10,
   searchFields: [y => y.title, y => String(y.year)],
   sorts: [

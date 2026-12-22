@@ -16,6 +16,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="categorySorts"
         :total-count="categories.length"
         :filtered-count="filteredCategories.length"
@@ -240,7 +242,7 @@ import AddSubjectsModal from '../components/AddSubjectsModal.vue'
 import ImportEntriesModal from '../components/ImportEntriesModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 import gridCategories from '../services/gridCategories'
 import { downloadCsv, parseNameValueCsv } from '../services/csv'
 
@@ -251,8 +253,16 @@ const loading = ref(true)
 // Search / sort / paginate the category list.
 const {
   searchTerm, sortKey, sortDir, page: categoryPage,
-  filtered: filteredCategories, paged: pagedCategories, sorts: categorySorts
+  filtered: filteredCategories, paged: pagedCategories, sorts: categorySorts,
+  filterValues, filterOptions
 } = useBoardList(categories, {
+  filters: [
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: c => !!c.canExpire },
+      { value: 'auto', label: _t('Automatisk utvalg'), test: c => !!c.entireCategoryPool }
+    ]),
+    translationFilter('FIVEOHONE')
+  ],
   pageSize: 10,
   searchFields: [c => c.title, c => c.description],
   sorts: [

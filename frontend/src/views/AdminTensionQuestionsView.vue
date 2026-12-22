@@ -46,16 +46,20 @@
       </div>
 
       <div v-else>
-        <input
-          type="text"
-          v-model="questionSearchTerm"
+        <BoardListToolbar
+          v-model:search="questionSearchTerm"
+          v-model:sort-key="sortKey"
+          v-model:sort-dir="sortDir"
+          v-model:filter-values="filterValues"
+          :filters="filterOptions"
+          :sorts="questionSorts"
+          :total-count="questions.length"
+          :filtered-count="filteredQuestions.length"
           :placeholder="$t('Søk etter tittel eller kategori…')"
-          class="search-input"
-          style="margin-bottom:16px;"
         />
 
         <div v-if="!filteredQuestions.length" class="empty-state" style="padding:20px;">
-          {{ $t('Ingen spørsmål samsvarer med "') }}{{ questionSearchTerm }}".
+          {{ $t('Ingen spørsmål samsvarer med søket ditt.') }}
         </div>
 
         <div v-else class="saved-quiz-list">
@@ -246,27 +250,35 @@ import Pagination from '../components/Pagination.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 import gridCategories from '../services/gridCategories'
 import { loadSubjectNames, subjectName } from '../services/subjectNames'
+import BoardListToolbar from '../components/BoardListToolbar.vue'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 
 const view = ref('list')
 const questions = ref([])
 
-const questionSearchTerm = ref('')
-const filteredQuestions = computed(() => {
-  const term = questionSearchTerm.value.trim().toLowerCase()
-  if (!term) return questions.value
-  return questions.value.filter(q =>
-    q.title.toLowerCase().includes(term) ||
-    (q.mainCategory || '').toLowerCase().includes(term) ||
-    (q.answersCategory || '').toLowerCase().includes(term)
-  )
-})
 const QUESTION_PAGE_SIZE = 25
-const questionPage = ref(1)
-const pagedQuestions = computed(() => {
-  const start = (questionPage.value - 1) * QUESTION_PAGE_SIZE
-  return filteredQuestions.value.slice(start, start + QUESTION_PAGE_SIZE)
+const {
+  searchTerm: questionSearchTerm, sortKey, sortDir, page: questionPage,
+  filtered: filteredQuestions, paged: pagedQuestions, sorts: questionSorts,
+  filterValues, filterOptions
+} = useBoardList(questions, {
+  pageSize: QUESTION_PAGE_SIZE,
+  searchFields: [q => q.title, q => q.mainCategory, q => q.answersCategory, q => q.source],
+  sorts: [
+    { key: 'updated', label: _t('Sist endret'), accessor: q => q.updatedAt || '', dir: 'desc' },
+    { key: 'title', label: _t('Tittel'), accessor: q => q.title },
+    { key: 'category', label: _t('Kategori'), accessor: q => q.mainCategory }
+  ],
+  filters: [
+    valueFilter('category', _t('Kategori'), q => q.mainCategory),
+    valueFilter('answers', _t('Svarkilde'), q => q.answersCategory),
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: q => !!q.canExpire },
+      { value: 'norwegian', label: _t('Norsk svarliste'), test: q => !!q.hasNorwegianAnswers }
+    ]),
+    translationFilter('TENSION')
+  ]
 })
-watch(questionSearchTerm, () => { questionPage.value = 1 })
 const loading = ref(true)
 const error = ref('')
 const saving = ref(false)

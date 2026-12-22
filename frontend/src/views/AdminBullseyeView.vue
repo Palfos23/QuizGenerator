@@ -25,6 +25,8 @@
         v-model:search="searchTerm"
         v-model:sort-key="sortKey"
         v-model:sort-dir="sortDir"
+        v-model:filter-values="filterValues"
+        :filters="filterOptions"
         :sorts="questionSorts"
         :total-count="questions.length"
         :filtered-count="filteredQuestions.length"
@@ -313,7 +315,7 @@ import AddSubjectsModal from '../components/AddSubjectsModal.vue'
 import ImportEntriesModal from '../components/ImportEntriesModal.vue'
 import Pagination from '../components/Pagination.vue'
 import BoardListToolbar from '../components/BoardListToolbar.vue'
-import { useBoardList } from '../composables/useBoardList'
+import { useBoardList, valueFilter, flagFilter, translationFilter } from '../composables/useBoardList'
 import { formatNumber, sportLabel } from '../constants'
 import gridCategories from '../services/gridCategories'
 import { downloadCsv, parseNameValueCsv } from '../services/csv'
@@ -325,8 +327,18 @@ const loading = ref(true)
 // Search / sort / paginate the question list.
 const {
   searchTerm, sortKey, sortDir, page: questionPage,
-  filtered: filteredQuestions, paged: pagedQuestions, sorts: questionSorts
+  filtered: filteredQuestions, paged: pagedQuestions, sorts: questionSorts,
+  filterValues, filterOptions
 } = useBoardList(questions, {
+  filters: [
+    valueFilter('category', _t('Kategori'), q => q.sport, { format: v => sportLabel(v) }),
+    flagFilter('marks', _t('Merking'), [
+      { value: 'expire', label: _t('Kan utløpe'), test: q => !!q.canExpire },
+      { value: 'excluded', label: _t('Ikke i Bullseye'), test: q => !!q.excludedFromBullseye },
+      { value: 'auto', label: _t('Automatisk utvalg'), test: q => !!q.entireCategoryPool }
+    ]),
+    translationFilter('BULLSEYE')
+  ],
   pageSize: 10,
   searchFields: [q => q.title, q => q.sport, q => q.statLabel],
   sorts: [

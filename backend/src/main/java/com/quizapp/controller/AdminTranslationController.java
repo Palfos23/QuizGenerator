@@ -31,6 +31,12 @@ public class AdminTranslationController {
         return service.importAll(items, overwrite);
     }
 
+    /** Ids of every board of this type that has a version in this language - for the "has English" filter in the admin lists. */
+    @GetMapping("/{type}/translated")
+    public List<Long> translatedIds(@PathVariable String type, @RequestParam(defaultValue = "en") String lang) {
+        return service.translatedIds(type.toUpperCase(), lang.toLowerCase());
+    }
+
     @GetMapping("/{type}/{id}")
     public List<ContentTranslationService.FieldView> get(@PathVariable String type, @PathVariable Long id) {
         return service.getEditor(type.toUpperCase(), id);
