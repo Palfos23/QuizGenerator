@@ -39,6 +39,16 @@ public class TensionQuestionDto {
 
     // The optional Norwegian lists (see TensionQuestion#safeAnswersNo). Only the admin editor sees these - what
     // players get has already been switched to the right lists for their language.
+    private boolean sameInNorwegian;
+
+    public boolean isSameInNorwegian() {
+        return sameInNorwegian;
+    }
+
+    public void setSameInNorwegian(boolean sameInNorwegian) {
+        this.sameInNorwegian = sameInNorwegian;
+    }
+
     @Valid
     private List<TensionAnswerEntryDto> safeAnswersNo;
 

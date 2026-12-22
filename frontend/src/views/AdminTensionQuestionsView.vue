@@ -62,14 +62,29 @@
           {{ $t('Ingen spørsmål samsvarer med søket ditt.') }}
         </div>
 
-        <div v-else class="saved-quiz-list">
-          <div v-for="q in pagedQuestions" :key="q.id" class="saved-quiz-row">
+        <div v-if="filteredQuestions.length" class="bulk-bar">
+          <label class="bulk-all">
+            <input type="checkbox" :checked="allFilteredSelected" :indeterminate.prop="someFilteredSelected && !allFilteredSelected" @change="toggleAllFiltered" />
+            {{ allFilteredSelected ? $t('Fjern valg') : $t('Velg alle {0} i lista', [filteredQuestions.length]) }}
+          </label>
+          <template v-if="selectedIds.size">
+            <span class="bulk-count">{{ $t('{0} valgt', [selectedIds.size]) }}</span>
+            <button class="btn btn-secondary btn-sm" :disabled="bulkBusy" @click="bulkSameInNorwegian(true)">🇳🇴 {{ $t('Merk som «Like på norsk»') }}</button>
+            <button class="btn btn-secondary btn-sm" :disabled="bulkBusy" @click="bulkSameInNorwegian(false)">{{ $t('Fjern «Like på norsk»') }}</button>
+          </template>
+        </div>
+
+        <div v-if="filteredQuestions.length" class="saved-quiz-list">
+          <div v-for="q in pagedQuestions" :key="q.id" class="saved-quiz-row" :class="{ 'is-selected': selectedIds.has(q.id) }">
+            <input type="checkbox" class="row-select" :checked="selectedIds.has(q.id)" :aria-label="$t('Velg «{0}»', [q.title])" @change="toggleSelected(q.id)" />
             <div class="saved-quiz-info">
               <div class="saved-quiz-title">{{ q.title }}</div>
               <div class="saved-quiz-meta">
                 {{ q.mainCategory || $t('Uten kategori') }} · {{ q.safeCount }} {{ $t('trygge ·') }} {{ q.tensionCount }} tension
                 <span v-if="q.canExpire" class="tag" style="color:var(--gold); border-color:var(--gold);">{{ $t('Kan utløpe') }}</span>
                 <span v-if="q.hasNorwegianAnswers" class="tag" :title="$t('Har egen norsk svarliste')">🇳🇴 {{ $t('Norsk svarliste') }}</span>
+                <span v-else-if="q.sameInNorwegian" class="tag" :title="$t('Svarene er like på norsk - trenger ingen egen liste')">🇳🇴 {{ $t('Like på norsk') }}</span>
+                <span v-else class="tag" style="color:var(--coral); border-color:var(--coral);" :title="$t('Trekkes ikke når det spilles på norsk')">{{ $t('Mangler norsk') }}</span>
               </div>
             </div>
             <div style="display:flex; gap:8px;">
@@ -185,9 +200,19 @@
         <button class="btn btn-secondary btn-sm" style="margin-top:8px;" @click="addTensionAnswer">{{ $t('+ Legg til Tension-svar') }}</button>
       </div>
 
+      <div class="field option-card">
+        <input type="checkbox" id="sameInNorwegian" v-model="form.sameInNorwegian" style="width:auto; margin-top:3px;" @change="form.sameInNorwegian && (useNorwegian = false)" />
+        <label for="sameInNorwegian" style="margin:0; text-transform:none; font-weight:400;">
+          {{ $t('Like på norsk - trenger ingen egen norsk liste') }}
+          <div style="color:var(--text-dim); font-size:0.8rem; font-weight:400; margin-top:2px;">
+            {{ $t('Kryss av når svarene og rekkefølgen er de samme på norsk (navnene byttes inn automatisk), f.eks. rangering etter folketall. På norsk trekkes bare spørsmål som er krysset av her eller har en egen norsk liste.') }}
+          </div>
+        </label>
+      </div>
+
       <div class="field option-card" style="flex-direction:column; align-items:stretch;">
         <div style="display:flex; gap:8px; align-items:flex-start;">
-          <input type="checkbox" id="useNorwegian" v-model="useNorwegian" style="width:auto; margin-top:3px;" />
+          <input type="checkbox" id="useNorwegian" v-model="useNorwegian" style="width:auto; margin-top:3px;" @change="useNorwegian && (form.sameInNorwegian = false)" />
           <label for="useNorwegian" style="margin:0; text-transform:none; font-weight:400;">
             {{ $t('Egen norsk svarliste') }}
             <div style="color:var(--text-dim); font-size:0.8rem; font-weight:400; margin-top:2px;">
@@ -257,6 +282,40 @@ const view = ref('list')
 const questions = ref([])
 
 const QUESTION_PAGE_SIZE = 25
+
+// Picking several questions in the list, to mark them all "the same in Norwegian" in one go.
+const selectedIds = ref(new Set())
+const bulkBusy = ref(false)
+
+function toggleSelected(id) {
+  const next = new Set(selectedIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  selectedIds.value = next
+}
+const allFilteredSelected = computed(() =>
+  filteredQuestions.value.length > 0 && filteredQuestions.value.every(q => selectedIds.value.has(q.id))
+)
+const someFilteredSelected = computed(() => filteredQuestions.value.some(q => selectedIds.value.has(q.id)))
+function toggleAllFiltered() {
+  selectedIds.value = allFilteredSelected.value ? new Set() : new Set(filteredQuestions.value.map(q => q.id))
+}
+
+async function bulkSameInNorwegian(value) {
+  bulkBusy.value = true
+  try {
+    const result = await api.adminSetTensionSameInNorwegian([...selectedIds.value], value)
+    toast.show(value
+      ? _t('{0} spørsmål er merket «Like på norsk».', [result.updated])
+      : _t('«Like på norsk» er fjernet fra {0} spørsmål.', [result.updated]))
+    selectedIds.value = new Set()
+    await loadQuestions()
+  } catch (e) {
+    toast.show(e.response?.data?.message || _t('Kunne ikke oppdatere spørsmålene.'), 'error')
+  } finally {
+    bulkBusy.value = false
+  }
+}
 const {
   searchTerm: questionSearchTerm, sortKey, sortDir, page: questionPage,
   filtered: filteredQuestions, paged: pagedQuestions, sorts: questionSorts,
@@ -272,9 +331,13 @@ const {
   filters: [
     valueFilter('category', _t('Kategori'), q => q.mainCategory),
     valueFilter('answers', _t('Svarkilde'), q => q.answersCategory),
+    flagFilter('norwegian', _t('Norsk'), [
+      { value: 'list', label: _t('Har norsk svarliste'), test: q => !!q.hasNorwegianAnswers },
+      { value: 'same', label: _t('Like på norsk'), test: q => !q.hasNorwegianAnswers && !!q.sameInNorwegian },
+      { value: 'missing', label: _t('Mangler norsk (vises ikke på norsk)'), test: q => !q.hasNorwegianAnswers && !q.sameInNorwegian }
+    ]),
     flagFilter('marks', _t('Merking'), [
-      { value: 'expire', label: _t('Kan utløpe'), test: q => !!q.canExpire },
-      { value: 'norwegian', label: _t('Norsk svarliste'), test: q => !!q.hasNorwegianAnswers }
+      { value: 'expire', label: _t('Kan utløpe'), test: q => !!q.canExpire }
     ]),
     translationFilter('TENSION')
   ]
@@ -289,7 +352,7 @@ const pendingDelete = ref(null)
 const form = reactive({
   title: '', mainCategory: '', answersCategory: '', answersFromSubjects: false, answersSport: '',
   source: '', tiebreaker: '', canExpire: false, safeAnswers: [], tensionAnswers: [],
-  safeAnswersNo: [], tensionAnswersNo: []
+  safeAnswersNo: [], tensionAnswersNo: [], sameInNorwegian: false
 })
 
 // The optional Norwegian answer lists. The main lists hold the subjects' English names; these hold the names as
@@ -437,6 +500,7 @@ function resetForm() {
   form.tensionAnswers = Array.from({ length: 2 }, (_, i) => ({ rank: i + 1, text: '' }))
   form.safeAnswersNo = []
   form.tensionAnswersNo = []
+  form.sameInNorwegian = false
   useNorwegian.value = false
 }
 
@@ -472,6 +536,7 @@ async function openEdit(id) {
     form.safeAnswersNo = (detail.safeAnswersNo || []).map(a => ({ rank: a.rank, text: a.text }))
     form.tensionAnswersNo = (detail.tensionAnswersNo || []).map(a => ({ rank: a.rank, text: a.text }))
     useNorwegian.value = form.safeAnswersNo.length > 0
+    form.sameInNorwegian = !!detail.sameInNorwegian && !useNorwegian.value
     editingId.value = id
     view.value = 'builder'
   } catch (e) {
@@ -545,6 +610,12 @@ async function doDelete() {
 </script>
 
 <style scoped>
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 12px; }
+.bulk-all { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.88rem; color: var(--text-dim); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.bulk-all input, .row-select { width: auto; margin: 0; flex-shrink: 0; cursor: pointer; }
+.bulk-count { font-size: 0.88rem; font-weight: 600; }
+.saved-quiz-row .saved-quiz-info { flex: 1; min-width: 0; }
+.saved-quiz-row.is-selected { border-color: var(--gold); }
 .cat-names { margin-bottom: 20px; }
 .cat-names-title { margin: 0; font-size: 1.15rem; }
 .cat-names-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-top: 12px; }

@@ -24,6 +24,25 @@ public interface TensionQuestionRepository extends JpaRepository<TensionQuestion
            "WHERE q.mainCategory IS NOT NULL AND q.mainCategory <> '' ORDER BY q.mainCategory")
     List<String> findDistinctMainCategories();
 
+    // In Norwegian only questions with their own Norwegian answer list are played (see TensionQuestion#safeAnswersNo).
+    @Query("SELECT DISTINCT q.mainCategory FROM TensionQuestion q " +
+           "WHERE q.mainCategory IS NOT NULL AND q.mainCategory <> '' " +
+           "AND (q.sameInNorwegian = true OR EXISTS (SELECT a FROM TensionAnswerEntry a WHERE a.question = q AND a.lang = 'no')) " +
+           "ORDER BY q.mainCategory")
+    List<String> findDistinctMainCategoriesWithNorwegianAnswers();
+
+    @Query("SELECT DISTINCT a.question.id FROM TensionAnswerEntry a WHERE a.lang = 'no'")
+    List<Long> findIdsWithNorwegianAnswers();
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE TensionQuestion q SET q.sameInNorwegian = :value WHERE q.id IN :ids")
+    int setSameInNorwegian(@org.springframework.data.repository.query.Param("ids") java.util.Collection<Long> ids,
+                           @org.springframework.data.repository.query.Param("value") boolean value);
+
+    @Query("SELECT q.id FROM TensionQuestion q WHERE q.sameInNorwegian = true")
+    List<Long> findIdsSameInNorwegian();
+
     // ID-only queries for random selection - selecting just the ID column never
     // touches the answer collections, so this stays cheap regardless of how many
     // questions exist, unlike loading full entities just to pick a few at random.
@@ -46,7 +65,7 @@ public interface TensionQuestionRepository extends JpaRepository<TensionQuestion
            "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.tension = false AND a.lang IS NULL) as safeCount, " +
            "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.tension = true AND a.lang IS NULL) as tensionCount, " +
            "(SELECT COUNT(a) FROM TensionAnswerEntry a WHERE a.question = q AND a.lang = 'no') as norwegianCount, " +
-           "q.canExpire as canExpire, q.updatedAt as updatedAt " +
+           "q.canExpire as canExpire, q.updatedAt as updatedAt, q.sameInNorwegian as sameInNorwegian " +
            "FROM TensionQuestion q")
     List<TensionQuestionSummaryProjection> findAllSummaries();
 }

@@ -16,12 +16,14 @@ public class TensionQuestionSummaryDto {
     private long tensionCount;
     private boolean canExpire;
     private boolean hasNorwegianAnswers;
+    private boolean sameInNorwegian;
     private Instant updatedAt;
 
     public TensionQuestionSummaryDto(Long id, String title, String mainCategory, String answersCategory,
                                       String source, long safeCount, long tensionCount, boolean canExpire,
-                                      Instant updatedAt, boolean hasNorwegianAnswers) {
+                                      Instant updatedAt, boolean hasNorwegianAnswers, boolean sameInNorwegian) {
         this.hasNorwegianAnswers = hasNorwegianAnswers;
+        this.sameInNorwegian = sameInNorwegian;
         this.id = id;
         this.title = title;
         this.mainCategory = mainCategory;
@@ -42,5 +44,6 @@ public class TensionQuestionSummaryDto {
     public long getTensionCount() { return tensionCount; }
     public boolean isCanExpire() { return canExpire; }
     public boolean isHasNorwegianAnswers() { return hasNorwegianAnswers; }
+    public boolean isSameInNorwegian() { return sameInNorwegian; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

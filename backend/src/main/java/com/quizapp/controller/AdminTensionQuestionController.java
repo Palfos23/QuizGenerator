@@ -40,6 +40,15 @@ public class AdminTensionQuestionController {
         return questionService.update(id, dto);
     }
 
+    public record SameInNorwegianRequest(List<Long> ids, boolean value) {}
+    public record SameInNorwegianResult(int updated) {}
+
+    /** Bulk "the answers are the same in Norwegian" mark, from the admin list. */
+    @PostMapping("/same-in-norwegian")
+    public SameInNorwegianResult setSameInNorwegian(@RequestBody SameInNorwegianRequest body) {
+        return new SameInNorwegianResult(questionService.setSameInNorwegian(body.ids(), body.value()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         questionService.delete(id);

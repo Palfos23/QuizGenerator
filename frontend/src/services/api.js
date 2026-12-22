@@ -674,6 +674,9 @@ export default {
   adminCreateTensionQuestion(payload) {
     return client.post('/admin/tension/questions', payload).then(r => r.data)
   },
+  adminSetTensionSameInNorwegian(ids, value) {
+    return client.post('/admin/tension/questions/same-in-norwegian', { ids, value }).then(r => r.data)
+  },
   adminUpdateTensionQuestion(id, payload) {
     return client.put(`/admin/tension/questions/${id}`, payload).then(r => r.data)
   },

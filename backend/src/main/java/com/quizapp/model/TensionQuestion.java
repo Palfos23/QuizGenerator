@@ -131,6 +131,20 @@ public class TensionQuestion {
     // Optional Norwegian version of both lists - used instead of the main ones when the game is played in Norwegian,
     // for questions where the spelling changes the answer (alphabetical order, "starts with A"...). Empty = the main
     // lists are used in every language, as before.
+    // Marked by an admin: the answers are the same in Norwegian (the names are just swapped in), so the question
+    // needs no Norwegian list of its own. In Norwegian only questions with a Norwegian list or this mark are drawn.
+    // The default keeps the ALTER safe on a table that already has rows.
+    @Column(name = "same_in_norwegian", nullable = false, columnDefinition = "boolean default false")
+    private boolean sameInNorwegian = false;
+
+    public boolean isSameInNorwegian() {
+        return sameInNorwegian;
+    }
+
+    public void setSameInNorwegian(boolean sameInNorwegian) {
+        this.sameInNorwegian = sameInNorwegian;
+    }
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @SQLRestriction("tension = false and lang = 'no'")
     private List<TensionAnswerEntry> safeAnswersNo = new ArrayList<>();

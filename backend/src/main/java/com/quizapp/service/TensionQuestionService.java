@@ -43,7 +43,8 @@ public class TensionQuestionService {
                 .map(p -> new com.quizapp.dto.TensionQuestionSummaryDto(
                         p.getId(), p.getTitle(), p.getMainCategory(), p.getAnswersCategory(),
                         p.getSource(), p.getSafeCount(), p.getTensionCount(), Boolean.TRUE.equals(p.getCanExpire()),
-                        p.getUpdatedAt(), p.getNorwegianCount() != null && p.getNorwegianCount() > 0))
+                        p.getUpdatedAt(), p.getNorwegianCount() != null && p.getNorwegianCount() > 0,
+                        Boolean.TRUE.equals(p.getSameInNorwegian())))
                 .collect(Collectors.toList());
     }
 
@@ -76,9 +77,19 @@ public class TensionQuestionService {
         return dto;
     }
 
+    /** Whether the current request plays in Norwegian - then only questions with a Norwegian answer list are drawn. */
+    public static boolean norwegianRequest() {
+        return !com.quizapp.config.RequestLang.isEnglish();
+    }
+
     @Transactional(readOnly = true)
     public List<TensionQuestionDto> getRandom(int count, String mainCategory, List<String> excludeCategories) {
-        return loadRandomSubset(candidateIds(mainCategory, excludeCategories), count);
+        return getRandom(count, mainCategory, excludeCategories, norwegianRequest());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TensionQuestionDto> getRandom(int count, String mainCategory, List<String> excludeCategories, boolean norwegian) {
+        return loadRandomSubset(candidateIds(mainCategory, excludeCategories, norwegian), count, norwegian);
     }
 
     // For the "pick your question" round-start screen: a small pool of
@@ -86,15 +97,30 @@ public class TensionQuestionService {
     // played this game so a repeat never gets offered.
     @Transactional(readOnly = true)
     public List<TensionQuestionDto> getRoundChoices(int count, String mainCategory, List<String> excludeCategories, List<Long> excludeIds) {
-        List<Long> ids = candidateIds(mainCategory, excludeCategories);
+        return getRoundChoices(count, mainCategory, excludeCategories, excludeIds, norwegianRequest());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TensionQuestionDto> getRoundChoices(int count, String mainCategory, List<String> excludeCategories,
+                                                    List<Long> excludeIds, boolean norwegian) {
+        List<Long> ids = candidateIds(mainCategory, excludeCategories, norwegian);
         List<Long> available = ids.stream()
                 .filter(id -> excludeIds == null || !excludeIds.contains(id))
                 .collect(Collectors.toList());
-        return loadRandomSubset(available, count);
+        return loadRandomSubset(available, count, norwegian);
     }
 
     // A specific category (if set) takes priority - excluding categories only
     // makes sense for the "draw from everything" case, not "just this one".
+    // In Norwegian, only questions with their own Norwegian answer list, or marked as the same in Norwegian, are candidates.
+    private List<Long> candidateIds(String mainCategory, List<String> excludeCategories, boolean norwegian) {
+        List<Long> ids = candidateIds(mainCategory, excludeCategories);
+        if (!norwegian) return ids;
+        java.util.Set<Long> withNorwegian = new java.util.HashSet<>(questionRepository.findIdsWithNorwegianAnswers());
+        withNorwegian.addAll(questionRepository.findIdsSameInNorwegian());
+        return ids.stream().filter(withNorwegian::contains).collect(Collectors.toList());
+    }
+
     private List<Long> candidateIds(String mainCategory, List<String> excludeCategories) {
         if (mainCategory != null && !mainCategory.isBlank()) {
             return questionRepository.findIdsByMainCategoryIgnoreCase(mainCategory);
@@ -111,12 +137,11 @@ public class TensionQuestionService {
     // Shuffling and sampling at the ID level is cheap regardless of how many
     // questions exist in the category - only the small sampled subset actually
     // gets its full entity (and answer lists) loaded.
-    private List<TensionQuestionDto> loadRandomSubset(List<Long> ids, int count) {
+    private List<TensionQuestionDto> loadRandomSubset(List<Long> ids, int count, boolean norwegian) {
         List<Long> shuffled = new ArrayList<>(ids);
         Collections.shuffle(shuffled);
         shuffled = languagePreference.preferTranslated(com.quizapp.model.ContentTranslation.TYPE_TENSION, shuffled);
         List<Long> sampled = shuffled.stream().limit(count).collect(Collectors.toList());
-        boolean norwegian = !com.quizapp.config.RequestLang.isEnglish();
         return questionRepository.findAllById(sampled).stream()
                 .map(q -> toPlayDto(q, norwegian))
                 .collect(Collectors.toList());
@@ -124,7 +149,9 @@ public class TensionQuestionService {
 
     @Transactional(readOnly = true)
     public List<String> getDistinctMainCategories() {
-        return questionRepository.findDistinctMainCategories();
+        return norwegianRequest()
+                ? questionRepository.findDistinctMainCategoriesWithNorwegianAnswers()
+                : questionRepository.findDistinctMainCategories();
     }
 
     // Powers the answer-box autocomplete for a question whose answersFromSubjects
@@ -191,6 +218,13 @@ public class TensionQuestionService {
         return toDto(questionRepository.save(q));
     }
 
+    /** Marks (or unmarks) many questions at once as "the same in Norwegian". Returns how many were changed. */
+    @Transactional
+    public int setSameInNorwegian(List<Long> ids, boolean value) {
+        if (ids == null || ids.isEmpty()) return 0;
+        return questionRepository.setSameInNorwegian(ids, value);
+    }
+
     @Transactional
     public void delete(Long id) {
         if (!questionRepository.existsById(id)) {
@@ -208,6 +242,7 @@ public class TensionQuestionService {
         q.setSource(dto.getSource());
         q.setTiebreaker(dto.getTiebreaker());
         q.setCanExpire(dto.isCanExpire());
+        q.setSameInNorwegian(dto.isSameInNorwegian());
         q.setSafeAnswers(toEntryEntities(dto.getSafeAnswers()));
         q.setTensionAnswers(toEntryEntities(dto.getTensionAnswers()));
         // Both Norwegian lists missing = an older client that doesn't know about them: leave them as they are.
@@ -247,6 +282,7 @@ public class TensionQuestionService {
         dto.setSource(q.getSource());
         dto.setTiebreaker(q.getTiebreaker());
         dto.setCanExpire(q.isCanExpire());
+        dto.setSameInNorwegian(q.isSameInNorwegian());
         dto.setSafeAnswers(q.getSafeAnswers().stream()
                 .sorted((a, b) -> a.getRank() - b.getRank())
                 .map(TensionQuestionService::toEntryDto)

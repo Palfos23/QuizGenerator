@@ -43,16 +43,26 @@ public class TensionOnlineService {
 
     @Transactional
     public void initializeQuestionSequence(GameRoom room, Integer numQuestions, String category, List<String> excludeCategories) {
+        initializeQuestionSequence(room, numQuestions, category, excludeCategories,
+                com.quizapp.config.RequestLang.isEnglish() ? "en" : "no");
+    }
+
+    /** lang = the room's language ("no"/"en"): it picks which questions can be drawn and which answer lists they use. */
+    private void initializeQuestionSequence(GameRoom room, Integer numQuestions, String category, List<String> excludeCategories,
+                                            String lang) {
         int count = (numQuestions != null && numQuestions >= 2 && numQuestions <= 10) ? numQuestions : 5;
-        List<TensionQuestionDto> questions = tensionQuestionService.getRandom(count, category, excludeCategories);
+        boolean norwegian = "no".equals(lang);
+        List<TensionQuestionDto> questions = tensionQuestionService.getRandom(count, category, excludeCategories, norwegian);
         if (questions.size() < 2) {
-            throw new IllegalArgumentException("Ikke nok Tension-spørsmål tilgjengelige for den kategorien ennå.");
+            throw new IllegalArgumentException(norwegian
+                    ? "Ikke nok Tension-spørsmål med norsk svarliste for den kategorien ennå."
+                    : "Not enough Tension questions available for that category yet.");
         }
         TensionRoomState state = new TensionRoomState();
         state.setRoom(room);
         state.setQuestionIds(questions.stream().map(TensionQuestionDto::getId).collect(Collectors.toList()));
         state.setCategoryFilter(category != null && !category.isBlank() ? category : null);
-        state.setLang(com.quizapp.config.RequestLang.isEnglish() ? "en" : "no");
+        state.setLang(lang);
         state.setExcludedCategories(excludeCategories == null ? new ArrayList<>() : new ArrayList<>(excludeCategories));
         roomStateRepository.save(state);
     }
@@ -79,7 +89,8 @@ public class TensionOnlineService {
         }
 
         List<TensionQuestionDto> fresh = tensionQuestionService.getRoundChoices(
-                1, state.getCategoryFilter(), state.getExcludedCategories(), new ArrayList<>(state.getQuestionIds()));
+                1, state.getCategoryFilter(), state.getExcludedCategories(), new ArrayList<>(state.getQuestionIds()),
+                "no".equals(state.getLang()));
         if (fresh.isEmpty()) {
             throw new IllegalStateException("Ingen andre spørsmål igjen å bytte til.");
         }
@@ -119,14 +130,9 @@ public class TensionOnlineService {
             roomStateRepository.delete(state);
         });
         roomStateRepository.flush();
-        initializeQuestionSequence(room, previousCount, null, null);
         // the replay keeps the language the room was made in, whoever pressed "play again"
-        if (previousLang != null) {
-            roomStateRepository.findByRoom_Id(room.getId()).ifPresent(s -> {
-                s.setLang(previousLang);
-                roomStateRepository.save(s);
-            });
-        }
+        initializeQuestionSequence(room, previousCount, null, null,
+                previousLang != null ? previousLang : (com.quizapp.config.RequestLang.isEnglish() ? "en" : "no"));
     }
 
     // Host-only removal of a stuck/disconnected participant (see

@@ -9,6 +9,7 @@ public interface TensionQuestionSummaryProjection {
     Long getSafeCount();
     Long getTensionCount();
     Long getNorwegianCount();
+    Boolean getSameInNorwegian();
     Boolean getCanExpire();
     java.time.Instant getUpdatedAt();
 }

@@ -45,6 +45,8 @@ class TensionOnlineServiceTest {
         dto.setMainCategory(category);
         dto.setSafeAnswers(List.of(entry(1, "Safe one")));
         dto.setTensionAnswers(List.of(entry(1, "Trap one")));
+        // in Norwegian (the default without a request) only questions with a Norwegian answer list are drawn
+        dto.setSafeAnswersNo(List.of(entry(1, "Safe one")));
         tensionQuestionService.create(dto);
     }
 

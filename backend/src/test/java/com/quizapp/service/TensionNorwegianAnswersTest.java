@@ -132,4 +132,82 @@ class TensionNorwegianAnswersTest {
                         org.assertj.core.groups.Tuple.tuple("Aserbajdsjan", 1),
                         org.assertj.core.groups.Tuple.tuple("Austria", -3)); // in the English list, but not the Norwegian one
     }
+
+    @Test
+    void inNorwegianOnlyQuestionsWithANorwegianListAreDrawn() {
+        String category = "OnlyNo" + System.nanoTime();
+        TensionQuestionDto withList = questionService.create(alphabetical(category + " med", category));
+        TensionQuestionDto without = alphabetical(category + " uten", category);
+        without.setSafeAnswersNo(List.of());
+        without.setTensionAnswersNo(List.of());
+        TensionQuestionDto withoutSaved = questionService.create(without);
+
+        assertThat(questionService.getRandom(10, category, List.of(), true))
+                .extracting(TensionQuestionDto::getId).containsExactly(withList.getId());
+        assertThat(questionService.getRandom(10, category, List.of(), false))
+                .extracting(TensionQuestionDto::getId).containsExactlyInAnyOrder(withList.getId(), withoutSaved.getId());
+        assertThat(questionService.getRoundChoices(10, category, List.of(), List.of(), true))
+                .extracting(TensionQuestionDto::getId).containsExactly(withList.getId());
+
+        String onlyEnglish = "OnlyEn" + System.nanoTime();
+        TensionQuestionDto english = alphabetical(onlyEnglish + " 1", onlyEnglish);
+        english.setSafeAnswersNo(List.of());
+        english.setTensionAnswersNo(List.of());
+        questionService.create(english);
+        assertThat(questionService.getDistinctMainCategories()).contains(category).doesNotContain(onlyEnglish); // no request = Norwegian
+    }
+
+    @Test
+    void aNorwegianRoomCannotStartWithoutEnoughNorwegianQuestions() {
+        String category = "NoTooFew" + System.nanoTime();
+        for (int i = 0; i < 3; i++) {
+            TensionQuestionDto dto = alphabetical(category + " " + i, category);
+            dto.setSafeAnswersNo(List.of());
+            dto.setTensionAnswersNo(List.of());
+            questionService.create(dto);
+        }
+        GameRoom room = roomService.createRoomShell(RoomGameType.TENSION, "tension-few-" + System.nanoTime() + "@example.com", "Host", null);
+
+        assertThatThrownBy(() -> onlineService.initializeQuestionSequence(room, 2, category, List.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("norsk svarliste");
+    }
+
+    @Test
+    void aQuestionMarkedSameInNorwegianIsDrawnInNorwegianWithItsMainLists() {
+        String category = "SameNo" + System.nanoTime();
+        TensionQuestionDto dto = alphabetical(category + " folketall", category);
+        dto.setSafeAnswersNo(List.of());
+        dto.setTensionAnswersNo(List.of());
+        dto.setSameInNorwegian(true);
+        TensionQuestionDto saved = questionService.create(dto);
+
+        assertThat(questionService.getOne(saved.getId()).isSameInNorwegian()).isTrue();
+        List<TensionQuestionDto> drawn = questionService.getRandom(10, category, List.of(), true);
+        assertThat(drawn).extracting(TensionQuestionDto::getId).containsExactly(saved.getId());
+        assertThat(texts(drawn.get(0).getSafeAnswers())).containsExactly("Australia", "Austria");
+        assertThat(questionService.getDistinctMainCategories()).contains(category);
+        assertThat(questionService.findAll()).filteredOn(s -> s.getId().equals(saved.getId()))
+                .singleElement().satisfies(s -> assertThat(s.isSameInNorwegian()).isTrue());
+    }
+
+    @Test
+    void manyQuestionsCanBeMarkedSameInNorwegianAtOnce() {
+        String category = "BulkNo" + System.nanoTime();
+        List<Long> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            TensionQuestionDto dto = alphabetical(category + " " + i, category);
+            dto.setSafeAnswersNo(List.of());
+            dto.setTensionAnswersNo(List.of());
+            ids.add(questionService.create(dto).getId());
+        }
+        assertThat(questionService.getRandom(10, category, List.of(), true)).isEmpty();
+
+        assertThat(questionService.setSameInNorwegian(ids.subList(0, 2), true)).isEqualTo(2);
+        assertThat(questionService.getRandom(10, category, List.of(), true))
+                .extracting(TensionQuestionDto::getId).containsExactlyInAnyOrderElementsOf(ids.subList(0, 2));
+
+        questionService.setSameInNorwegian(List.of(ids.get(0)), false);
+        assertThat(questionService.getOne(ids.get(0)).isSameInNorwegian()).isFalse();
+    }
 }

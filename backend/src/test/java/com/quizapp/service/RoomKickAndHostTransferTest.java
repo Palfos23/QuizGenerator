@@ -47,6 +47,8 @@ class RoomKickAndHostTransferTest {
             a.setRank(1);
             a.setText("Answer " + System.nanoTime());
             dto.setSafeAnswers(List.of(a));
+            // in Norwegian (the default without a request) only questions with a Norwegian answer list are drawn
+            dto.setSafeAnswersNo(List.of(a));
             tensionQuestionService.create(dto);
         }
     }
