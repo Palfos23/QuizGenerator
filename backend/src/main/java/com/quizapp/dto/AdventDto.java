@@ -11,7 +11,9 @@ public final class AdventDto {
     // ---------------------------------------------------------------- the calendar page
 
     /** One door in the grid. type/points/matches are only there once they're meant to be known. */
-    public record DoorDto(int day, LocalDate date, String status, boolean entered, String type, Integer points, Integer matches) {}
+    /** joker: you used one of your jokers on this door - only ever true on your own doors. */
+    public record DoorDto(int day, LocalDate date, String status, boolean entered, String type, Integer points, Integer matches,
+                          boolean joker) {}
 
     /**
      * phase: BEFORE (coming soon) | RUNNING | FINISHED. doors: empty before the start. Door status: LOCKED (opens

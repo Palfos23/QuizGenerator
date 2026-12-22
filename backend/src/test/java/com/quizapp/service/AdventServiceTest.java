@@ -617,6 +617,8 @@ class AdventServiceTest {
         StateDto state = service.state(u.getEmail(), d(5));
         assertThat(state.jokersLeft()).isZero();
         assertThat(state.jokersTotal()).isEqualTo(3);
+        // the calendar marks where they went, so nobody has to open every door to find the third
+        assertThat(state.doors()).filteredOn(DoorDto::joker).extracting(DoorDto::day).containsExactly(1, 2, 3);
     }
 
     @Test

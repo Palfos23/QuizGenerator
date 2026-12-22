@@ -1,5 +1,6 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "joker brukt": "joker used",
   "Vet ikke": "Don't know",
   "Angre - jeg vil svare": "Undo - I'll answer",
   "Hoppet over - skriv her hvis du kommer på svaret": "Skipped - type here if the answer comes to you",

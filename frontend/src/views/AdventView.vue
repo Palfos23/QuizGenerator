@@ -82,6 +82,7 @@
             <span class="adv-door-bow" aria-hidden="true"></span>
             <span v-if="isMissed(door)" class="adv-door-shade" aria-hidden="true"></span>
             <span v-if="isMissed(door)" class="adv-door-badge" aria-hidden="true">✕</span>
+            <span v-else-if="door.joker" class="adv-door-badge adv-door-badge--joker" aria-hidden="true"><AppIcon name="cards" /></span>
             <span v-if="door.type" class="adv-door-type" :class="'is-' + door.type.toLowerCase()" aria-hidden="true"><AppIcon :name="typeInfo(door.type).icon" /></span>
             <span class="adv-door-tag">
               <span class="adv-door-n">{{ door.day }}</span>
@@ -94,6 +95,7 @@
           <span><b class="is-missed">✕</b> {{ $t('gikk ut uten svar') }}</span>
           <span><b class="is-today">■</b> {{ $t('i dag') }}</span>
           <span><AppIcon name="lock" /> {{ $t('ikke åpnet ennå') }}</span>
+          <span v-if="state.doors.some(d => d.joker)"><b class="adv-legend-joker"><AppIcon name="cards" /></b> {{ $t('joker brukt') }}</span>
         </p>
         <p v-if="shownTypes.length" class="adv-legend adv-legend--types">
           <span v-for="type in shownTypes" :key="type"><span class="adv-legend-type" :class="'is-' + type.toLowerCase()"><AppIcon :name="typeInfo(type).icon" /></span> {{ typeInfo(type).name }}</span>
@@ -238,7 +240,7 @@ function doorSub(door) {
 }
 
 function doorLabel(door) {
-  const n = _t('Luke {0}', [door.day]) + (door.type ? ` (${typeInfo(door.type).name})` : '')
+  const n = _t('Luke {0}', [door.day]) + (door.type ? ` (${typeInfo(door.type).name})` : '') + (door.joker ? `, ${_t('joker brukt')}` : '')
   if (door.status === 'CLOSED' && door.entered) return `${n}: ${pointsText(door.points)}`
   if (isMissed(door)) return `${n}: ${_t('gikk ut uten svar')}`
   if (door.status === 'OPEN') return `${n}: ${door.entered ? _t('sendt inn') : _t('åpen i dag')}`
@@ -378,6 +380,13 @@ async function changeShowName(value) {
   background: #d85a30; color: #fff; font-size: 0.7rem; font-weight: 800;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
 }
+/* a joker went on this door: top right, where a missed door's ✕ would be (a door can't be both) */
+.adv-door-badge--joker { background: #1f2a44; color: #ffd65a; }
+.adv-door-badge--joker :deep(svg), .adv-legend-joker :deep(svg) { width: 12px; height: 12px; }
+.adv-legend-joker {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: #1f2a44; color: #ffd65a; vertical-align: -4px;
+}
 /* the kind of door, top left (the missed mark sits top right) */
 .adv-door-type {
   position: absolute; top: 5px; left: 5px; z-index: 3;
@@ -400,6 +409,8 @@ async function changeShowName(value) {
 @media (max-width: 420px) {
   .adv-door-type { width: 16px; height: 16px; top: 3px; left: 3px; }
   .adv-door-type :deep(svg) { width: 10px; height: 10px; }
+  .adv-door-badge--joker { width: 16px; height: 16px; top: 3px; right: 3px; }
+  .adv-door-badge--joker :deep(svg) { width: 10px; height: 10px; }
 }
 .adv-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
 .adv-chip { padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }

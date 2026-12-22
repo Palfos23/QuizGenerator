@@ -173,7 +173,7 @@ public class AdventService {
             boolean shown = "OPEN".equals(status) || "CLOSED".equals(status) || tomorrow;
             EntryResult r = mine.results.get(n);
             doors.add(new DoorDto(n, s.date(n), status, mine.entered.contains(n), shown && day != null ? day.getType().name() : null,
-                    r == null ? null : r.points(), r == null ? null : r.matches()));
+                    r == null ? null : r.points(), r == null ? null : r.matches(), mine.jokerDoors.contains(n)));
         }
         Integer rank = null;
         for (StandingDto row : standings(s, myId)) {
@@ -205,6 +205,7 @@ public class AdventService {
         final Set<Integer> entered = new TreeSet<>();
         int total;
         int jokersUsed;
+        final Set<Integer> jokerDoors = new TreeSet<>();
         int streak;
         int bestStreak;
     }
@@ -216,7 +217,10 @@ public class AdventService {
             for (AdventEntry e : s.entriesByDay.getOrDefault(d.getId(), List.of())) {
                 if (!e.getUserId().equals(userId)) continue;
                 m.entered.add(d.getDayNumber());
-                if (e.isJokerUsed()) m.jokersUsed++;
+                if (e.isJokerUsed()) {
+                    m.jokersUsed++;
+                    m.jokerDoors.add(d.getDayNumber());
+                }
             }
         }
         for (Map.Entry<Integer, DayResult> r : s.results.entrySet()) {
