@@ -49,7 +49,7 @@
         >
           <div>
             <strong>{{ player }}</strong>
-            <div class="tension-player-answer">{{ answerTextFor(player) || $t('— venter —') }}</div>
+            <div class="tension-player-answer">{{ timedOutFor(player) ? $t('⏱ Tiden ute') : (answerTextFor(player) || $t('— venter —')) }}</div>
           </div>
           <div style="text-align:right;">
             <div
@@ -164,8 +164,17 @@
       <p style="margin-top:20px; color:var(--text-dim);">{{ $t('Starter om') }} {{ introCountdown }}s…</p>
     </div>
 
+    <TurnTimer
+      v-if="turnSeconds"
+      :seconds="turnSeconds"
+      :running="answering"
+      :turn-key="`${currentQuestionIndex}-${roundAnswers.length}`"
+      :label="rotatedPlayers[currentPlayerIdx]"
+      @expire="onTurnTimeout"
+    />
+
     <TensionAnswerModal
-      v-if="!revealed && !allAnswered && !showIntro"
+      v-if="answering"
       :current-player="rotatedPlayers[currentPlayerIdx]"
       :question-title="question.title"
       :tension-count="question.tensionAnswers.length"
@@ -189,6 +198,7 @@ import toast from '../services/toast'
 import passAndPlayState from '../services/passAndPlayState'
 import TensionAnswerModal from './TensionAnswerModal.vue'
 import LoadingState from './LoadingState.vue'
+import TurnTimer from './TurnTimer.vue'
 import { formatLastUpdated } from '../constants'
 import { sharedRanks } from '../composables/sharedRanks'
 
@@ -196,7 +206,8 @@ const props = defineProps({
   category: { type: String, default: '' },
   excludeCategories: { type: Array, default: () => [] },
   roundCount: { type: Number, required: true },
-  players: { type: Array, required: true } // [{ name, color }]
+  players: { type: Array, required: true }, // [{ name, color }]
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const emit = defineEmits(['gameOver'])
 
@@ -282,8 +293,20 @@ function guessersFor(ans) {
     .map(a => ({ name: a.player, score: a.score }))
 }
 
-function submitAnswer(answerText) {
-  roundAnswers.value.push({ player: rotatedPlayers.value[currentPlayerIdx.value], answer: answerText })
+const answering = computed(() => !!question.value && !revealed.value && !allAnswered.value && !showIntro.value)
+
+function timedOutFor(player) {
+  return !!roundAnswers.value.find(a => a.player === player)?.timedOut
+}
+
+// Time's up = an empty answer: it can't match anything on the list, so it scores -3 at the
+// reveal, exactly like a guess that isn't on the list at all.
+function onTurnTimeout() {
+  if (answering.value) submitAnswer('', true)
+}
+
+function submitAnswer(answerText, timedOut = false) {
+  roundAnswers.value.push({ player: rotatedPlayers.value[currentPlayerIdx.value], answer: answerText, ...(timedOut ? { timedOut: true } : {}) })
   currentPlayerIdx.value = currentPlayerIdx.value + 1 < rotatedPlayers.value.length ? currentPlayerIdx.value + 1 : 0
 }
 

@@ -66,6 +66,7 @@
       <PlayerSetup :players="setupPlayers" :min="2" :max="5" :colors="PLAYER_COLORS">
         <ChoicePills v-model="numBoards" :label="$t('Antall brett')" :options="[1, 2, 3, 4]" />
         <ChoicePills v-model="boardMode" :label="$t('Hvordan skal brettene velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <TurnTimerPicker v-model="turnSeconds" />
         <label class="imp-count-option is-plain">
           <input type="checkbox" v-model="showImposterCount" />
           <span>
@@ -141,6 +142,7 @@
         </span>
       </label>
 
+      <TurnTimerPicker v-model="onlineTurnSeconds" style="margin-bottom:16px;" />
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
         <button class="btn btn-primary" :disabled="creatingRoom || !onlineDisplayName.trim() || (onlineBoardMode === 'manual' && onlineChosenBoards.length !== onlineNumBoards)" @click="createOnlineRoom">
@@ -168,6 +170,7 @@
 
     <template v-else-if="stage === 'onlineLobby'">
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
+      <p v-if="onlineRoom?.turnSeconds" class="picker-hint" style="margin:-4px 0 8px;">⏱ {{ $t('Timer per tur: {0} s', [onlineRoom.turnSeconds]) }}</p>
       <p class="page-subtitle">{{ $t('Del denne koden med vennene dine. Alle må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -252,6 +255,7 @@
       :num-boards="gameNumBoards"
       :players="playerNames"
       :show-imposter-count="showImposterCount"
+      :turn-seconds="turnSeconds"
       @game-over="onGameOver"
     />
 
@@ -287,6 +291,8 @@
 
 <script setup>
 import TipsModal from '../components/TipsModal.vue'
+import TurnTimerPicker from '../components/TurnTimerPicker.vue'
+import { normalizeTurnTimer } from '../composables/useTurnTimer'
 import { getTips } from '../content/tips'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import { t as _t } from '../i18n'
@@ -322,6 +328,7 @@ const gameMode = ref('manual')
 const gameNumBoards = ref(1)
 const finalScores = ref([])
 const showImposterCount = ref(false)
+const turnSeconds = ref(0) // per-turn timer, 0 = off
 // [name, hits, colour?] best first - online games bring each player's own colour along.
 const finalRows = computed(() => finalScores.value.map(([name, value, color]) => ({ key: name, name, value, color })))
 
@@ -351,6 +358,7 @@ function resumePassAndPlay() {
   }
   playerNames.value = saved.players
   showImposterCount.value = !!saved.showImposterCount
+  turnSeconds.value = normalizeTurnTimer(saved.turnSeconds)
   stage.value = 'game'
 }
 
@@ -381,7 +389,7 @@ function goToBoardChoice() {
     gameMode.value = 'random'
     gameNumBoards.value = numBoards.value
     gameGridIds.value = []
-    passAndPlayState.save('imposter', { mode: 'random', numBoards: numBoards.value, players: playerNames.value, showImposterCount: showImposterCount.value })
+    passAndPlayState.save('imposter', { mode: 'random', numBoards: numBoards.value, players: playerNames.value, showImposterCount: showImposterCount.value, turnSeconds: turnSeconds.value })
     savedPassAndPlay.value = passAndPlayState.load('imposter')
     stage.value = 'game'
   } else {
@@ -405,7 +413,7 @@ function toggleChosen(g) {
 function startGame() {
   gameMode.value = 'manual'
   gameGridIds.value = chosenBoards.value.map(b => b.id)
-  passAndPlayState.save('imposter', { mode: 'manual', gridIds: gameGridIds.value, players: playerNames.value, showImposterCount: showImposterCount.value })
+  passAndPlayState.save('imposter', { mode: 'manual', gridIds: gameGridIds.value, players: playerNames.value, showImposterCount: showImposterCount.value, turnSeconds: turnSeconds.value })
   savedPassAndPlay.value = passAndPlayState.load('imposter')
   stage.value = 'game'
 }
@@ -430,6 +438,7 @@ function resetToStart() {
 // --- Online multiplayer ---
 const onlineNumBoards = ref(2)
 const onlineDisplayName = ref(auth.state.displayName || '')
+const onlineTurnSeconds = ref(0) // the room's per-turn timer, 0 = off - the server owns each turn's deadline
 const lastGameWasOnline = ref(false)
 const onlineBoardMode = ref('random')
 const onlineChosenBoards = ref([])
@@ -498,7 +507,8 @@ async function createOnlineRoom() {
       gameType: 'IMPOSTER',
       displayName: onlineDisplayName.value.trim(),
       color: pickUnusedColor(),
-      imposterShowCount: onlineShowImposterCount.value
+      imposterShowCount: onlineShowImposterCount.value,
+      turnSeconds: onlineTurnSeconds.value
     }
     if (onlineBoardMode.value === 'manual') {
       payload.gridIds = onlineChosenBoards.value

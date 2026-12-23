@@ -39,6 +39,15 @@
         :turn-text="boardFinished ? '' : $t('Din tur, {0} - snu en rute', [currentPlayer])"
       />
 
+      <TurnTimer
+        v-if="turnSeconds"
+        :seconds="turnSeconds"
+        :running="canFlip"
+        :turn-key="`${currentGridIndex}-${flippedOnBoard}`"
+        :label="currentPlayer"
+        @expire="onTurnTimeout"
+      />
+
       <div class="grid-tiles grid-board imp-board">
         <div
           v-for="t in playState.tiles"
@@ -103,6 +112,7 @@ import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
 import ImposterHud from './ImposterHud.vue'
 import ImposterBoardEnd from './ImposterBoardEnd.vue'
+import TurnTimer from './TurnTimer.vue'
 import { colorsFor } from '../composables/playerColor'
 import { formatLastUpdated } from '../constants'
 import { preloadImage, preloadImages } from '../services/imagePreload'
@@ -113,7 +123,8 @@ const props = defineProps({
   numBoards: { type: Number, default: 0 }, // total rounds, mode === 'random' only
   players: { type: Array, required: true },
   /** ticked before the game: tell the players how many imposters each board hides */
-  showImposterCount: { type: Boolean, default: false }
+  showImposterCount: { type: Boolean, default: false },
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const emit = defineEmits(['game-over'])
 
@@ -338,10 +349,21 @@ function saveProgress() {
     accumulatedReveal: accumulatedReveal.value,
     tileOrders: { ...tileOrders },
     chosenGridIds: chosenGridIds.value,
-    showImposterCount: props.showImposterCount
+    showImposterCount: props.showImposterCount,
+    turnSeconds: props.turnSeconds
   })
 }
 watch([currentGridIndex, currentPlayerIdx, flippedTiles, scores, accumulatedReveal, tileOrders, chosenGridIds], saveProgress, { deep: true })
+
+const canFlip = computed(() => !!playState.value && !loading.value && !boardFinished.value && !flipping.value && !boardRevealModal.value)
+
+// Time's up = the turn can't just be skipped (not flipping is the safe choice in this game), so a
+// random tile that's still face down is flipped for the player - imposter or not, it counts as theirs.
+function onTurnTimeout() {
+  if (!canFlip.value) return
+  const open = playState.value.tiles.filter(t => !flippedTiles[t.id])
+  if (open.length) flipTile(open[Math.floor(Math.random() * open.length)])
+}
 
 async function flipTile(t) {
   if (flipping.value || flippedTiles[t.id] || boardFinished.value) return

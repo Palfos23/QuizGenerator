@@ -27,6 +27,15 @@
         </div>
       </div>
 
+      <TurnTimer
+        v-if="turnSeconds"
+        :seconds="turnSeconds"
+        :running="!revealed && !swapping"
+        :turn-key="`${roundIndex}-${roundGuesses.length}-${roundState.id}`"
+        :label="currentTurnPlayerName"
+        @expire="onTurnTimeout"
+      />
+
       <div v-if="!revealed" class="guess-box-wrap no-print">
         <div class="guess-box" :class="{ shake: shakeGuessBox }">
           <div class="guess-box-header">
@@ -77,7 +86,7 @@
               class="tension-reveal-chip"
               :class="{ 'flashback-chip-winner': revealed && roundWinners.includes(g.player) }"
               :style="{ borderColor: colorOf(g.player) }"
-            >{{ g.player }}: {{ g.year }}</span>
+            >{{ g.player }}: {{ g.year === null ? $t('⏱ Tiden ute') : g.year }}</span>
           </div>
         </div>
       </div>
@@ -110,10 +119,12 @@ import api from '../services/api'
 import toast from '../services/toast'
 import passAndPlayState from '../services/passAndPlayState'
 import LoadingState from './LoadingState.vue'
+import TurnTimer from './TurnTimer.vue'
 
 const props = defineProps({
   roundCount: { type: Number, required: true },
-  players: { type: Array, required: true } // [{ name, color }]
+  players: { type: Array, required: true }, // [{ name, color }]
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const emit = defineEmits(['gameOver'])
 
@@ -209,6 +220,16 @@ function submitCurrentGuess() {
 // resolution the last hint already needed, unified into one pass here -
 // any player(s) tied at the minimum distance split the round's point,
 // whether that minimum is 0 (nailed it) or not (closest, hints exhausted).
+// Time's up = a pass: no year is recorded for that player on this hint, so they can't be
+// closest - the hint round still moves on once everyone has guessed or passed.
+function onTurnTimeout() {
+  if (revealed.value || !roundState.value) return
+  roundGuesses.value.push({ player: currentTurnPlayerName.value, year: null, hintIndex: hintIndex.value })
+  guessValue.value = ''
+  duplicateGuessError.value = false
+  advanceTurn()
+}
+
 function advanceTurn() {
   const n = rotatedActivePlayers.value.length
   currentTurnIdx.value = currentTurnIdx.value + 1 < n ? currentTurnIdx.value + 1 : 0
@@ -216,8 +237,10 @@ function advanceTurn() {
   const thisHintGuesses = guessesForHint(hintIndex.value)
   if (thisHintGuesses.length < n) return // still more players to guess on this hint
 
-  const withDistance = thisHintGuesses.map(g => ({ ...g, distance: Math.abs(g.year - roundState.value.year) }))
-  const minDistance = Math.min(...withDistance.map(g => g.distance))
+  const withDistance = thisHintGuesses.filter(g => g.year !== null).map(g => ({ ...g, distance: Math.abs(g.year - roundState.value.year) }))
+  // everyone passed (timed out) on this hint: nobody is closest - Infinity moves on to the next hint, or
+  // ends the round with no winners on the last one
+  const minDistance = withDistance.length ? Math.min(...withDistance.map(g => g.distance)) : Infinity
   const winners = withDistance.filter(g => g.distance === minDistance).map(g => g.player)
 
   if (minDistance > 0) {

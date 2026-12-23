@@ -13,7 +13,7 @@
           </div>
           <div v-for="(name, i) in answeredPlayers" :key="name" style="display:flex; justify-content:space-between; font-size:0.9rem; padding:2px 0;">
             <span>{{ name }}</span>
-            <span style="color:var(--text-dim);">{{ usedNames[i] }}</span>
+            <span style="color:var(--text-dim);">{{ usedNames[i] || $t('⏱ Tiden ute') }}</span>
           </div>
         </div>
 
@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { formatNumber } from '../constants'
 
 const props = defineProps({
@@ -87,6 +87,8 @@ const props = defineProps({
 const emit = defineEmits(['submit'])
 
 const value = ref('')
+// a turn that timed out hands over to the next player - don't leave the last one's half-typed name in the box
+watch(() => props.currentPlayer, () => { value.value = '' })
 const filteredOptions = ref([])
 const showDropdown = ref(false)
 const duplicateError = ref(false)

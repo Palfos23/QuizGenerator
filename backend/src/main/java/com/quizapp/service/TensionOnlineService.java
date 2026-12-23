@@ -22,6 +22,7 @@ public class TensionOnlineService {
     private final GamePlayEventService gamePlayEventService;
 
     private final SubjectNameService subjectNameService;
+    private final TurnTimerService turnTimerService;
 
     public TensionOnlineService(GameRoomRepository gameRoomRepository,
                                  TensionRoomStateRepository roomStateRepository,
@@ -30,8 +31,10 @@ public class TensionOnlineService {
                                  TensionQuestionService tensionQuestionService,
                                  RoomService roomService,
                                  GamePlayEventService gamePlayEventService,
-                                 SubjectNameService subjectNameService) {
+                                 SubjectNameService subjectNameService,
+                                 TurnTimerService turnTimerService) {
         this.subjectNameService = subjectNameService;
+        this.turnTimerService = turnTimerService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -225,13 +228,30 @@ public class TensionOnlineService {
         if (!allAnswered) {
             List<GameRoomParticipant> ordered = room.getParticipants();
             int idx = state.getCurrentTurnParticipantIndex();
+            GameRoomParticipant onTurn = null;
             for (int tries = 0; tries < ordered.size(); tries++) {
                 GameRoomParticipant candidate = ordered.get(idx % ordered.size());
                 if (!answeredIds.contains(candidate.getId())) {
                     dto.setCurrentTurnParticipantId(candidate.getId());
+                    onTurn = candidate;
                     break;
                 }
                 idx++;
+            }
+            if (onTurn != null) {
+                // a new key for every answer given, so each turn gets its own deadline
+                String turnKey = "T:" + state.getId() + ":" + state.getCurrentQuestionIndex() + ":" + roundAnswers.size()
+                        + ":" + onTurn.getId();
+                TurnTimerService.Result timer = turnTimerService.check(room, turnKey);
+                if (timer.expired()) {
+                    // Time's up = an empty answer: it matches nothing on the list, so it scores -3 at the
+                    // reveal - the same as an answer that isn't on the list at all.
+                    recordAnswer(room, state, onTurn, "");
+                    TensionOnlineStateDto next = getState(room, requestingEmail);
+                    next.setTurnTimedOut(true);
+                    return next;
+                }
+                dto.setTurnTimer(timer.timer());
             }
         }
 
@@ -306,18 +326,23 @@ public class TensionOnlineService {
         TensionRoomState state = roomStateRepository.findByRoom_Id(room.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ingen spilltilstand for dette rommet"));
 
+        recordAnswer(room, state, me, trimmed);
+        return getState(room, requestingEmail);
+    }
+
+    // One player's answer for this round, and the turn passed to the next seat. An empty text is a turn
+    // that ran out of time (see getState).
+    private void recordAnswer(GameRoom room, TensionRoomState state, GameRoomParticipant who, String text) {
         TensionRoundAnswer answer = new TensionRoundAnswer();
         answer.setRoomState(state);
-        answer.setParticipant(me);
-        answer.setAnswerText(trimmed);
+        answer.setParticipant(who);
+        answer.setAnswerText(text);
         roundAnswerRepository.save(answer);
 
         List<GameRoomParticipant> ordered = room.getParticipants();
-        int myIndex = ordered.indexOf(me);
+        int myIndex = ordered.indexOf(who);
         state.setCurrentTurnParticipantIndex((myIndex + 1) % ordered.size());
         roomStateRepository.save(state);
-
-        return getState(room, requestingEmail);
     }
 
     @Transactional

@@ -46,6 +46,13 @@ public class RoomService {
         return gameRoomRepository.save(room);
     }
 
+    /** The host's per-turn timer choice (already normalised - see TurnTimerService#normalize). */
+    @Transactional
+    public GameRoom setTurnSeconds(GameRoom room, int seconds) {
+        room.setTurnSeconds(seconds);
+        return gameRoomRepository.save(room);
+    }
+
     @Transactional
     public GameRoom join(String roomCode, String userEmail, String displayName, String color) {
         GameRoom room = findByCode(roomCode);
@@ -181,6 +188,7 @@ public class RoomService {
         dto.setGameType(room.getGameType());
         dto.setStatus(room.getStatus());
         dto.setBullseyePointsMode(room.isBullseyePointsMode());
+        dto.setTurnSeconds(room.getTurnSeconds());
         // No host email here: this goes to every player (guests too) and out over the room's open WebSocket channel.
         // Who hosts is already on the participants (their host flag).
         dto.setParticipants(room.getParticipants().stream()

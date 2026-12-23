@@ -36,6 +36,8 @@ public class PartyBoardService {
     static final int MAX_ANSWER = 200;
     static final int MAX_IMAGE = 500;
     private static final Set<String> RULES = Set.of("classic", "turns");
+    /** the automatic per-question timer: off, or one of these (same choices as every game's "Timer per tur") */
+    private static final Set<Integer> TURN_TIMERS = Set.of(0, 15, 30, 60);
 
     private final PartyBoardRepository repository;
     private final AppUserRepository userRepository;
@@ -142,7 +144,10 @@ public class PartyBoardService {
                 text(f == null ? null : f.a(), MAX_ANSWER, "Finalesvaret", "The final answer"),
                 image(f == null ? null : f.image()));
 
-        return new Content(title, rules, Boolean.TRUE.equals(c.minusOnWrong()), timer, teams, cats, fin);
+        int turnTimer = c.turnTimer() == null ? 0 : c.turnTimer();
+        if (!TURN_TIMERS.contains(turnTimer)) turnTimer = 0;
+
+        return new Content(title, rules, Boolean.TRUE.equals(c.minusOnWrong()), timer, teams, cats, fin, turnTimer);
     }
 
     private static <T> List<T> list(List<T> l) {

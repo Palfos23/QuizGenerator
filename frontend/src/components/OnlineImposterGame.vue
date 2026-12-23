@@ -34,6 +34,14 @@
       </div>
 
       <template v-else>
+      <TurnTimer
+        v-if="state.turnTimer && !state.boardComplete"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="isYourTurn ? $t('Din tur') : currentTurnName"
+        @expire="onTurnExpire"
+      />
       <ImposterHud
         :title="state.gridTitle || ''"
         :description="state.gridDescription || ''"
@@ -117,6 +125,8 @@ import ImposterBoardEnd from './ImposterBoardEnd.vue'
 import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatLastUpdated } from '../constants'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 import { preloadImages } from '../services/imagePreload'
 
 const props = defineProps({
@@ -199,6 +209,10 @@ function tileClass(t) {
 }
 
 const staleGuard = createStaleGuard()
+
+// The server owns the turn's deadline; when it runs out here, fetch the state - that's what makes the
+// server flip a random face-down tile for the player on turn and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

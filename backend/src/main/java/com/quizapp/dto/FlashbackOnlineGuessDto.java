@@ -5,16 +5,16 @@ package com.quizapp.dto;
 // FlashbackOnlineService for why no correctness signal leaks per-guess).
 public class FlashbackOnlineGuessDto {
     private String name;
-    private int year;
+    private Integer year; // null: this player's time ran out on this hint (a pass)
     private int hintIndex;
 
-    public FlashbackOnlineGuessDto(String name, int year, int hintIndex) {
+    public FlashbackOnlineGuessDto(String name, Integer year, int hintIndex) {
         this.name = name;
         this.year = year;
         this.hintIndex = hintIndex;
     }
 
     public String getName() { return name; }
-    public int getYear() { return year; }
+    public Integer getYear() { return year; }
     public int getHintIndex() { return hintIndex; }
 }

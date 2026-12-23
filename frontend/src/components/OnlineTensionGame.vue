@@ -9,6 +9,14 @@
     <div v-if="error" class="banner error">{{ error }}</div>
 
     <template v-if="state && !state.finished">
+      <TurnTimer
+        v-if="state.turnTimer && !state.roundRevealed"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="isYourTurn ? $t('Din tur') : currentTurnName"
+        @expire="onTurnExpire"
+      />
       <h1 style="text-align:center; margin:6px 0 4px;">{{ state.questionTitle }}</h1>
       <p v-if="state.source" style="text-align:center; margin:0 0 4px; color:var(--text-dim); font-size:0.8rem;">
         {{ $t('Tilleggsinformasjon:') }} {{ state.source }}
@@ -33,7 +41,7 @@
               <strong>{{ p.name }}</strong>
               <span v-if="p.connected === false && p.participantId !== props.yourParticipantId" class="tag offline" style="display:block; margin-top:4px;">{{ $t('Frakoblet§OnlineTensionGameT') }}</span>
               <!-- Once the reveal starts, each box shows what that player actually answered. -->
-              <div v-if="state.roundRevealed && resultFor(p)" class="tension-player-answer">{{ resultFor(p).answerText }}</div>
+              <div v-if="state.roundRevealed && resultFor(p)" class="tension-player-answer">{{ resultFor(p).answerText || $t('⏱ Tiden ute') }}</div>
               <div v-else class="tension-player-answer">{{ p.answered ? $t('✓ svart') : $t('— venter —') }}</div>
             </div>
             <div style="text-align:right;">
@@ -62,7 +70,7 @@
               </div>
               <div v-for="a in state.answersSoFar" :key="a.name" style="display:flex; justify-content:space-between; font-size:0.9rem; padding:2px 0;">
                 <span>{{ a.name }}</span>
-                <span style="color:var(--text-dim);">{{ a.answerText }}</span>
+                <span style="color:var(--text-dim);">{{ a.answerText || $t('⏱ Tiden ute') }}</span>
               </div>
             </div>
 
@@ -174,7 +182,7 @@
 
 <script setup>
 import { t as _t } from '../i18n'
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import api from '../services/api'
 import toast from '../services/toast'
 import LoadingState from './LoadingState.vue'
@@ -182,6 +190,8 @@ import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useAnswerOptions } from '../composables/useAnswerOptions'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatLastUpdated } from '../constants'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 
 const props = defineProps({
   roomCode: { type: String, required: true },
@@ -242,6 +252,8 @@ const revealIndex = ref(0)
 
 const isYourTurn = computed(() => !!state.value && state.value.currentTurnParticipantId === props.yourParticipantId)
 useTurnTitleAlert(isYourTurn)
+// a turn that ran out of time moves on without this player's input - don't carry a half-typed answer over
+watch(isYourTurn, mine => { if (!mine) { value.value = ''; validSelection.value = false } })
 const currentTurnName = computed(() =>
   state.value?.players.find(p => p.participantId === state.value.currentTurnParticipantId)?.name || '…'
 )
@@ -298,6 +310,10 @@ function formatScore(score) {
 }
 
 const staleGuard = createStaleGuard()
+
+// The server owns the turn's deadline; when it runs out here, fetch the state - that's what makes the
+// server pass the turn (an empty answer, -3) and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

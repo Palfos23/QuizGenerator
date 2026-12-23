@@ -49,13 +49,17 @@ public class FlashbackOnlineService {
     private final RoomService roomService;
     private final GamePlayEventService gamePlayEventService;
 
+    private final TurnTimerService turnTimerService;
+
     public FlashbackOnlineService(GameRoomRepository gameRoomRepository,
                                    FlashbackRoomStateRepository roomStateRepository,
                                    FlashbackParticipantStateRepository participantStateRepository,
                                    FlashbackRoundGuessRepository roundGuessRepository,
                                    FlashbackYearRepository flashbackYearRepository,
                                    RoomService roomService,
-                                   GamePlayEventService gamePlayEventService) {
+                                   GamePlayEventService gamePlayEventService,
+                                   TurnTimerService turnTimerService) {
+        this.turnTimerService = turnTimerService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -181,6 +185,27 @@ public class FlashbackOnlineService {
             boolean allAnswered = answeredIds.size() >= participantCount;
 
             if (!allAnswered) {
+                // Everyone guesses at the same time here, so the timer runs per hint: when it runs out,
+                // whoever hasn't guessed yet passes (a guess that can never be closest), and the hint
+                // resolves like any other once everyone's in.
+                String turnKey = "F:" + state.getId() + ":" + state.getCurrentRoundIndex() + ":" + state.getCurrentHintIndex();
+                TurnTimerService.Result timer = turnTimerService.check(room, turnKey);
+                if (timer.expired()) {
+                    for (GameRoomParticipant p : room.getParticipants()) {
+                        if (answeredIds.contains(p.getId())) continue;
+                        FlashbackRoundGuess pass = new FlashbackRoundGuess();
+                        pass.setRoomState(state);
+                        pass.setParticipant(p);
+                        pass.setGuessedYear(0);
+                        pass.setHintIndex(state.getCurrentHintIndex());
+                        pass.setPassed(true);
+                        roundGuessRepository.save(pass);
+                    }
+                    FlashbackOnlineStateDto next = getState(room, requestingEmail);
+                    next.setTurnTimedOut(true);
+                    return next;
+                }
+                dto.setTurnTimer(timer.timer());
                 dto.setRoundRevealed(false);
                 // Only earlier hints' guesses are exposed here - the current
                 // hint's guesses stay hidden from everyone (including a
@@ -191,7 +216,7 @@ public class FlashbackOnlineService {
                 // for exactly this reason, so nothing else needs to change.
                 dto.setGuesses(allGuessesThisRound.stream()
                         .filter(g -> g.getHintIndex() < state.getCurrentHintIndex())
-                        .map(g -> new FlashbackOnlineGuessDto(g.getParticipant().getDisplayName(), g.getGuessedYear(), g.getHintIndex()))
+                        .map(g -> new FlashbackOnlineGuessDto(g.getParticipant().getDisplayName(), g.isPassed() ? null : g.getGuessedYear(), g.getHintIndex()))
                         .collect(Collectors.toList()));
                 dto.setPlayers(toPlayerDtos(participantStates, answeredIds));
                 return dto;
@@ -200,14 +225,16 @@ public class FlashbackOnlineService {
             // Everyone's answered the current hint - safe to reveal it
             // alongside every earlier hint's guesses.
             dto.setGuesses(allGuessesThisRound.stream()
-                    .map(g -> new FlashbackOnlineGuessDto(g.getParticipant().getDisplayName(), g.getGuessedYear(), g.getHintIndex()))
+                    .map(g -> new FlashbackOnlineGuessDto(g.getParticipant().getDisplayName(), g.isPassed() ? null : g.getGuessedYear(), g.getHintIndex()))
                     .collect(Collectors.toList()));
 
             Map<Long, Integer> distanceByParticipant = new HashMap<>();
             for (FlashbackRoundGuess g : thisHintGuesses) {
+                if (g.isPassed()) continue; // ran out of time - can't be closest
                 distanceByParticipant.put(g.getParticipant().getId(), Math.abs(g.getGuessedYear() - year.getYear()));
             }
-            int minDistance = Collections.min(distanceByParticipant.values());
+            // everyone passed on this hint: nobody is closest - the next hint, or a round with no winner
+            int minDistance = distanceByParticipant.isEmpty() ? Integer.MAX_VALUE : Collections.min(distanceByParticipant.values());
 
             if (minDistance > 0 && state.getCurrentHintIndex() < allHints.size() - 1) {
                 // Nobody nailed it and there's more to reveal - move on, no
@@ -222,7 +249,7 @@ public class FlashbackOnlineService {
             // with nobody exact, either way the round ends here. Ties (at
             // either distance 0 or the nonzero minimum) all share the point.
             List<String> winnerNames = thisHintGuesses.stream()
-                    .filter(g -> distanceByParticipant.get(g.getParticipant().getId()) == minDistance)
+                    .filter(g -> !g.isPassed() && distanceByParticipant.get(g.getParticipant().getId()) == minDistance)
                     .map(g -> g.getParticipant().getDisplayName())
                     .distinct()
                     .collect(Collectors.toList());
@@ -276,7 +303,7 @@ public class FlashbackOnlineService {
         // (that's exactly what lets two players legitimately tie). Same rule
         // as FlashbackGame.vue's pass-and-play submitCurrentGuess.
         boolean duplicate = currentView.getGuesses().stream()
-                .anyMatch(g -> g.getYear() == guessedYear && g.getHintIndex() < currentView.getHintIndex());
+                .anyMatch(g -> g.getYear() != null && g.getYear() == guessedYear && g.getHintIndex() < currentView.getHintIndex());
         if (duplicate) {
             throw new IllegalStateException("Det året er allerede gjettet på et tidligere hint denne runden.");
         }

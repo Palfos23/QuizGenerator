@@ -145,4 +145,22 @@ class PartyBoardServiceTest {
         assertThatThrownBy(() -> service.create(ada.getEmail(), board("Ett for mye"))).isInstanceOf(IllegalStateException.class);
         assertThat(service.mine(ada.getEmail())).hasSize(PartyBoardService.MAX_BOARDS);
     }
+
+    // The automatic per-question timer ("Timer per tur"): kept as 0/15/30/60, anything else is off, and boards
+    // saved before it existed (no turnTimer in their JSON) read as off.
+    @Test
+    void turnTimerIsKeptWhenAllowedAndOffOtherwise() throws Exception {
+        Content b = board("Med timer");
+        Content withTimer = new Content(b.title(), b.rules(), b.minusOnWrong(), b.timerSeconds(), b.teams(), b.categories(), b.finalRound(), 30);
+        assertThat(service.clean(withTimer).turnTimer()).isEqualTo(30);
+        Content odd = new Content(b.title(), b.rules(), b.minusOnWrong(), b.timerSeconds(), b.teams(), b.categories(), b.finalRound(), 7);
+        assertThat(service.clean(odd).turnTimer()).isZero();
+        assertThat(service.clean(b).turnTimer()).isZero();
+
+        Content read = json.readValue(json.writeValueAsString(withTimer), Content.class);
+        assertThat(read.turnTimer()).isEqualTo(30);
+        String old = json.writeValueAsString(b).replace(",\"turnTimer\":0", "");
+        assertThat(old).doesNotContain("turnTimer");
+        assertThat(service.clean(json.readValue(old, Content.class)).turnTimer()).isZero();
+    }
 }

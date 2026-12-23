@@ -61,6 +61,14 @@
         </div>
       </div>
 
+      <TurnTimer
+        v-if="turnSeconds"
+        :seconds="turnSeconds"
+        :running="!lineupComplete && !loading && !!lineupState"
+        :turn-key="turnKey"
+        :label="currentPlayerName"
+        @expire="onTurnTimeout"
+      />
       <div v-if="!lineupComplete" class="guess-box-wrap no-print">
         <p class="guess-box-turn-label">{{ $t('{0} sin tur', [currentPlayerName]) }}</p>
         <div class="guess-box" :class="{ shake: shakeGuessBox }">
@@ -176,6 +184,7 @@ import ConfirmModal from './ConfirmModal.vue'
 import LivesHearts from './LivesHearts.vue'
 import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
+import TurnTimer from './TurnTimer.vue'
 
 const DEFAULT_KIT_COLOR = '#d92332'
 const DEFAULT_GK_KIT_COLOR = '#f2c230'
@@ -184,7 +193,8 @@ const props = defineProps({
   mode: { type: String, default: 'manual' }, // 'manual' | 'random'
   lineups: { type: Array, default: () => [] }, // [{ id, title, ... }] - fixed list, mode === 'manual' only
   numLineups: { type: Number, default: 0 }, // total rounds - mode === 'random' only
-  players: { type: Array, required: true } // [{ name, color }]
+  players: { type: Array, required: true }, // [{ name, color }]
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const emit = defineEmits(['gameOver'])
 
@@ -389,6 +399,17 @@ async function submitGuess(athlete) {
   } finally {
     guessing.value = false
   }
+}
+
+// a new key after every guess or skip (right, wrong or timed out), so each turn gets its own countdown
+const turnKey = computed(() => `${currentLineupIndex.value}-${guessedSlotIds.value.length}-${Object.values(livesUsed.value).reduce((a, b) => a + b, 0)}-${currentPlayerIdx.value}`)
+
+// Time's up = a miss: exactly like "skip turn" - the player loses a life and the turn moves on.
+// A guess already on its way is left to land instead.
+function onTurnTimeout() {
+  if (lineupComplete.value || guessing.value || !lineupState.value) return
+  showSkipConfirm.value = false
+  skipTurn()
 }
 
 const showSkipConfirm = ref(false)

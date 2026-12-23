@@ -74,6 +74,7 @@
 
       <PlayerSetup :players="setupPlayers" :min="2" :max="8" :colors="colorHexes">
         <ChoicePills v-model="numRounds" :label="$t('Antall runder')" :options="ROUND_COUNTS" compact />
+        <TurnTimerPicker v-model="turnSeconds" />
         <template #actions>
           <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
           <button class="btn btn-primary" :disabled="!allNamed || duplicateNames" @click="startGame">{{ $t('Start spillet') }}</button>
@@ -107,6 +108,7 @@
         </label>
       </div>
 
+      <TurnTimerPicker v-model="onlineTurnSeconds" style="margin-bottom:16px;" />
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
         <button class="btn btn-primary" :disabled="creatingRoom || !onlineDisplayName.trim()" @click="createOnlineRoom">
@@ -134,6 +136,7 @@
 
     <template v-else-if="stage === 'onlineLobby'">
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
+      <p v-if="onlineRoom?.turnSeconds" class="picker-hint" style="margin:-4px 0 8px;">⏱ {{ $t('Timer per tur: {0} s', [onlineRoom.turnSeconds]) }}</p>
       <p class="page-subtitle">{{ $t('Del denne koden med vennene dine. Alle må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -181,6 +184,7 @@
       v-else-if="stage === 'game'"
       :round-count="numRounds"
       :players="setupPlayers"
+      :turn-seconds="turnSeconds"
       @game-over="onGameOver"
     />
 
@@ -217,6 +221,8 @@
 <script setup>
 import PlayerSetup from '../components/PlayerSetup.vue'
 import ChoicePills from '../components/ChoicePills.vue'
+import TurnTimerPicker from '../components/TurnTimerPicker.vue'
+import { normalizeTurnTimer } from '../composables/useTurnTimer'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -254,6 +260,7 @@ const error = ref('')
 // 1-10 rounds, the same range as the online game
 const ROUND_COUNTS = Array.from({ length: 10 }, (_, i) => i + 1)
 const numRounds = ref(5)
+const turnSeconds = ref(0) // per-turn timer, 0 = off
 
 const setupPlayers = reactive([])
 const finalScores = ref([])
@@ -269,6 +276,7 @@ const duplicateNames = computed(() => {
 function startGame() {
   passAndPlayState.save('flashback', {
     roundCount: numRounds.value,
+    turnSeconds: turnSeconds.value,
     players: [...setupPlayers]
   })
   savedPassAndPlay.value = passAndPlayState.load('flashback')
@@ -308,6 +316,7 @@ onMounted(() => {
 function resumePassAndPlay() {
   const saved = savedPassAndPlay.value
   numRounds.value = saved.roundCount
+  turnSeconds.value = normalizeTurnTimer(saved.turnSeconds)
   setupPlayers.length = 0
   saved.players.forEach(p => setupPlayers.push(p))
   stage.value = 'game'
@@ -322,6 +331,7 @@ function dismissPassAndPlay() {
 // --- Online multiplayer ---
 const onlineNumRounds = ref(5)
 const onlineDisplayName = ref(auth.state.displayName || '')
+const onlineTurnSeconds = ref(0) // the room's per-turn timer, 0 = off - the server owns each turn's deadline
 const joinCode = ref('')
 const onlineRoom = ref(null)
 const creatingRoom = ref(false)
@@ -368,7 +378,8 @@ async function createOnlineRoom() {
       gameType: 'FLASHBACK',
       displayName: onlineDisplayName.value.trim(),
       color: pickUnusedColor(),
-      flashbackNumRounds: onlineNumRounds.value
+      flashbackNumRounds: onlineNumRounds.value,
+      turnSeconds: onlineTurnSeconds.value
     })
     activeRoom.save(onlineRoom.value.roomCode, 'FLASHBACK')
     stage.value = 'onlineLobby'

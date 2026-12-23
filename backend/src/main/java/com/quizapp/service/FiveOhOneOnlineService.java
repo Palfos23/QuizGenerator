@@ -29,6 +29,10 @@ public class FiveOhOneOnlineService {
     private final FiveOhOneCategoryService categoryService;
     private final RoomService roomService;
     private final GamePlayEventService gamePlayEventService;
+    private final TurnTimerService turnTimerService;
+
+    /** The entry id of a throw that ran out of time (entry ids start at 1) - it claims no name. */
+    static final Long NO_ENTRY_ID = 0L;
 
     public FiveOhOneOnlineService(GameRoomRepository gameRoomRepository,
                                    FiveOhOneRoomStateRepository roomStateRepository,
@@ -37,7 +41,9 @@ public class FiveOhOneOnlineService {
                                    FiveOhOneCategoryRepository categoryRepository,
                                    FiveOhOneCategoryService categoryService,
                                    RoomService roomService,
-                                   GamePlayEventService gamePlayEventService) {
+                                   GamePlayEventService gamePlayEventService,
+                                   TurnTimerService turnTimerService) {
+        this.turnTimerService = turnTimerService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -225,7 +231,8 @@ public class FiveOhOneOnlineService {
         dto.setCategoryUpdatedAt(category.getUpdatedAt());
 
         List<FiveOhOneThrow> allThrows = throwRepository.findByRoomState_IdOrderByIdAsc(state.getId());
-        Set<Long> usedEntryIds = allThrows.stream().map(FiveOhOneThrow::getEntryId).collect(Collectors.toSet());
+        Set<Long> usedEntryIds = allThrows.stream().map(FiveOhOneThrow::getEntryId)
+                .filter(id -> !NO_ENTRY_ID.equals(id)).collect(Collectors.toSet());
         dto.setUsedEntryIds(new ArrayList<>(usedEntryIds));
         dto.setThrowHistory(allThrows.stream()
                 .map(t -> new FiveOhOneThrowDto(t.getThrownBy().getDisplayName(), t.getEntryName(), t.getRawValue(),
@@ -237,6 +244,18 @@ public class FiveOhOneOnlineService {
             int idx = state.getCurrentTurnParticipantIndex() % ordered.size();
             Long currentTurnId = ordered.get(idx).getId();
             dto.setCurrentTurnParticipantId(currentTurnId);
+
+            String turnKey = "5:" + state.getId() + ":" + allThrows.size() + ":" + currentTurnId;
+            TurnTimerService.Result timer = turnTimerService.check(room, turnKey);
+            if (timer.expired()) {
+                // Time's up = a throw that misses the board: worth 0, claims no name, and the turn passes
+                // on - with the same window rules as any other throw.
+                applyThrow(room, state, ordered.get(idx), NO_ENTRY_ID, "", 0);
+                FiveOhOneOnlineStateDto next = getState(room, requestingEmail);
+                next.setTurnTimedOut(true);
+                return next;
+            }
+            dto.setTurnTimer(timer.timer());
 
             // Best-available-score / checkout-count are only meaningful for
             // whoever's turn it currently is - same as the pass-and-play version.
@@ -304,11 +323,19 @@ public class FiveOhOneOnlineService {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ikke oppføring med id " + entryId));
 
+        applyThrow(room, state, me, entryId, entry.getName(), rawValueOf(entry));
+        return getState(room, requestingEmail);
+    }
+
+    // One throw by `who` - scored, bust-checked, the 0..-10 window rules applied - and the turn passed on
+    // (or the game finished). A turn that ran out of time is a throw of NO_ENTRY_ID worth 0 (see getState).
+    private void applyThrow(GameRoom room, FiveOhOneRoomState state, GameRoomParticipant me, Long entryId,
+                            String entryName, int rawValue) {
         FiveOhOneParticipantState myState = participantStateRepository
                 .findByRoomState_IdAndParticipant_Id(state.getId(), me.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ingen fremgang for deg i dette rommet"));
 
-        int score = effectiveScore(rawValueOf(entry));
+        int score = effectiveScore(rawValue);
         int previousTotal = myState.getTotal();
         int candidateTotal = previousTotal - score;
         boolean bust = candidateTotal < -10;
@@ -323,8 +350,8 @@ public class FiveOhOneOnlineService {
         throwRecord.setRoomState(state);
         throwRecord.setThrownBy(me);
         throwRecord.setEntryId(entryId);
-        throwRecord.setEntryName(entry.getName());
-        throwRecord.setRawValue(rawValueOf(entry));
+        throwRecord.setEntryName(entryName);
+        throwRecord.setRawValue(rawValue);
         throwRecord.setScore(score);
         throwRecord.setBust(bust);
         throwRecord.setResultingTotal(resultingTotal);
@@ -346,7 +373,7 @@ public class FiveOhOneOnlineService {
                 state.setWinnerParticipantId(windowReacherId);
             }
             finishGame(room, state);
-            return getState(room, requestingEmail);
+            return;
         }
 
         if (landedInWindow && windowReacherId == null) {
@@ -357,7 +384,7 @@ public class FiveOhOneOnlineService {
                 // player doesn't get a response turn, the game ends right here
                 state.setWinnerParticipantId(me.getId());
                 finishGame(room, state);
-                return getState(room, requestingEmail);
+                return;
             }
             // the first-starting player reached it - the second-starting player still
             // gets their natural next turn to respond, handled by the branch above
@@ -367,7 +394,5 @@ public class FiveOhOneOnlineService {
         int myIndex = ordered.indexOf(me);
         state.setCurrentTurnParticipantIndex((myIndex + 1) % ordered.size());
         roomStateRepository.save(state);
-
-        return getState(room, requestingEmail);
     }
 }

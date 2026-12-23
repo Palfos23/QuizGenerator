@@ -82,6 +82,7 @@
       <PlayerSetup :players="setupPlayers" :min="2" :max="5" :colors="colorHexes">
         <ChoicePills v-model="numLineups" :label="$t('Antall brett')" :options="[2, 3, 4]" />
         <ChoicePills v-model="lineupMode" :label="$t('Hvordan skal brettene velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <TurnTimerPicker v-model="turnSeconds" />
         <template #actions>
           <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
           <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || checkingPool" @click="goToLineupChoice">{{ lineupMode === 'manual' ? $t('Velg brett →') : $t('Start spillet') }}</button>
@@ -143,6 +144,7 @@
         </div>
       </div>
 
+      <TurnTimerPicker v-model="onlineTurnSeconds" style="margin-bottom:16px;" />
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
         <button class="btn btn-primary" :disabled="creatingRoom || !onlineDisplayName.trim() || (onlineLineupMode === 'manual' && onlineChosenLineups.length !== onlineNumLineups)" @click="createOnlineRoom">
@@ -170,6 +172,7 @@
 
     <template v-else-if="stage === 'onlineLobby'">
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
+      <p v-if="onlineRoom?.turnSeconds" class="picker-hint" style="margin:-4px 0 8px;">⏱ {{ $t('Timer per tur: {0} s', [onlineRoom.turnSeconds]) }}</p>
       <p class="page-subtitle">{{ $t('Del denne koden med vennene dine. Alle må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -249,6 +252,7 @@
       :lineups="gameLineups"
       :num-lineups="gameNumLineups"
       :players="setupPlayers"
+      :turn-seconds="turnSeconds"
       @game-over="onGameOver"
     />
 
@@ -285,6 +289,8 @@
 <script setup>
 import PlayerSetup from '../components/PlayerSetup.vue'
 import ChoicePills from '../components/ChoicePills.vue'
+import TurnTimerPicker from '../components/TurnTimerPicker.vue'
+import { normalizeTurnTimer } from '../composables/useTurnTimer'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -332,6 +338,7 @@ function resumePassAndPlay() {
   }
   setupPlayers.length = 0
   saved.players.forEach(p => setupPlayers.push(p))
+  turnSeconds.value = normalizeTurnTimer(saved.turnSeconds)
   lastGameWasOnline.value = false
   stage.value = 'game'
 }
@@ -400,7 +407,7 @@ async function goToLineupChoice() {
     gameMode.value = 'random'
     gameNumLineups.value = numLineups.value
     gameLineups.value = []
-    passAndPlayState.save('starting-xi-battle', { mode: 'random', numLineups: numLineups.value, players: [...setupPlayers] })
+    passAndPlayState.save('starting-xi-battle', { mode: 'random', turnSeconds: turnSeconds.value, numLineups: numLineups.value, players: [...setupPlayers] })
     savedPassAndPlay.value = passAndPlayState.load('starting-xi-battle')
     stage.value = 'game'
   } else {
@@ -424,7 +431,7 @@ function toggleChosen(l) {
 function startGame() {
   gameMode.value = 'manual'
   gameLineups.value = chosenLineups.value
-  passAndPlayState.save('starting-xi-battle', { mode: 'manual', gameLineups: gameLineups.value, players: [...setupPlayers] })
+  passAndPlayState.save('starting-xi-battle', { mode: 'manual', turnSeconds: turnSeconds.value, gameLineups: gameLineups.value, players: [...setupPlayers] })
   savedPassAndPlay.value = passAndPlayState.load('starting-xi-battle')
   stage.value = 'game'
 }
@@ -454,7 +461,9 @@ function resetGame() {
 
 // --- Online multiplayer ---
 const onlineNumLineups = ref(2)
+const turnSeconds = ref(0) // per-turn timer (pass-and-play), 0 = off
 const onlineDisplayName = ref(auth.state.displayName || '')
+const onlineTurnSeconds = ref(0) // the room's per-turn timer, 0 = off - the server owns each turn's deadline
 const lastGameWasOnline = ref(false)
 const onlineLineupMode = ref('random')
 const onlineChosenLineups = ref([])
@@ -516,7 +525,8 @@ async function createOnlineRoom() {
     const payload = {
       gameType: 'STARTING_XI_BATTLE',
       displayName: onlineDisplayName.value.trim(),
-      color: pickUnusedColor()
+      color: pickUnusedColor(),
+      turnSeconds: onlineTurnSeconds.value
     }
     if (onlineLineupMode.value === 'manual') {
       payload.lineupIds = onlineChosenLineups.value

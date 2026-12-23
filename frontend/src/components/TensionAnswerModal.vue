@@ -16,7 +16,7 @@
           </div>
           <div v-for="(name, i) in answeredPlayers" :key="name" style="display:flex; justify-content:space-between; font-size:0.9rem; padding:2px 0;">
             <span>{{ name }}</span>
-            <span style="color:var(--text-dim);">{{ usedAnswers[i] }}</span>
+            <span style="color:var(--text-dim);">{{ usedAnswers[i] || $t('⏱ Tiden ute') }}</span>
           </div>
         </div>
 
@@ -82,7 +82,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useAnswerOptions } from '../composables/useAnswerOptions'
 
 const props = defineProps({
@@ -99,6 +99,8 @@ const props = defineProps({
 const emit = defineEmits(['submit'])
 
 const value = ref('')
+// a turn that timed out hands over to the next player - don't leave the last one's half-typed answer in the box
+watch(() => props.currentPlayer, () => { value.value = '' })
 const dropdownOpen = ref(false)
 const validSelection = ref(false)
 const duplicateError = ref(false)

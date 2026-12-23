@@ -42,6 +42,14 @@
         </div>
       </div>
 
+      <TurnTimer
+        v-if="turnSeconds"
+        :seconds="turnSeconds"
+        :running="!gridComplete && !loading"
+        :turn-key="turnKey"
+        :label="currentPlayerName"
+        @expire="onTurnTimeout"
+      />
       <div v-if="!gridComplete" class="guess-box-wrap no-print">
         <p class="guess-box-turn-label">{{ $t('{0} sin tur', [currentPlayerName]) }}</p>
         <div class="guess-box" :class="{ shake: shakeGuessBox }">
@@ -189,12 +197,14 @@ import ConfirmModal from './ConfirmModal.vue'
 import LivesHearts from './LivesHearts.vue'
 import LoadingState from './LoadingState.vue'
 import GameImage from './GameImage.vue'
+import TurnTimer from './TurnTimer.vue'
 
 const props = defineProps({
   mode: { type: String, default: 'manual' }, // 'manual' | 'random'
   grids: { type: Array, default: () => [] }, // [{ id, title, ... }] - fixed list, mode === 'manual' only
   numGrids: { type: Number, default: 0 }, // total rounds - mode === 'random' only
-  players: { type: Array, required: true } // [{ name, color }]
+  players: { type: Array, required: true }, // [{ name, color }]
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const emit = defineEmits(['gameOver'])
 
@@ -378,6 +388,17 @@ async function submitGuess(athlete) {
   } finally {
     guessing.value = false
   }
+}
+
+// a new key after every guess or skip (right, wrong or timed out), so each turn gets its own countdown
+const turnKey = computed(() => `${currentGridIndex.value}-${revealedEntryIds.value.length}-${Object.values(livesUsed.value).reduce((a, b) => a + b, 0)}-${currentPlayerIdx.value}`)
+
+// Time's up = a miss: exactly like "skip turn" - the player loses a life and the turn moves on.
+// A guess already on its way is left to land instead.
+function onTurnTimeout() {
+  if (gridComplete.value || guessing.value || !gridState.value) return
+  showSkipConfirm.value = false
+  skipTurn()
 }
 
 const showSkipConfirm = ref(false)

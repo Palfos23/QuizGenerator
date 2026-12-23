@@ -57,6 +57,31 @@ public class GameRoom {
         this.bullseyePointsMode = bullseyePointsMode;
     }
 
+    // The optional per-turn timer the host picked at create time: 0/null = off, otherwise 15, 30 or 60
+    // seconds. Lives on the room (like bullseyePointsMode) so it survives "play again", which tears the
+    // game's own room state down and builds a new one.
+    @Column(name = "turn_seconds")
+    private Integer turnSeconds;
+
+    public int getTurnSeconds() {
+        return turnSeconds == null ? 0 : turnSeconds;
+    }
+
+    public void setTurnSeconds(Integer turnSeconds) {
+        this.turnSeconds = turnSeconds;
+    }
+
+    // The running turn's identity and deadline (epoch ms), owned by TurnTimerService. Only ever written
+    // with its own targeted UPDATE statements - never by saving this entity (insertable/updatable =
+    // false) - so a save of a room loaded a moment earlier can't put an old deadline back, and two
+    // devices polling at the same moment can't both resolve the same expired turn. Mapped here only so
+    // ddl-auto creates the (nullable) columns.
+    @Column(name = "turn_key", length = 120, insertable = false, updatable = false)
+    private String turnKey;
+
+    @Column(name = "turn_deadline_ms", insertable = false, updatable = false)
+    private Long turnDeadlineMs;
+
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("joinOrder ASC")
     private List<GameRoomParticipant> participants = new ArrayList<>();

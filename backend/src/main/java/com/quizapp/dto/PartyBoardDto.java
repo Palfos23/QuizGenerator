@@ -20,9 +20,16 @@ public final class PartyBoardDto {
     /**
      * The board as the game uses it. rules: "classic" (every team may answer, a wrong answer costs the value, a right
      * one takes the turn) or "turns" (the teams take turns, only the team whose turn it is answers).
+     * timerSeconds is the quizmaster's own countdown (started by hand); turnTimer is the optional automatic timer
+     * per question - 0 (off), 15, 30 or 60 seconds; null on boards saved before it existed (= off).
      */
     public record Content(String title, String rules, Boolean minusOnWrong, Integer timerSeconds, List<Team> teams,
-                          List<Category> categories, @JsonProperty("final") Final finalRound) {}
+                          List<Category> categories, @JsonProperty("final") Final finalRound, Integer turnTimer) {
+        public Content(String title, String rules, Boolean minusOnWrong, Integer timerSeconds, List<Team> teams,
+                       List<Category> categories, Final finalRound) {
+            this(title, rules, minusOnWrong, timerSeconds, teams, categories, finalRound, 0);
+        }
+    }
 
     public record Summary(long id, String title, int categories, int questions, Instant updatedAt) {}
 

@@ -46,7 +46,7 @@
         >
           <strong>{{ p.name }}</strong>
           <div v-if="pointsMode" style="color:var(--text-dim); font-size:0.78rem;">{{ $t('{0} poeng¦{0} poeng', [totals[p.name] || 0]) }}</div>
-          <div class="tension-player-answer">{{ answerTextFor(p.name) || $t('— venter —') }}</div>
+          <div class="tension-player-answer">{{ timedOutFor(p.name) ? $t('⏱ Tiden ute') : (answerTextFor(p.name) || $t('— venter —')) }}</div>
         </div>
       </div>
 
@@ -85,8 +85,17 @@
       </div>
     </template>
 
+    <TurnTimer
+      v-if="turnSeconds"
+      :seconds="turnSeconds"
+      :running="answering"
+      :turn-key="`${roundIndex}-${roundAnswers.length}`"
+      :label="currentTurnPlayerName"
+      @expire="onTurnTimeout"
+    />
+
     <BullseyeAnswerModal
-      v-if="roundState && !allAnswered && !revealed"
+      v-if="answering"
       :current-player="currentTurnPlayerName"
       :target-value="roundState.targetValue"
       :stat-label="roundState.statLabel"
@@ -112,6 +121,7 @@ import { sharedRanks } from '../composables/sharedRanks'
 import BullseyeAnswerModal from './BullseyeAnswerModal.vue'
 import LoadingState from './LoadingState.vue'
 import ScoreSquares from './ScoreSquares.vue'
+import TurnTimer from './TurnTimer.vue'
 
 const props = defineProps({
   players: { type: Array, required: true }, // [{ name, color }]
@@ -121,7 +131,8 @@ const props = defineProps({
   // 'elimination': farthest off is out each round, N-1 rounds. 'points': nobody's out, one round per
   // player, placement points each round (1 for closest; equal distances share the better place: 1, 2, 2, 4),
   // fewest points in total wins.
-  scoring: { type: String, default: 'elimination' }
+  scoring: { type: String, default: 'elimination' },
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const emit = defineEmits(['gameOver'])
 
@@ -160,8 +171,20 @@ function answerTextFor(name) {
   return roundAnswers.value.find(a => a.player === name)?.name
 }
 
-function submitAnswer(name) {
-  roundAnswers.value.push({ player: currentTurnPlayerName.value, name })
+const answering = computed(() => !!roundState.value && !allAnswered.value && !revealed.value)
+
+function timedOutFor(player) {
+  return !!roundAnswers.value.find(a => a.player === player)?.timedOut
+}
+
+// Time's up = no name at all: it matches nothing in the answer key, so it counts as a value of 0 -
+// the same as any name that isn't in the pool (usually far off, and in elimination the likely one out).
+function onTurnTimeout() {
+  if (answering.value) submitAnswer('', true)
+}
+
+function submitAnswer(name, timedOut = false) {
+  roundAnswers.value.push({ player: currentTurnPlayerName.value, name, ...(timedOut ? { timedOut: true } : {}) })
   currentTurnIdx.value = currentTurnIdx.value + 1 < rotatedActivePlayers.value.length ? currentTurnIdx.value + 1 : 0
 }
 
@@ -185,7 +208,7 @@ const rankedAnswers = computed(() => {
 // absolute, hard-to-judge number - a dead-on guess renders as an empty bar.
 // The same answers in the shape the shared reveal takes (see BullseyeReveal.vue).
 const revealResults = computed(() => rankedAnswers.value.map(a => ({
-  key: a.player, player: a.player, guess: a.name, statValue: a.statValue, distance: a.distance,
+  key: a.player, player: a.player, guess: a.timedOut ? _t('⏱ Tiden ute') : a.name, statValue: a.statValue, distance: a.distance,
   eliminated: a.player === eliminatedThisRound.value?.player,
   placement: pointsMode.value ? roundPlacements.value[a.player] : undefined
 })))

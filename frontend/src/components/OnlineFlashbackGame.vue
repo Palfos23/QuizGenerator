@@ -4,6 +4,15 @@
     <div v-if="error" class="banner error">{{ error }}</div>
 
     <template v-if="state && !state.finished">
+      <!-- everyone guesses at once here, so the timer is per hint: whoever hasn't guessed when it runs out passes -->
+      <TurnTimer
+        v-if="state.turnTimer && !state.roundRevealed"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="haveIAnswered ? $t('Venter på de andre') : $t('Gjett året')"
+        @expire="onTurnExpire"
+      />
       <div class="grid-status-bar">
         <div class="grid-progress" style="text-align:center; width:100%;">{{ $t('Runde') }} {{ state.currentRoundIndex + 1 }} / {{ state.totalRounds }}</div>
       </div>
@@ -83,7 +92,7 @@
               class="tension-reveal-chip"
               :class="{ 'flashback-chip-winner': state.roundRevealed && (state.roundWinners || []).includes(g.name) }"
               :style="{ borderColor: colorOf(g.name) }"
-            >{{ g.name }}: {{ g.year }}</span>
+            >{{ g.name }}: {{ g.year === null || g.year === undefined ? $t('⏱ Tiden ute') : g.year }}</span>
           </div>
         </div>
       </div>
@@ -122,6 +131,8 @@ import api from '../services/api'
 import toast from '../services/toast'
 import LoadingState from './LoadingState.vue'
 import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 
 const props = defineProps({
   roomCode: { type: String, required: true },
@@ -177,6 +188,10 @@ const leaderboardForRound = computed(() => {
 })
 
 const staleGuard = createStaleGuard()
+
+// The server owns the hint's deadline; when it runs out here, fetch the state - that's what makes the
+// server pass for whoever hasn't guessed (a guess that can't be closest) and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

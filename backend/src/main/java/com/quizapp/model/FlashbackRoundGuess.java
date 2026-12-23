@@ -30,6 +30,19 @@ public class FlashbackRoundGuess {
     @Column(nullable = false)
     private int hintIndex;
 
+    // True for a player whose time ran out on this hint (the room's per-turn timer, see
+    // FlashbackOnlineService#getState) - guessedYear is then just 0 and never counts as closest.
+    @Column(name = "passed", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean passed = false;
+
+    public boolean isPassed() {
+        return passed;
+    }
+
+    public void setPassed(boolean passed) {
+        this.passed = passed;
+    }
+
     public Long getId() {
         return id;
     }

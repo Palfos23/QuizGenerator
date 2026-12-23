@@ -34,7 +34,11 @@ public class ImposterOnlineController {
     @GetMapping("/state")
     public ImposterOnlineStateDto state(@PathVariable String code, Authentication authentication) {
         GameRoom room = roomService.findByCode(code);
-        return imposterOnlineService.getState(room, authentication.getName());
+        ImposterOnlineStateDto result = imposterOnlineService.getState(room, authentication.getName());
+        // this fetch resolved a turn that ran out of time (the per-turn timer) - nobody else's action
+        // did, so this is the one place the rest of the room hears about it
+        if (result.isTurnTimedOut()) roomBroadcastService.broadcastState(code, result);
+        return result;
     }
 
     @PostMapping("/reroll-choices")

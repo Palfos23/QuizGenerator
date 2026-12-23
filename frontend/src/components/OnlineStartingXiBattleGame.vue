@@ -72,6 +72,14 @@
         </div>
       </div>
 
+      <TurnTimer
+        v-if="state.turnTimer && !state.lineupComplete"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="isYourTurn ? $t('Din tur') : currentTurnName"
+        @expire="onTurnExpire"
+      />
       <div v-if="!state.lineupComplete && isYourTurn" class="guess-box-wrap no-print">
         <p class="guess-box-turn-label">{{ $t('Din tur') }}</p>
         <div class="guess-box" :class="{ shake: shakeGuessBox }">
@@ -183,6 +191,8 @@ import toast from '../services/toast'
 import { useDebouncedSearch } from '../composables/useDebouncedSearch'
 import { displayRowsFor } from '../services/formations'
 import { readableTextColor, formatLastUpdated } from '../constants'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 import { preloadImages } from '../services/imagePreload'
 import PitchMarkings from './PitchMarkings.vue'
 import PitchRecap from './PitchRecap.vue'
@@ -272,6 +282,10 @@ const recapSlots = computed(() => recapRows.value.flatMap(r => r.items))
 const recapFoundCount = computed(() => recapSlots.value.filter(s => s.wasFound).length)
 
 const staleGuard = createStaleGuard()
+
+// The server owns the turn's deadline; when it runs out here, fetch the state - that's what makes the
+// server count the turn as a miss (a life lost, like skipping) and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

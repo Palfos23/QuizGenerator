@@ -3,6 +3,7 @@
 // anything unsaved is lost by leaving or reloading (see CategoryBoardView).
 import { computed, reactive } from 'vue'
 import { t as _t } from '../../i18n'
+import { normalizeTurnTimer } from '../../composables/useTurnTimer'
 
 // where earlier versions kept a copy in the browser - read once, to rescue a board that was never saved (see below)
 const OLD_KEYS = ['kategoribrett_v1', 'julebord_show_v1']
@@ -29,6 +30,7 @@ function fresh() {
     rules: 'classic', // classic: every team may answer | turns: the teams take turns
     minusOnWrong: false, // only for 'turns' - classic always takes the value off a wrong answer
     timerSeconds: 30,
+    turnTimer: 0, // automatic timer per question: 0 (off), 15, 30 or 60 s - see CategoryBoardView's onTurnTimeout
     teams: [emptyTeam(_t('Lag {0}', [1])), emptyTeam(_t('Lag {0}', [2]))],
     categories: [1, 2, 3, 4, 5].map(n => emptyCategory(_t('Kategori {0}', [n]))),
     final: { enabled: true, category: '', q: '', a: '', image: '' },
@@ -116,6 +118,7 @@ function contentOf(state) {
     rules: state.rules,
     minusOnWrong: state.minusOnWrong,
     timerSeconds: state.timerSeconds,
+    turnTimer: state.turnTimer || 0,
     teams: state.teams.map(t => ({ name: t.name, players: t.players })),
     categories: state.categories.map(c => ({ name: c.name, tiles: c.tiles.map(t => ({ value: t.value, q: t.q, a: t.a, image: t.image, double: t.double })) })),
     final: { ...state.final }
@@ -130,6 +133,7 @@ export function importContent(data, boardId = null, updatedAt = null) {
     rules: data.rules === 'turns' ? 'turns' : 'classic',
     minusOnWrong: !!data.minusOnWrong,
     timerSeconds: Number(data.timerSeconds) || 30,
+    turnTimer: normalizeTurnTimer(data.turnTimer),
     teams: (data.teams || []).map((t, i) => ({ ...emptyTeam(t.name || _t('Lag {0}', [i + 1])), players: t.players || '' })),
     categories: data.categories.map(c => ({
       id: uid(),

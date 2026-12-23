@@ -45,6 +45,7 @@ public class BullseyeOnlineService {
     private final GamePlayEventService gamePlayEventService;
 
     private final SubjectNameService subjectNameService;
+    private final TurnTimerService turnTimerService;
 
     public BullseyeOnlineService(GameRoomRepository gameRoomRepository,
                                   BullseyeRoomStateRepository roomStateRepository,
@@ -54,8 +55,10 @@ public class BullseyeOnlineService {
                                   BullseyePlayService bullseyePlayService,
                                   RoomService roomService,
                                   GamePlayEventService gamePlayEventService,
-                                  SubjectNameService subjectNameService) {
+                                  SubjectNameService subjectNameService,
+                                  TurnTimerService turnTimerService) {
         this.subjectNameService = subjectNameService;
+        this.turnTimerService = turnTimerService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -202,13 +205,29 @@ public class BullseyeOnlineService {
 
         if (!allAnswered) {
             int idx = state.getCurrentTurnParticipantIndex();
+            GameRoomParticipant onTurn = null;
             for (int tries = 0; tries < activeOrdered.size(); tries++) {
                 GameRoomParticipant candidate = activeOrdered.get(idx % activeOrdered.size());
                 if (!answeredIds.contains(candidate.getId())) {
                     dto.setCurrentTurnParticipantId(candidate.getId());
+                    onTurn = candidate;
                     break;
                 }
                 idx++;
+            }
+            if (onTurn != null) {
+                String turnKey = "B:" + state.getId() + ":" + state.getCurrentQuestionIndex() + ":" + roundAnswers.size()
+                        + ":" + onTurn.getId();
+                TurnTimerService.Result timer = turnTimerService.check(room, turnKey);
+                if (timer.expired()) {
+                    // Time's up = no name at all: it matches no entry, so it counts as a value of 0 - the
+                    // same as any name that isn't in the pool (usually far off; in elimination, likely out).
+                    recordAnswer(state, onTurn, "");
+                    BullseyeOnlineStateDto next = getState(room, requestingEmail);
+                    next.setTurnTimedOut(true);
+                    return next;
+                }
+                dto.setTurnTimer(timer.timer());
             }
             return dto;
         }
@@ -309,10 +328,17 @@ public class BullseyeOnlineService {
         BullseyeRoomState state = roomStateRepository.findByRoom_Id(room.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ingen spilltilstand for dette rommet"));
 
+        recordAnswer(state, me, trimmed);
+        return getState(room, requestingEmail);
+    }
+
+    // One player's guess for this round, and the turn passed on. An empty name is a turn that ran out of
+    // time (see getState).
+    private void recordAnswer(BullseyeRoomState state, GameRoomParticipant who, String guessedName) {
         BullseyeRoundAnswer answer = new BullseyeRoundAnswer();
         answer.setRoomState(state);
-        answer.setParticipant(me);
-        answer.setGuessedName(trimmed);
+        answer.setParticipant(who);
+        answer.setGuessedName(guessedName);
         roundAnswerRepository.save(answer);
 
         List<BullseyeParticipantState> active = participantStateRepository.findByRoomState_Id(state.getId()).stream()
@@ -322,8 +348,6 @@ public class BullseyeOnlineService {
         state.setCurrentTurnParticipantIndex(state.getCurrentTurnParticipantIndex() + 1 < activeCount
                 ? state.getCurrentTurnParticipantIndex() + 1 : 0);
         roomStateRepository.save(state);
-
-        return getState(room, requestingEmail);
     }
 
     @Transactional

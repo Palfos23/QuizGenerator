@@ -53,6 +53,14 @@
         </div>
       </div>
 
+      <TurnTimer
+        v-if="state.turnTimer && !state.gridComplete"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="isYourTurn ? $t('Din tur') : currentTurnName"
+        @expire="onTurnExpire"
+      />
       <div v-if="!state.gridComplete && isYourTurn" class="guess-box-wrap no-print">
         <p class="guess-box-turn-label">{{ $t('Din tur') }}</p>
         <div class="guess-box" :class="{ shake: shakeGuessBox }">
@@ -199,6 +207,8 @@ import api from '../services/api'
 import toast from '../services/toast'
 import { useDebouncedSearch } from '../composables/useDebouncedSearch'
 import { readableTextColor, formatHint, sportLabel, formatLastUpdated } from '../constants'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 import { preloadImages } from '../services/imagePreload'
 import ConfirmModal from './ConfirmModal.vue'
 import LivesHearts from './LivesHearts.vue'
@@ -287,6 +297,10 @@ function tileImage(e) {
 }
 
 const staleGuard = createStaleGuard()
+
+// The server owns the turn's deadline; when it runs out here, fetch the state - that's what makes the
+// server count the turn as a miss (a life lost, like skipping) and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

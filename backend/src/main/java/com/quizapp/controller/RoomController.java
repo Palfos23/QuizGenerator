@@ -18,6 +18,7 @@ import com.quizapp.service.PlayAccessService;
 import com.quizapp.service.RoomBroadcastService;
 import com.quizapp.service.RoomService;
 import com.quizapp.service.TensionOnlineService;
+import com.quizapp.service.TurnTimerService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -69,6 +70,8 @@ public class RoomController {
         playAccessService.requireAccessForGameType(authentication, request.getGameType());
         String email = authentication.getName();
         GameRoom room = roomService.createRoomShell(request.getGameType(), email, request.getDisplayName(), request.getColor());
+        int turnSeconds = TurnTimerService.normalize(request.getTurnSeconds());
+        if (turnSeconds > 0) room = roomService.setTurnSeconds(room, turnSeconds);
 
         if (request.getGameType() == RoomGameType.GRID_BATTLE) {
             gridBattleOnlineService.initializeGridSequence(room, request.getGridIds(), request.getRandomGridCount());

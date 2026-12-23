@@ -59,6 +59,7 @@
       <PlayerSetup :players="setupPlayers" :min="2" :max="8" :colors="colorHexes" :hint="scoringMode === 'points' ? $t('{1} spillere gir {0} runde - alle er med hele veien.¦{1} spillere gir {0} runder - alle er med hele veien.', [roundsNeeded, setupPlayers.length]) : $t('{1} spillere gir {0} runde - én utslåing per runde.¦{1} spillere gir {0} runder - én utslåing per runde.', [roundsNeeded, setupPlayers.length])">
         <ChoicePills v-model="scoringMode" :label="$t('Spillemåte')" :options="scoringOptions" />
         <p class="picker-hint" style="margin:-4px 0 12px;">{{ scoringMode === 'points' ? $t(pointsRulesText) : $t(eliminationRulesText) }}</p>
+        <TurnTimerPicker v-model="turnSeconds" style="margin-bottom:12px;" />
         <div v-if="bullseyeCategories.length" class="field">
           <label style="text-transform:none; font-weight:400; color:var(--text-dim); font-size:0.85rem;">
             {{ $t('Utelat kategorier du helst ikke vil ha spørsmål fra') }}
@@ -109,6 +110,7 @@
           : $t('Antall runder settes når alle har blitt med og du starter spillet - én utslåing per runde, så det ender alltid med nøyaktig én spiller igjen.') }}
       </p>
 
+      <TurnTimerPicker v-model="onlineTurnSeconds" style="margin-bottom:16px;" />
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
         <button class="btn btn-primary" :disabled="creatingRoom || !onlineDisplayName.trim()" @click="createOnlineRoom">
@@ -136,6 +138,7 @@
 
     <template v-else-if="stage === 'onlineLobby'">
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
+      <p v-if="onlineRoom?.turnSeconds" class="picker-hint" style="margin:-4px 0 8px;">⏱ {{ $t('Timer per tur: {0} s', [onlineRoom.turnSeconds]) }}</p>
       <p class="page-subtitle">{{ $t('Del denne koden med vennene dine. Alle må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
       <div v-if="onlineRoom?.bullseyePointsMode" class="banner" style="background:rgb(var(--gold-rgb) / 0.1); max-width:420px;">
@@ -225,6 +228,7 @@
       :mode="gameMode"
       :questions="gameQuestions"
       :scoring="gameScoring"
+      :turn-seconds="turnSeconds"
       @game-over="onGameOver"
     />
 
@@ -262,6 +266,8 @@
 <script setup>
 import PlayerSetup from '../components/PlayerSetup.vue'
 import ChoicePills from '../components/ChoicePills.vue'
+import TurnTimerPicker from '../components/TurnTimerPicker.vue'
+import { normalizeTurnTimer } from '../composables/useTurnTimer'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -312,6 +318,7 @@ const gameQuestions = ref([])
 // one round per player, placement points each round, fewest points wins) - see BullseyeGame's scoring prop.
 const scoringMode = ref('elimination')
 const gameScoring = ref('elimination')
+const turnSeconds = ref(0) // per-turn timer, 0 = off
 const scoringOptions = [
   { value: 'elimination', label: _t('Med utslåing') },
   { value: 'points', label: _t('Uten utslåing') }
@@ -340,6 +347,7 @@ function resumePassAndPlay() {
   gameMode.value = saved.mode || 'random'
   gameScoring.value = saved.scoring || 'elimination'
   gameQuestions.value = saved.gameQuestions || []
+  turnSeconds.value = normalizeTurnTimer(saved.turnSeconds)
   stage.value = 'game'
 }
 
@@ -389,7 +397,7 @@ async function goToQuestionChoice() {
     gameMode.value = 'random'
     gameScoring.value = scoringMode.value
     gameQuestions.value = []
-    passAndPlayState.save('bullseye', { mode: 'random', scoring: scoringMode.value, players: [...setupPlayers], excludeCategories: [...excludeCategories.value] })
+    passAndPlayState.save('bullseye', { mode: 'random', scoring: scoringMode.value, turnSeconds: turnSeconds.value, players: [...setupPlayers], excludeCategories: [...excludeCategories.value] })
     savedPassAndPlay.value = passAndPlayState.load('bullseye')
     stage.value = 'game'
   } else {
@@ -426,7 +434,7 @@ function startManualGame() {
   gameScoring.value = scoringMode.value
   gameQuestions.value = chosenQuestions.value
   passAndPlayState.save('bullseye', {
-    mode: 'manual', scoring: scoringMode.value, gameQuestions: gameQuestions.value,
+    mode: 'manual', scoring: scoringMode.value, turnSeconds: turnSeconds.value, gameQuestions: gameQuestions.value,
     players: [...setupPlayers], excludeCategories: [...excludeCategories.value]
   })
   savedPassAndPlay.value = passAndPlayState.load('bullseye')
@@ -463,6 +471,7 @@ function resetGame() {
 
 // --- Online multiplayer ---
 const onlineDisplayName = ref(auth.state.displayName || '')
+const onlineTurnSeconds = ref(0) // the room's per-turn timer, 0 = off - the server owns each turn's deadline
 const joinCode = ref('')
 const onlineRoom = ref(null)
 const creatingRoom = ref(false)
@@ -512,7 +521,8 @@ async function createOnlineRoom() {
       gameType: 'BULLSEYE',
       displayName: onlineDisplayName.value.trim(),
       color: pickUnusedColor(),
-      bullseyePointsMode: scoringMode.value === 'points'
+      bullseyePointsMode: scoringMode.value === 'points',
+      turnSeconds: onlineTurnSeconds.value
     })
     activeRoom.save(onlineRoom.value.roomCode, 'BULLSEYE')
     stage.value = 'onlineLobby'

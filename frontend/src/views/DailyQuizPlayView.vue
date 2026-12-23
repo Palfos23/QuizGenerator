@@ -562,8 +562,10 @@ function verdictClass(a) {
 
 // The right answer is shown whenever the player didn't already have it exactly: a wrong answer, or a
 // Year guess that was one year off.
+// The answer key is shown for every graded question - also when you got it right, so you see the exact answer
+// (your spelling may differ, or it was a lucky guess). Not while it's still waiting for an admin.
 function showCorrect(a) {
-  return a.verdict === 'INCORRECT' || (a.yearQuestion && a.pointsAwarded === 1)
+  return a.verdict !== 'PENDING' && !!a.correctAnswer
 }
 
 function formatDate(dateStr) {

@@ -3450,5 +3450,14 @@ export default {
  "Ukens grid denne uken": "This week's Weekly Grid",
  "Bytter plass med uke {0}": "Swaps with week {0}",
  "Flyttes fra uke {0}": "Moved from week {0}",
- "«{0}» er valgt for uke {1}, og uke {2} har fått «{3}».": "«{0}» is lined up for week {1}, and week {2} now has «{3}»."
+ "«{0}» er valgt for uke {1}, og uke {2} har fått «{3}».": "«{0}» is lined up for week {1}, and week {2} now has «{3}».",
+ "Tid igjen: {0} sekunder": "Time left: {0} seconds",
+ "{0} sekunder igjen": "{0} seconds left",
+ "Timer per tur": "Turn timer",
+ "Av§Timer": "Off",
+ "⏱ Tiden ute": "⏱ Out of time",
+ "Med timer per tur starter nedtellingen av seg selv når spørsmålet vises. Er tiden ute, vises svaret - og svarer bare ett lag, teller det som feil svar.": "With a turn timer the countdown starts by itself when the question is shown. When time runs out the answer is shown - and if only one team is answering, it counts as a wrong answer.",
+ "Venter på de andre": "Waiting for the others",
+ "Gjett året": "Guess the year",
+ "Timer per tur: {0} s": "Turn timer: {0} s"
 }

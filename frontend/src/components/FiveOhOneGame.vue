@@ -23,6 +23,14 @@
     </div>
 
     <template v-if="!winner">
+      <TurnTimer
+        v-if="turnSeconds"
+        :seconds="turnSeconds"
+        :running="!winner"
+        :turn-key="history.length"
+        :label="currentPlayer"
+        @expire="onTurnTimeout"
+      />
       <div class="guess-box-center">
       <div class="guess-box" :class="{ shake: shakeGuessBox }">
         <p class="fiveoo-turn-label">{{ $t('{0} sin kasting', [currentPlayer]) }}</p>
@@ -80,6 +88,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import passAndPlayState from '../services/passAndPlayState'
 import FiveOhOnePlayerCard from './FiveOhOnePlayerCard.vue'
 import FiveOhOneThrowList from './FiveOhOneThrowList.vue'
+import TurnTimer from './TurnTimer.vue'
+import { t as _t } from '../i18n'
 import { formatLastUpdated } from '../constants'
 import { colorsFor } from '../composables/playerColor'
 
@@ -87,7 +97,8 @@ const props = defineProps({
   category: { type: Object, required: true },
   players: { type: Array, required: true },
   /** name -> colour from the setup; anyone missing gets one from colorsFor */
-  colors: { type: Object, default: () => ({}) }
+  colors: { type: Object, default: () => ({}) },
+  turnSeconds: { type: Number, default: 0 } // per-turn timer, 0 = off
 })
 const colorOf = computed(() => ({ ...colorsFor(props.players), ...props.colors }))
 defineEmits(['gameOver'])
@@ -211,11 +222,18 @@ const checkoutCount = computed(() => {
   }).length
 })
 
+// Time's up = a throw that misses the board: it scores 0 (like a name worth nothing), claims no
+// name, and the turn passes on - with the same window rules as any other throw.
+function onTurnTimeout() {
+  if (!winner.value) submitThrow(null)
+}
+
 function submitThrow(entry) {
   const player = currentPlayer.value
   searchTerm.value = ''
 
-  usedEntryIds.value.add(entry.id) // the specific name is claimed regardless of how the throw scores
+  if (!entry) entry = { id: null, name: _t('⏱ Tiden ute'), value: 0 }
+  else usedEntryIds.value.add(entry.id) // the specific name is claimed regardless of how the throw scores
 
   const rawValue = entry.value ?? 0
   const score = effectiveScore(rawValue)

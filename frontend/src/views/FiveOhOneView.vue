@@ -99,6 +99,7 @@
       </div>
 
       <PlayerSetup :players="setupPlayers" :min="2" :max="2" :colors="PLAYER_COLORS">
+        <TurnTimerPicker v-model="turnSeconds" />
         <template #actions>
           <button class="btn btn-secondary" @click="stage = 'category'">{{ $t('← Tilbake') }}</button>
           <button class="btn btn-primary" :disabled="!bothNamed" @click="startGame">{{ $t('Start spillet') }}</button>
@@ -143,6 +144,7 @@
         </div>
       </div>
 
+      <TurnTimerPicker v-model="onlineTurnSeconds" style="margin-bottom:16px;" />
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
         <button class="btn btn-primary" :disabled="creatingRoom || !onlineDisplayName.trim() || !onlineCategoryId" @click="createOnlineRoom">
@@ -170,6 +172,7 @@
 
     <template v-else-if="stage === 'onlineLobby'">
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
+      <p v-if="onlineRoom?.turnSeconds" class="picker-hint" style="margin:-4px 0 8px;">⏱ {{ $t('Timer per tur: {0} s', [onlineRoom.turnSeconds]) }}</p>
       <p class="page-subtitle">{{ $t('Del denne koden med vennen din. Begge spillerne må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -227,6 +230,7 @@
       :category="chosenCategory"
       :players="playerNames"
       :colors="playerColorMap"
+      :turn-seconds="turnSeconds"
       @game-over="onGameOver"
     />
 
@@ -258,6 +262,8 @@ import InviteLinkButton from '../components/InviteLinkButton.vue'
 import auth from '../services/auth'
 import activeRoom from '../services/activeRoom'
 import passAndPlayState from '../services/passAndPlayState'
+import TurnTimerPicker from '../components/TurnTimerPicker.vue'
+import { normalizeTurnTimer } from '../composables/useTurnTimer'
 import navTrigger from '../services/navTrigger'
 import FiveOhOneGame from '../components/FiveOhOneGame.vue'
 import OnlineFiveOhOneGame from '../components/OnlineFiveOhOneGame.vue'
@@ -272,6 +278,7 @@ const categories = ref([])
 const chosenCategory = ref(null)
 const playerNames = ref(['', ''])
 const playerColorMap = ref({}) // name -> the colour picked in the setup, so the history and cards can tell players apart
+const turnSeconds = ref(0) // per-turn timer, 0 = off
 
 // The two names being typed ({ name, color }); playerNames is what the game was started with.
 const setupPlayers = reactive([])
@@ -290,6 +297,7 @@ function resumePassAndPlay() {
   chosenCategory.value = saved.category
   playerNames.value = saved.players
   playerColorMap.value = saved.colors || {}
+  turnSeconds.value = normalizeTurnTimer(saved.turnSeconds)
   stage.value = 'game'
 }
 
@@ -338,7 +346,7 @@ async function randomCategory(excludeId = null) {
 function startGame() {
   playerNames.value = setupPlayers.map(p => p.name.trim())
   playerColorMap.value = Object.fromEntries(setupPlayers.map(p => [p.name.trim(), p.color]))
-  passAndPlayState.save('501', { category: chosenCategory.value, players: playerNames.value, colors: playerColorMap.value })
+  passAndPlayState.save('501', { category: chosenCategory.value, players: playerNames.value, colors: playerColorMap.value, turnSeconds: turnSeconds.value })
   savedPassAndPlay.value = passAndPlayState.load('501')
   stage.value = 'game'
 }
@@ -360,6 +368,7 @@ function resetToStart() {
 
 // --- Online multiplayer ---
 const onlineDisplayName = ref(auth.state.displayName || '')
+const onlineTurnSeconds = ref(0) // the room's per-turn timer, 0 = off - the server owns each turn's deadline
 const lastGameWasOnline = ref(false)
 const onlineCategoryId = ref(null)
 const joinCode = ref('')
@@ -441,7 +450,8 @@ async function createOnlineRoom() {
       gameType: 'FIVE_O_ONE',
       displayName: onlineDisplayName.value.trim(),
       color: pickUnusedColor(),
-      fiveOhOneCategoryId: onlineCategoryId.value
+      fiveOhOneCategoryId: onlineCategoryId.value,
+      turnSeconds: onlineTurnSeconds.value
     })
     activeRoom.save(onlineRoom.value.roomCode, 'FIVE_O_ONE')
     stage.value = 'onlineLobby'

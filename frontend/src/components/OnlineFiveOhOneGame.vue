@@ -12,6 +12,14 @@
     <div v-if="error" class="banner error">{{ error }}</div>
 
     <template v-if="state && !state.finished">
+      <TurnTimer
+        v-if="state.turnTimer"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="isYourTurn ? $t('Din tur') : currentTurnName"
+        @expire="onTurnExpire"
+      />
       <div class="fiveoo-players">
         <FiveOhOnePlayerCard
           v-for="p in state.players"
@@ -110,6 +118,8 @@ import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useReferenceList } from '../composables/useReferenceList'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatLastUpdated } from '../constants'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 
 const props = defineProps({
   roomCode: { type: String, required: true },
@@ -161,7 +171,7 @@ const winnerName = computed(() =>
 
 // The server's throw history in the shape the shared 501 pieces take (same as pass-and-play's).
 const throws = computed(() => (state.value?.throwHistory || []).map(t => ({
-  player: t.playerName, name: t.entryName, rawValue: t.rawValue, score: t.score, bust: t.bust, resultingTotal: t.resultingTotal
+  player: t.playerName, name: t.entryName || _t('⏱ Tiden ute'), rawValue: t.rawValue, score: t.score, bust: t.bust, resultingTotal: t.resultingTotal
 })))
 
 // name -> the player's own colour (the same one the score squares use)
@@ -185,6 +195,10 @@ const searchResults = computed(() => {
 })
 
 const staleGuard = createStaleGuard()
+
+// The server owns the turn's deadline; when it runs out here, fetch the state - that's what makes the
+// server count the turn as a throw worth 0 and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

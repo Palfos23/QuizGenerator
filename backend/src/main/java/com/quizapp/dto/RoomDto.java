@@ -15,6 +15,9 @@ public class RoomDto {
     private boolean isHost;
     // Bullseye only - lets the lobby show the right round count / rules to everyone, guests included.
     private boolean bullseyePointsMode;
+    private int turnSeconds; // the room's per-turn timer, 0 = off - shown in the lobby
+    public int getTurnSeconds() { return turnSeconds; }
+    public void setTurnSeconds(int turnSeconds) { this.turnSeconds = turnSeconds; }
     public boolean isBullseyePointsMode() { return bullseyePointsMode; }
     public void setBullseyePointsMode(boolean bullseyePointsMode) { this.bullseyePointsMode = bullseyePointsMode; }
 

@@ -43,6 +43,11 @@ public class CreateRoomRequest {
     public void setBullseyePointsMode(Boolean bullseyePointsMode) { this.bullseyePointsMode = bullseyePointsMode; }
 
     // Imposter only - tell the players how many imposters each board hides (off unless ticked).
+    // the optional per-turn timer: 15, 30 or 60 seconds; anything else (or nothing) is off - see TurnTimerService
+    private Integer turnSeconds;
+    public Integer getTurnSeconds() { return turnSeconds; }
+    public void setTurnSeconds(Integer turnSeconds) { this.turnSeconds = turnSeconds; }
+
     private Boolean imposterShowCount;
     public Boolean getImposterShowCount() { return imposterShowCount; }
     public void setImposterShowCount(Boolean imposterShowCount) { this.imposterShowCount = imposterShowCount; }

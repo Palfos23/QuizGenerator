@@ -8,6 +8,14 @@
     <div v-if="error" class="banner error">{{ error }}</div>
 
     <template v-if="state && !state.finished">
+      <TurnTimer
+        v-if="state.turnTimer && !state.roundRevealed"
+        :seconds="state.turnTimer.secondsPerTurn"
+        :deadline="state.turnTimer.deadline"
+        :server-now="state.turnTimer.serverNow"
+        :label="isYourTurn ? $t('Din tur') : currentTurnName"
+        @expire="onTurnExpire"
+      />
       <h1 style="text-align:center; margin:6px 0 20px;">{{ fmt(state.targetValue) }} {{ state.statLabel }}</h1>
 
       <div class="mp-player-row">
@@ -39,7 +47,7 @@
           </div>
           <div v-for="a in state.answersSoFar" :key="a.name" style="display:flex; justify-content:space-between; font-size:0.9rem; padding:2px 0;">
             <span>{{ a.name }}</span>
-            <span style="color:var(--text-dim);">{{ a.guessedName }}</span>
+            <span style="color:var(--text-dim);">{{ a.guessedName || $t('⏱ Tiden ute') }}</span>
           </div>
         </div>
 
@@ -115,6 +123,8 @@ import ScoreSquares from './ScoreSquares.vue'
 import { useRoomChannel, createStaleGuard } from '../composables/useRoomChannel'
 import { useTurnTitleAlert } from '../composables/useTurnTitleAlert'
 import { formatNumber } from '../constants'
+import TurnTimer from './TurnTimer.vue'
+import { onlineTimerExpiry } from '../composables/useTurnTimer'
 
 const props = defineProps({
   roomCode: { type: String, required: true },
@@ -153,7 +163,7 @@ const currentTurnName = computed(() =>
 // already sends them closest first. In the points variant each row also carries its shared place,
 // which is the points it scored.
 const revealResults = computed(() => (state.value?.roundResults || []).map(r => ({
-  key: r.participantId, player: r.name, guess: r.guessedName, statValue: r.statValue, distance: r.distance,
+  key: r.participantId, player: r.name, guess: r.guessedName || _t('⏱ Tiden ute'), statValue: r.statValue, distance: r.distance,
   eliminated: !!r.eliminatedThisRound, placement: state.value?.pointsMode ? r.placement : undefined
 })))
 
@@ -169,6 +179,10 @@ const revealTruth = computed(() => (state.value?.bullseyeAnswers || []).map(e =>
 })))
 
 const staleGuard = createStaleGuard()
+
+// The server owns the turn's deadline; when it runs out here, fetch the state - that's what makes the
+// server pass the turn (no name = a value of 0) and tell the rest of the room.
+const onTurnExpire = onlineTimerExpiry(() => state.value?.turnTimer?.deadline, () => poll())
 
 async function poll() {
   const stillFresh = staleGuard.begin()

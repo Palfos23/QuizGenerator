@@ -79,4 +79,16 @@ public class TensionOnlineStateDto {
     public void setRoundResults(List<TensionRoundResultDto> roundResults) { this.roundResults = roundResults; }
     public boolean isFinished() { return finished; }
     public void setFinished(boolean finished) { this.finished = finished; }
+
+    // the running turn's timer (null: no timer in this room, or nobody on turn) - see TurnTimerService
+    private TurnTimerDto turnTimer;
+    // set when this very request resolved a turn that ran out - the controller then pushes the new state
+    // to the rest of the room, since nobody else's action did
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean turnTimedOut;
+
+    public TurnTimerDto getTurnTimer() { return turnTimer; }
+    public void setTurnTimer(TurnTimerDto turnTimer) { this.turnTimer = turnTimer; }
+    public boolean isTurnTimedOut() { return turnTimedOut; }
+    public void setTurnTimedOut(boolean turnTimedOut) { this.turnTimedOut = turnTimedOut; }
 }

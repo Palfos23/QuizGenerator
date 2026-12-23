@@ -135,7 +135,15 @@
         <template v-else>
           <p class="jb-question" :class="qSize(tile.q)">{{ tile.q || $t('(tom rute)') }}</p>
           <img v-if="tile.image" :src="tile.image" alt="" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }" />
-          <Countdown :key="tileKey" :seconds="state.timerSeconds" />
+          <TurnTimer
+            v-if="state.turnTimer"
+            inline
+            :seconds="state.turnTimer"
+            :running="questionLive"
+            :turn-key="tileKey"
+            @expire="onTurnTimeout"
+          />
+          <Countdown v-else :key="tileKey" :seconds="state.timerSeconds" />
           <p v-if="shown" class="jb-answer">{{ tile.a }}</p>
           <button v-else type="button" class="jb-big" @click="shown = true">{{ $t('Vis svaret') }} <small>{{ $t('(mellomrom)') }}</small></button>
 
@@ -158,6 +166,7 @@
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CategoryBoardSetup from './CategoryBoardSetup.vue'
+import TurnTimer from '../../components/TurnTimer.vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { state, dirty, gameOn, sync, resetAll } from './store'
 import auth from '../../services/auth'
@@ -315,6 +324,21 @@ function mark(team, verdict) {
     score(team, -worth.value, label)
   }
 }
+// the automatic timer runs while the question is up and nobody has it right or the answer shown yet
+const questionLive = computed(() => !!tile.value && (!tile.value.double || doubleReady.value) && !shown.value && !anyOk.value)
+
+// Time's up: the answer is shown. When only one team answers (turns rules, or a double) and the
+// quizmaster hasn't judged them yet, it counts as their wrong answer - with the minus that brings, if
+// the rules take points for a wrong one. With classic rules nobody had answered, so nobody loses anything.
+function onTurnTimeout() {
+  if (!questionLive.value) return
+  if (soloAnswer.value) {
+    const team = byId(answerer.value)
+    if (team && !marks[team.id]) mark(team, 'no')
+  }
+  shown.value = true
+}
+
 function closeTile(used) {
   if (!tile.value) return
   if (used) {

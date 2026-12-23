@@ -30,7 +30,11 @@ public class BullseyeOnlineController {
     @GetMapping("/state")
     public BullseyeOnlineStateDto state(@PathVariable String code, Authentication authentication) {
         GameRoom room = roomService.findByCode(code);
-        return bullseyeOnlineService.getState(room, authentication.getName());
+        BullseyeOnlineStateDto result = bullseyeOnlineService.getState(room, authentication.getName());
+        // this fetch resolved a turn that ran out of time (the per-turn timer) - nobody else's action
+        // did, so this is the one place the rest of the room hears about it
+        if (result.isTurnTimedOut()) roomBroadcastService.broadcastState(code, result);
+        return result;
     }
 
     @PostMapping("/answer")

@@ -30,7 +30,11 @@ public class FlashbackOnlineController {
     @GetMapping("/state")
     public FlashbackOnlineStateDto state(@PathVariable String code, Authentication authentication) {
         GameRoom room = roomService.findByCode(code);
-        return flashbackOnlineService.getState(room, authentication.getName());
+        FlashbackOnlineStateDto result = flashbackOnlineService.getState(room, authentication.getName());
+        // this fetch resolved a turn that ran out of time (the per-turn timer) - nobody else's action
+        // did, so this is the one place the rest of the room hears about it
+        if (result.isTurnTimedOut()) roomBroadcastService.broadcastState(code, result);
+        return result;
     }
 
     @PostMapping("/guess")

@@ -24,6 +24,7 @@ public class GridBattleOnlineService {
     private final GridPlayService gridPlayService;
     private final RoomService roomService;
     private final GamePlayEventService gamePlayEventService;
+    private final TurnTimerService turnTimerService;
 
     public GridBattleOnlineService(GameRoomRepository gameRoomRepository,
                                     GridBattleRoomStateRepository roomStateRepository,
@@ -32,7 +33,9 @@ public class GridBattleOnlineService {
                                     GridRepository gridRepository,
                                     GridPlayService gridPlayService,
                                     RoomService roomService,
-                                    GamePlayEventService gamePlayEventService) {
+                                    GamePlayEventService gamePlayEventService,
+                                    TurnTimerService turnTimerService) {
+        this.turnTimerService = turnTimerService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -216,13 +219,30 @@ public class GridBattleOnlineService {
         if (!dto.isGridComplete()) {
             List<GameRoomParticipant> ordered = room.getParticipants();
             int idx = state.getCurrentTurnParticipantIndex();
+            GameRoomParticipant onTurn = null;
             for (int tries = 0; tries < ordered.size(); tries++) {
                 GameRoomParticipant candidate = ordered.get(idx % ordered.size());
                 if (!eliminatedIds.contains(candidate.getId())) {
                     dto.setCurrentTurnParticipantId(candidate.getId());
+                    onTurn = candidate;
                     break;
                 }
                 idx++;
+            }
+            if (onTurn != null) {
+                // a new key after every guess or skip (a solved tile or a life used), so each turn gets its own deadline
+                int livesUsed = participantStates.stream().mapToInt(GridBattleParticipantState::getLivesUsedThisGrid).sum();
+                String turnKey = "G:" + state.getId() + ":" + state.getCurrentGridIndex() + ":" + solved.size() + ":" + livesUsed
+                        + ":" + onTurn.getId();
+                TurnTimerService.Result timer = turnTimerService.check(room, turnKey);
+                if (timer.expired()) {
+                    // Time's up = a miss, exactly like skipping: the player loses a life and the turn moves on.
+                    recordSkip(room, state, onTurn);
+                    GridBattleStateDto next = getState(room, requestingEmail);
+                    next.setTurnTimedOut(true);
+                    return next;
+                }
+                dto.setTurnTimer(timer.timer());
             }
         }
         return dto;
@@ -290,21 +310,25 @@ public class GridBattleOnlineService {
         GridBattleRoomState state = roomStateRepository.findByRoom_Id(room.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ingen spilltilstand for dette rommet"));
 
-        GridBattleParticipantState myState = participantStateRepository
-                .findByRoomState_IdAndParticipant_Id(state.getId(), me.getId())
+        recordSkip(room, state, me);
+        return getState(room, requestingEmail);
+    }
+
+    // A skipped turn (by hand, or the per-turn timer running out - see getState).
+    private void recordSkip(GameRoom room, GridBattleRoomState state, GameRoomParticipant who) {
+        GridBattleParticipantState theirState = participantStateRepository
+                .findByRoomState_IdAndParticipant_Id(state.getId(), who.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ingen fremgang for deg i dette rommet"));
 
         // Same cost as a wrong guess - passing isn't a free way to stall for time
         // to think without the same strike a bad guess would cost.
-        myState.setLivesUsedThisGrid(myState.getLivesUsedThisGrid() + 1);
-        participantStateRepository.save(myState);
+        theirState.setLivesUsedThisGrid(theirState.getLivesUsedThisGrid() + 1);
+        participantStateRepository.save(theirState);
 
         List<GameRoomParticipant> ordered = room.getParticipants();
-        int myIndex = ordered.indexOf(me);
+        int myIndex = ordered.indexOf(who);
         state.setCurrentTurnParticipantIndex((myIndex + 1) % ordered.size());
         roomStateRepository.save(state);
-
-        return getState(room, requestingEmail);
     }
 
     @Transactional

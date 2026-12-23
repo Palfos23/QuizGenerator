@@ -82,6 +82,7 @@
       <PlayerSetup :players="setupPlayers" :min="2" :max="5" :colors="colorHexes">
         <ChoicePills v-model="numGrids" :label="$t('Antall grids')" :options="[2, 3, 4]" />
         <ChoicePills v-model="gridMode" :label="$t('Hvordan skal gridene velges?')" :options="[{ value: 'random', label: $t('Tilfeldig') }, { value: 'manual', label: $t('Velg selv') }]" />
+        <TurnTimerPicker v-model="turnSeconds" />
         <template #actions>
           <button class="btn btn-secondary" @click="stage = 'modeChoice'">{{ $t('← Tilbake') }}</button>
           <button class="btn btn-primary" :disabled="!allNamed || duplicateNames || checkingPool" @click="goToGridChoice">{{ gridMode === 'manual' ? $t('Velg grids →') : $t('Start spillet') }}</button>
@@ -145,6 +146,7 @@
         </div>
       </div>
 
+      <TurnTimerPicker v-model="onlineTurnSeconds" style="margin-bottom:16px;" />
       <div style="display:flex; gap:12px;">
         <button class="btn btn-secondary" @click="stage = 'onlineChoice'">{{ $t('← Tilbake') }}</button>
         <button class="btn btn-primary" :disabled="creatingRoom || !onlineDisplayName.trim() || (onlineGridMode === 'manual' && onlineChosenGrids.length !== onlineNumGrids)" @click="createOnlineRoom">
@@ -172,6 +174,7 @@
 
     <template v-else-if="stage === 'onlineLobby'">
       <h1>{{ $t('Rom') }} {{ onlineRoom?.roomCode }}</h1>
+      <p v-if="onlineRoom?.turnSeconds" class="picker-hint" style="margin:-4px 0 8px;">⏱ {{ $t('Timer per tur: {0} s', [onlineRoom.turnSeconds]) }}</p>
       <p class="page-subtitle">{{ $t('Del denne koden med vennene dine. Alle må bli med før verten starter.') }}</p>
       <div v-if="error" class="banner error">{{ error }}</div>
 
@@ -256,6 +259,7 @@
       :grids="gameGrids"
       :num-grids="gameNumGrids"
       :players="setupPlayers"
+      :turn-seconds="turnSeconds"
       @game-over="onGameOver"
     />
 
@@ -292,6 +296,8 @@
 <script setup>
 import PlayerSetup from '../components/PlayerSetup.vue'
 import ChoicePills from '../components/ChoicePills.vue'
+import TurnTimerPicker from '../components/TurnTimerPicker.vue'
+import { normalizeTurnTimer } from '../composables/useTurnTimer'
 import GameFinalResult from '../components/GameFinalResult.vue'
 import TipsModal from '../components/TipsModal.vue'
 import { getTips } from '../content/tips'
@@ -348,6 +354,7 @@ function resumePassAndPlay() {
   }
   setupPlayers.length = 0
   saved.players.forEach(p => setupPlayers.push(p))
+  turnSeconds.value = normalizeTurnTimer(saved.turnSeconds)
   lastGameWasOnline.value = false
   stage.value = 'game'
 }
@@ -416,7 +423,7 @@ async function goToGridChoice() {
     gameMode.value = 'random'
     gameNumGrids.value = numGrids.value
     gameGrids.value = []
-    passAndPlayState.save('grid-battle', { mode: 'random', numGrids: numGrids.value, players: [...setupPlayers] })
+    passAndPlayState.save('grid-battle', { mode: 'random', turnSeconds: turnSeconds.value, numGrids: numGrids.value, players: [...setupPlayers] })
     savedPassAndPlay.value = passAndPlayState.load('grid-battle')
     stage.value = 'game'
   } else {
@@ -440,7 +447,7 @@ function toggleChosen(g) {
 function startGame() {
   gameMode.value = 'manual'
   gameGrids.value = chosenGrids.value
-  passAndPlayState.save('grid-battle', { mode: 'manual', gameGrids: gameGrids.value, players: [...setupPlayers] })
+  passAndPlayState.save('grid-battle', { mode: 'manual', turnSeconds: turnSeconds.value, gameGrids: gameGrids.value, players: [...setupPlayers] })
   savedPassAndPlay.value = passAndPlayState.load('grid-battle')
   stage.value = 'game'
 }
@@ -470,7 +477,9 @@ function resetGame() {
 
 // --- Online multiplayer ---
 const onlineNumGrids = ref(2)
+const turnSeconds = ref(0) // per-turn timer (pass-and-play), 0 = off
 const onlineDisplayName = ref(auth.state.displayName || '')
+const onlineTurnSeconds = ref(0) // the room's per-turn timer, 0 = off - the server owns each turn's deadline
 const lastGameWasOnline = ref(false)
 const onlineGridMode = ref('random')
 const onlineChosenGrids = ref([])
@@ -537,7 +546,8 @@ async function createOnlineRoom() {
     const payload = {
       gameType: 'GRID_BATTLE',
       displayName: onlineDisplayName.value.trim(),
-      color: pickUnusedColor()
+      color: pickUnusedColor(),
+      turnSeconds: onlineTurnSeconds.value
     }
     if (onlineGridMode.value === 'manual') {
       payload.gridIds = onlineChosenGrids.value

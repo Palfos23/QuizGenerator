@@ -49,6 +49,8 @@
         <label class="jbs-field jbs-grow"><span>{{ $t('Navn på brettet') }}</span><input v-model="state.title" type="text" maxlength="80" :placeholder="$t('F.eks. Julequizen')" /></label>
         <label class="jbs-field"><span>{{ $t('Nedtelling (sekunder)') }}</span><input v-model.number="state.timerSeconds" type="number" min="5" max="300" /></label>
       </div>
+      <TurnTimerPicker v-model="state.turnTimer" style="margin:12px 0;" />
+      <p class="picker-hint" style="margin:-6px 0 12px;">{{ $t('Med timer per tur starter nedtellingen av seg selv når spørsmålet vises. Er tiden ute, vises svaret - og svarer bare ett lag, teller det som feil svar.') }}</p>
 
       <fieldset class="jbs-rules">
         <legend>{{ $t('Regler') }}</legend>
@@ -177,6 +179,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../services/api'
 import BoardImageField from './BoardImageField.vue'
+import TurnTimerPicker from '../../components/TurnTimerPicker.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
 import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, currentBoard, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'

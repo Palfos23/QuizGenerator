@@ -26,6 +26,7 @@ public class ImposterOnlineService {
     private final ImposterGridPlayService imposterGridPlayService;
     private final RoomService roomService;
     private final GamePlayEventService gamePlayEventService;
+    private final TurnTimerService turnTimerService;
 
     public ImposterOnlineService(GameRoomRepository gameRoomRepository,
                                   ImposterRoomStateRepository roomStateRepository,
@@ -35,7 +36,9 @@ public class ImposterOnlineService {
                                   ImposterTileRepository imposterTileRepository,
                                   ImposterGridPlayService imposterGridPlayService,
                                   RoomService roomService,
-                                  GamePlayEventService gamePlayEventService) {
+                                  GamePlayEventService gamePlayEventService,
+                                  TurnTimerService turnTimerService) {
+        this.turnTimerService = turnTimerService;
         this.gameRoomRepository = gameRoomRepository;
         this.roomStateRepository = roomStateRepository;
         this.participantStateRepository = participantStateRepository;
@@ -220,7 +223,30 @@ public class ImposterOnlineService {
         dto.setBoardComplete(allFlipped || onlyImpostersRemain);
 
         if (!dto.isBoardComplete()) {
-            dto.setCurrentTurnParticipantId(resolveCurrentTurnParticipantId(state, room.getParticipants()));
+            Long onTurnId = resolveCurrentTurnParticipantId(state, room.getParticipants());
+            dto.setCurrentTurnParticipantId(onTurnId);
+            GameRoomParticipant onTurn = room.getParticipants().stream()
+                    .filter(p -> p.getId().equals(onTurnId)).findFirst().orElse(null);
+            if (onTurn != null) {
+                String turnKey = "I:" + state.getId() + ":" + state.getCurrentGridIndex() + ":" + flips.size() + ":" + onTurnId;
+                TurnTimerService.Result timer = turnTimerService.check(room, turnKey);
+                if (timer.expired()) {
+                    // Time's up = the turn can't just be skipped (not flipping is the safe move in this
+                    // game), so a random tile that's still face down is flipped for that player -
+                    // imposter or not, it counts as theirs.
+                    List<ImposterTile> faceDown = tiles.stream()
+                            .filter(t -> !flipByTileId.containsKey(t.getId()))
+                            .collect(Collectors.toList());
+                    if (!faceDown.isEmpty()) {
+                        ImposterTile pick = faceDown.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(faceDown.size()));
+                        recordFlip(room, state, onTurn, pick);
+                        ImposterOnlineStateDto next = getState(room, requestingEmail);
+                        next.setTurnTimedOut(true);
+                        return next;
+                    }
+                }
+                dto.setTurnTimer(timer.timer());
+            }
         }
         return dto;
     }
@@ -282,26 +308,31 @@ public class ImposterOnlineService {
         ImposterTile tile = imposterTileRepository.findById(tileId)
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ikke rute med id " + tileId));
 
+        recordFlip(room, state, me, tile);
+        return getState(room, requestingEmail);
+    }
+
+    // A tile turned by `who` (by hand, or for them when their time ran out - see getState): an imposter
+    // counts against them, and the turn passes to the next seat.
+    private void recordFlip(GameRoom room, ImposterRoomState state, GameRoomParticipant who, ImposterTile tile) {
         ImposterFlippedTile flip = new ImposterFlippedTile();
         flip.setRoomState(state);
-        flip.setTileId(tileId);
-        flip.setFlippedBy(me);
+        flip.setTileId(tile.getId());
+        flip.setFlippedBy(who);
         flippedTileRepository.save(flip);
 
         if (tile.isImposter()) {
-            ImposterParticipantState myState = participantStateRepository
-                    .findByRoomState_IdAndParticipant_Id(state.getId(), me.getId())
+            ImposterParticipantState theirState = participantStateRepository
+                    .findByRoomState_IdAndParticipant_Id(state.getId(), who.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Fant ingen fremgang for deg i dette rommet"));
-            myState.setTotalScore(myState.getTotalScore() + 1);
-            participantStateRepository.save(myState);
+            theirState.setTotalScore(theirState.getTotalScore() + 1);
+            participantStateRepository.save(theirState);
         }
 
         List<GameRoomParticipant> ordered = room.getParticipants();
-        int myIndex = ordered.indexOf(me);
+        int myIndex = ordered.indexOf(who);
         state.setCurrentTurnParticipantId(ordered.get((myIndex + 1) % ordered.size()).getId());
         roomStateRepository.save(state);
-
-        return getState(room, requestingEmail);
     }
 
     @Transactional(readOnly = true)
