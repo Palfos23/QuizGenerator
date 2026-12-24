@@ -11,6 +11,9 @@ const BASE_ID = 'cobalt' // the light palette that lives in :root, so it is the 
 // swatch = [page, primary, accent, secondary], drawn on the switcher so each dot previews its own palette
 export const PALETTES = [
   { id: 'umber', name: 'Brass & Umber', swatch: ['#14100d', '#d9a066', '#8fb39a', '#e0623e'], themeColor: '#14100d' },
+  { id: 'espresso', name: 'Espresso', swatch: ['#1a1411', '#e08a4f', '#e7b3a8', '#8fb39a'], themeColor: '#1a1411' },
+  { id: 'lava', name: 'Lava', swatch: ['#160f0b', '#ff6a1f', '#2ee6d6', '#ffd23f'], themeColor: '#160f0b' },
+  { id: 'cherry', name: 'Kirsebær', swatch: ['#1a0f12', '#ff3d6e', '#ffc94d', '#b48cff'], themeColor: '#1a0f12' },
   { id: BASE_ID, name: 'Cream & Cobalt', swatch: ['#eeefe9', '#1d4aff', '#f54e00', '#f9bd2b'], themeColor: '#eeefe9' },
   { id: 'blurple', name: 'Blurple', swatch: ['#14152b', '#5865f2', '#eb459e', '#fee75c'], themeColor: '#14152b' },
   { id: 'rausch', name: 'Rausch & Babu', swatch: ['#f6f4f1', '#e31c5f', '#fc642d', '#00a699'], themeColor: '#f6f4f1' },

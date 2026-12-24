@@ -195,6 +195,129 @@
   html[data-palette="umber"] { color-scheme: dark; }
 }
 
+/* Espresso: kobber og rosé - en varmere, roligere søster av Brass & Umber */
+@media screen {
+  :root[data-palette="espresso"] {
+    --ink: #1a1411;
+    --ink-raised: #261d18;
+    --primary: #e08a4f;
+    --primary-hover: #eba574;
+    --primary-rgb: 224 138 79;
+    --on-primary: #2a1306;
+    --stone: #7f6a5c;
+    --gold: #e7b3a8;
+    --on-accent: #3a1712;
+    --coral: #ff5d73;
+    --teal: #5fd39a;
+    --violet: #8fb39a;
+    --text: #f3e6dc;
+    --text-dim: #bba595;
+    --rule: #3d2f27;
+    --fg-rgb: 243 230 220;
+    --paper-rgb: 38 29 24;
+    --page-rgb: 26 20 17;
+    --gold-rgb: 231 179 168;
+    --teal-rgb: 95 211 154;
+    --coral-rgb: 255 93 115;
+    --violet-rgb: 143 179 154;
+    --field-bg: #120d0a;
+    --pitch-text: #f3e6dc;
+    --teal-ink: #96e6bd;
+    --coral-ink: #ff93a1;
+    --amber-ink: #cdbba8;
+    --amber-rgb: 205 187 168;
+    --violet-ink: #b5d1bd;
+    --gold-ink: #f0cbc3;
+    --pitch-a: #2f5a3a;
+    --pitch-b: #285032;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  }
+  html[data-palette="espresso"] { color-scheme: dark; }
+}
+
+/* Lava: glødende oransje og turkis på nesten svart brunt */
+@media screen {
+  :root[data-palette="lava"] {
+    --ink: #160f0b;
+    --ink-raised: #231812;
+    --primary: #ff6a1f;
+    --primary-hover: #ff8a4d;
+    --primary-rgb: 255 106 31;
+    --on-primary: #2b0e00;
+    --stone: #7d6555;
+    --gold: #2ee6d6;
+    --on-accent: #003a35;
+    --coral: #ff5d73;
+    --teal: #5fd39a;
+    --violet: #ffd23f;
+    --text: #f5e8dc;
+    --text-dim: #bfa592;
+    --rule: #3d2a1f;
+    --fg-rgb: 245 232 220;
+    --paper-rgb: 35 24 18;
+    --page-rgb: 22 15 11;
+    --gold-rgb: 46 230 214;
+    --teal-rgb: 95 211 154;
+    --coral-rgb: 255 93 115;
+    --violet-rgb: 255 210 63;
+    --field-bg: #100a07;
+    --pitch-text: #f5e8dc;
+    --teal-ink: #96e6bd;
+    --coral-ink: #ff93a1;
+    --amber-ink: #cdb8a6;
+    --amber-rgb: 205 184 166;
+    --violet-ink: #ffe07a;
+    --gold-ink: #7ff0e6;
+    --pitch-a: #2f5a3a;
+    --pitch-b: #285032;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  }
+  html[data-palette="lava"] { color-scheme: dark; }
+}
+
+/* Kirsebær: kirsebærrød og gull på mørk vinrød - feil svar er oransje så de ikke forveksles med knappene */
+@media screen {
+  :root[data-palette="cherry"] {
+    --ink: #1a0f12;
+    --ink-raised: #26161a;
+    --primary: #ff3d6e;
+    --primary-hover: #ff6a8f;
+    --primary-rgb: 255 61 110;
+    --on-primary: #2e0612;
+    --stone: #7d5a61;
+    --gold: #ffc94d;
+    --on-accent: #2a1d00;
+    --coral: #ff8a5c;
+    --teal: #4fd1c5;
+    --violet: #b48cff;
+    --text: #f6e6e4;
+    --text-dim: #c4a3a6;
+    --rule: #3f242a;
+    --fg-rgb: 246 230 228;
+    --paper-rgb: 38 22 26;
+    --page-rgb: 26 15 18;
+    --gold-rgb: 255 201 77;
+    --teal-rgb: 79 209 197;
+    --coral-rgb: 255 138 92;
+    --violet-rgb: 180 140 255;
+    --field-bg: #12090b;
+    --pitch-text: #f6e6e4;
+    --teal-ink: #8ee8df;
+    --coral-ink: #ffb08f;
+    --amber-ink: #d6bcbf;
+    --amber-rgb: 214 188 191;
+    --violet-ink: #d3bbff;
+    --gold-ink: #ffdc85;
+    --pitch-a: #2f5a3a;
+    --pitch-b: #285032;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  }
+  html[data-palette="cherry"] { color-scheme: dark; }
+}
+
 /* Monocle */
 :root[data-palette="monocle"] {
   --ink: #f0e9d8;
