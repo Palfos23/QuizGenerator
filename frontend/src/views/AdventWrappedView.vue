@@ -68,6 +68,15 @@
             <span class="adv-row-name">{{ p.name }}</span>
             <span class="adv-row-points">{{ p.points }}</span>
           </div>
+          <!-- the extra prize: one random participant outside the top three -->
+          <div v-if="w.draw" class="adv-row adv-row--draw" :class="{ 'is-you': w.draw.you }">
+            <span class="adv-row-rank"><AppIcon name="dice" /></span>
+            <span class="adv-row-name">
+              {{ w.draw.name || $t('En deltaker som ikke vises på topplista') }}<small v-if="w.draw.you"> ({{ $t('deg') }})</small>
+              <small class="adv-row-sub">{{ $t('Trukket tilfeldig blant {0} deltakere.', [w.draw.participants]) }}</small>
+            </span>
+            <span class="adv-row-prize">{{ $t('{0} Flax-lodd¦{0} Flax-lodd', [1]) }}</span>
+          </div>
           <div class="adv-row adv-row--gm">
             <span class="adv-row-rank"><AppIcon name="crown" /></span>
             <span class="adv-row-name">{{ $t('Spillmesteren') }}</span>
@@ -147,4 +156,8 @@ async function share() {
 .adv-row-name { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 600; overflow-wrap: anywhere; }
 .adv-row-points { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; }
 .adv-row--gm { border-top: 1px solid var(--rule); color: var(--text-dim); }
+.adv-row--draw { border-top: 1px dashed var(--rule); }
+.adv-row--draw .adv-row-rank { color: var(--gold); }
+.adv-row-sub { display: block; font-family: var(--font-body); font-weight: 400; font-size: 0.78rem; color: var(--text-dim); }
+.adv-row-prize { font-size: 0.85rem; color: var(--gold-ink); white-space: nowrap; }
 </style>

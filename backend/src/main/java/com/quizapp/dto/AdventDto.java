@@ -96,7 +96,7 @@ public final class AdventDto {
     public record WrappedDto(int year, int totalPoints, Integer rank, int participants, int daysPlayed, int daysTotal,
                              BestDayDto bestDay, int bestStreak, int syncPercent, int matchesTotal, int jokersUsed,
                              int jokerBonusPoints, int risksTaken, int risksWon, int wildcardHits, int perfectDays,
-                             int gamemasterPoints, List<StandingDto> podium) {}
+                             int gamemasterPoints, List<StandingDto> podium, DrawDto draw) {}
 
     // ---------------------------------------------------------------- admin
 

@@ -680,6 +680,6 @@ public class AdventService {
         List<StandingDto> podium = all.stream().filter(p -> p.rank() <= 3).limit(5).collect(Collectors.toList());
         return new WrappedDto(s.year, m.total, rank, all.size(), m.results.size(), daysTotal, best, m.bestStreak,
                 percent(matchesTotal, hiddenTotal), matchesTotal, m.jokersUsed, jokerBonus, risksTaken, risksWon, wildcardHits,
-                perfect, gm, podium);
+                perfect, gm, podium, draw(s.year, myId));
     }
 }
