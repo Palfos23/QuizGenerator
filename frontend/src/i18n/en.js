@@ -1,5 +1,10 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Trukket tidligere: {0}.": "Drawn before: {0}.",
+  "Trekker…": "Drawing…",
+  "Trekk på nytt": "Draw again",
+  "Trekke en ny vinner? {0} kan ikke trekkes igjen, og alle ser den nye vinneren med en gang.": "Draw a new winner? {0} can't be drawn again, and everyone sees the new winner right away.",
+  "Kunne ikke trekke på nytt.": "Couldn't draw again.",
   "I tillegg trekkes én tilfeldig deltaker utenom topp 3 som vinner 1 Flax-lodd.": "On top of that, one random participant outside the top 3 wins 1 Flax ticket.",
   "trekkes blant de andre deltakerne": "drawn among the other participants",
   "Trekningen av 1 Flax-lodd": "The draw for 1 Flax ticket",

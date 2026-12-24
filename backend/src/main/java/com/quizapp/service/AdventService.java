@@ -302,6 +302,11 @@ public class AdventService {
         return drawService.winner(year, () -> podium(load(year, clock.realToday())));
     }
 
+    /** The game master's "draw again" (see AdventDrawService#redraw). */
+    Optional<AdventDraw> redrawWinner(int year) {
+        return drawService.redraw(year, () -> podium(load(year, clock.realToday())));
+    }
+
     /** Everyone placed 1st-3rd on points (ties included), whether or not their name is shown on the leaderboard. */
     static Set<Long> podium(Season s) {
         Map<Long, Integer> totals = new HashMap<>();

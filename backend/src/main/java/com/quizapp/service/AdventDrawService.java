@@ -1,5 +1,6 @@
 package com.quizapp.service;
 
+import com.quizapp.config.RequestLang;
 import com.quizapp.model.AdventDay;
 import com.quizapp.model.AdventDraw;
 import com.quizapp.model.AdventEntry;
@@ -16,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.SecureRandom;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -67,11 +69,7 @@ public class AdventDrawService {
         LocalDate realToday = clock.realToday();
         if (!realToday.isAfter(AdventService.doorDate(year, AdventService.DOORS))) return Optional.empty();
 
-        List<Long> dayIds = days.findBySeasonYearOrderByDayNumberAsc(year).stream().map(AdventDay::getId).toList();
-        Set<Long> left = podium.get();
-        List<Long> players = dayIds.isEmpty() ? List.of()
-                : entries.findByDayIdIn(dayIds).stream().map(AdventEntry::getUserId).distinct()
-                        .filter(id -> !left.contains(id)).sorted().toList();
+        List<Long> players = eligible(year, podium.get());
         if (players.isEmpty()) return Optional.empty();
 
         Long picked = players.get(random.nextInt(players.size()));
@@ -83,5 +81,33 @@ public class AdventDrawService {
         } catch (DataIntegrityViolationException e) {
             return draws.findById(year); // someone else drew a moment ago - theirs stands
         }
+    }
+
+    /**
+     * The game master's "draw again": a new winner among the same players, leaving out the podium and everyone who has
+     * already been drawn this season. Run inside the caller's transaction. Draws normally if nobody has been yet.
+     */
+    public Optional<AdventDraw> redraw(int year, Supplier<Set<Long>> podium) {
+        AdventDraw current = draws.findById(year).orElse(null);
+        if (current == null) return winner(year, podium);
+        Set<Long> out = new HashSet<>(podium.get());
+        out.add(current.getUserId());
+        out.addAll(current.getPreviousWinnerIds());
+        List<Long> players = eligible(year, out);
+        if (players.isEmpty()) {
+            throw new IllegalStateException(RequestLang.t("Det er ingen andre deltakere å trekke blant.", "There are no other participants to draw from."));
+        }
+        Long picked = players.get(random.nextInt(players.size()));
+        log.info("Advent {}: drew again - user {} replaces {} ({} in the draw)", year, picked, current.getUserId(), players.size());
+        current.redrawTo(picked, players.size());
+        return Optional.of(draws.save(current));
+    }
+
+    /** Everyone who answered at least one door that season, minus those left out, in a fixed order. */
+    private List<Long> eligible(int year, Set<Long> leftOut) {
+        List<Long> dayIds = days.findBySeasonYearOrderByDayNumberAsc(year).stream().map(AdventDay::getId).toList();
+        return dayIds.isEmpty() ? List.of()
+                : entries.findByDayIdIn(dayIds).stream().map(AdventEntry::getUserId).distinct()
+                        .filter(id -> !leftOut.contains(id)).sorted().toList();
     }
 }

@@ -21,6 +21,12 @@ public class AdminAdventController {
         return adminService.season();
     }
 
+    /** Draw the extra prize again, leaving out everyone drawn before (and the top three). */
+    @PostMapping("/draw/redraw")
+    public AdminSeasonDto redraw() {
+        return adminService.redraw();
+    }
+
     @GetMapping("/days/{day}")
     public AdminDayDto day(@PathVariable int day) {
         return adminService.day(day);

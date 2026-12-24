@@ -12,8 +12,17 @@
     <template v-else-if="season">
       <!-- the extra prize, drawn once the last door has closed: real name and e-mail, so the prize can be handed out -->
       <section v-if="season.draw" class="dq-card adm-draw">
-        <strong>{{ $t('Trukket vinner av 1 Flax-lodd') }}:</strong> {{ season.draw.name }} · <a :href="'mailto:' + season.draw.email">{{ season.draw.email }}</a>
-        <small>{{ $t('Trukket tilfeldig blant {0} deltakere.', [season.draw.participants]) }}</small>
+        <div class="adm-draw-text">
+          <strong>{{ $t('Trukket vinner av 1 Flax-lodd') }}:</strong> {{ season.draw.name }} · <a :href="'mailto:' + season.draw.email">{{ season.draw.email }}</a>
+          <small>
+            {{ $t('Trukket tilfeldig blant {0} deltakere.', [season.draw.participants]) }}
+            <template v-if="season.draw.previous.length">{{ $t('Trukket tidligere: {0}.', [season.draw.previous.join(', ')]) }}</template>
+          </small>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" :disabled="redrawing" @click="redraw">
+          {{ redrawing ? $t('Trekker…') : $t('Trekk på nytt') }}
+        </button>
+        <p v-if="redrawError" class="adm-draw-error">{{ redrawError }}</p>
       </section>
       <!-- players asking to change answers they already sent in: only today's door can still be changed -->
       <section v-if="changes.length" class="dq-card adm-changes">
@@ -289,6 +298,22 @@ import { loadAdminOverview } from '../services/adminOverview'
 import AppIcon from './AppIcon.vue'
 
 const season = ref(null)
+
+// "Trekk på nytt": a new winner of the extra prize; the current one and the top three can't be drawn
+const redrawing = ref(false)
+const redrawError = ref('')
+async function redraw() {
+  if (!confirm(_t('Trekke en ny vinner? {0} kan ikke trekkes igjen, og alle ser den nye vinneren med en gang.', [season.value.draw.name]))) return
+  redrawing.value = true
+  redrawError.value = ''
+  try {
+    season.value = await api.adminRedrawAdvent()
+  } catch (e) {
+    redrawError.value = e.response?.data?.message || _t('Kunne ikke trekke på nytt.')
+  } finally {
+    redrawing.value = false
+  }
+}
 const selected = ref(null)
 const day = ref(null)
 const review = ref(null)
@@ -664,8 +689,10 @@ async function approve(approved) {
 </script>
 
 <style scoped>
-.adm-draw { margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; border: 1px solid rgb(var(--gold-rgb) / 0.4); }
-.adm-draw small { color: var(--text-dim); }
+.adm-draw { margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; border: 1px solid rgb(var(--gold-rgb) / 0.4); }
+.adm-draw-text { flex: 1; min-width: 0; }
+.adm-draw small { display: block; color: var(--text-dim); margin-top: 2px; }
+.adm-draw-error { flex-basis: 100%; margin: 0; color: var(--coral); font-size: 0.85rem; }
 .adm-changes { margin-bottom: 18px; border: 1px solid rgb(var(--gold-rgb) / 0.4); }
 .adm-changes-title { margin: 0; font-size: 1.1rem; }
 .adm-changes-sub { margin: 4px 0 10px; color: var(--text-dim); font-size: 0.9rem; }

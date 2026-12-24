@@ -92,10 +92,27 @@ public class AdventAdminService {
                     d == null ? null : d.getType().name(), d == null ? 0 : entryCounts.getOrDefault(d.getId(), 0L),
                     d != null && d.isApproved(), date.isBefore(today), d == null ? 0 : openComplaints.getOrDefault(d.getId(), 0L)));
         }
-        AdminDrawDto draw = adventService.drawWinner(year)
-                .flatMap(d -> userRepository.findById(d.getUserId()).map(u -> new AdminDrawDto(u.getName(), u.getEmail(), d.getParticipants())))
-                .orElse(null);
+        AdminDrawDto draw = adventService.drawWinner(year).map(this::adminDraw).orElse(null);
         return new AdminSeasonDto(year, today, rows, draw);
+    }
+
+    private AdminDrawDto adminDraw(com.quizapp.model.AdventDraw d) {
+        List<String> previous = d.getPreviousWinnerIds().stream()
+                .map(id -> userRepository.findById(id).map(u -> u.getName()).orElse("?")).toList();
+        return userRepository.findById(d.getUserId())
+                .map(u -> new AdminDrawDto(u.getName(), u.getEmail(), d.getParticipants(), previous)).orElse(null);
+    }
+
+    /** "Trekk på nytt": a new random winner, leaving out the top three and everyone drawn before. */
+    @Transactional
+    public AdminSeasonDto redraw() {
+        LocalDate today = clock.today();
+        int year = AdventService.seasonYear(today);
+        if (adventService.drawWinner(year).isEmpty()) {
+            throw new IllegalStateException(com.quizapp.config.RequestLang.t("Trekningen skjer når siste luke er stengt.", "The draw happens once the last door has closed."));
+        }
+        adventService.redrawWinner(year);
+        return season(today);
     }
 
     @Transactional(readOnly = true)

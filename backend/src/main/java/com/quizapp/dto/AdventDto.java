@@ -106,7 +106,7 @@ public final class AdventDto {
     public record AdminSeasonDto(int year, LocalDate today, List<AdminDayRowDto> days, AdminDrawDto draw) {}
 
     /** For the game master, who hands out the prize: the drawn winner's real name and e-mail, hidden or not. */
-    public record AdminDrawDto(String name, String email, int participants) {}
+    public record AdminDrawDto(String name, String email, int participants, List<String> previous) {}
 
     public record AdminDayDto(int day, LocalDate date, String category, String type, List<String> answers,
                               Integer wildcardIndex, long entries, boolean approved, boolean closed, boolean locked,

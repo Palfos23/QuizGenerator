@@ -102,4 +102,23 @@ class AdventDrawServiceTest {
         assertThat(AdventService.podium(java.util.Map.of(1L, 10))).containsExactly(1L);
         assertThat(AdventService.podium(java.util.Map.of())).isEmpty();
     }
+
+    @Test
+    void drawingAgainLeavesOutThePodiumAndEveryEarlierWinner() {
+        players(1L, 2L, 3L, 4L, 5L);
+        when(draws.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        AdventDraw current = new AdventDraw(2026, 4L, 2);
+        when(draws.findById(2026)).thenReturn(Optional.of(current));
+        AdventDrawService svc = service("2026-12-25T08:00:00Z");
+
+        AdventDraw again = svc.redraw(2026, () -> Set.of(1L, 2L, 3L)).orElseThrow();
+        assertThat(again.getUserId()).isEqualTo(5L);
+        assertThat(again.getPreviousWinnerIds()).containsExactly(4L);
+        assertThat(again.getParticipants()).isEqualTo(1);
+
+        // nobody left: the podium, 4 and 5 are all out
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> svc.redraw(2026, () -> Set.of(1L, 2L, 3L)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(current.getUserId()).isEqualTo(5L);
+    }
 }

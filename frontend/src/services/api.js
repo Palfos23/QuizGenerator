@@ -850,6 +850,10 @@ export default {
   adminGetAdventSeason() {
     return client.get('/admin/advent').then(r => r.data)
   },
+  // draw the extra prize again, leaving out everyone drawn before - returns the season with the new winner
+  adminRedrawAdvent() {
+    return client.post('/admin/advent/draw/redraw').then(r => r.data)
+  },
   adminGetAdventTest() {
     return client.get('/admin/advent/test').then(r => r.data)
   },
