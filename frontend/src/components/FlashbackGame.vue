@@ -166,10 +166,16 @@ function colorOf(name) {
   return props.players.find(p => p.name === name)?.color || 'var(--border)'
 }
 
+// "Kari", "Kari og Ola", "Kari, Ola og Per"
+function joinNames(names) {
+  if (names.length <= 1) return names.join('')
+  return _t('{0} og {1}', [names.slice(0, -1).join(', '), names[names.length - 1]])
+}
+
 const resultLabel = computed(() => {
-  const names = roundWinners.value.join(_t('og'))
+  const names = joinNames(roundWinners.value)
   if (wasExactMatch.value) {
-    return roundWinners.value.length > 1 ? _t('🎯 {0} traff begge!', [names]) : _t('🎯 {0} traff!', [names])
+    return roundWinners.value.length === 2 ? _t('🎯 {0} traff begge!', [names]) : _t('🎯 {0} traff!', [names])
   }
   if (roundWinners.value.length > 1) return _t('Ingen traff helt riktig - {0} var like nær', [names])
   if (roundWinners.value.length === 1) return _t('Ingen traff helt riktig - {0} var nærmest', [names])

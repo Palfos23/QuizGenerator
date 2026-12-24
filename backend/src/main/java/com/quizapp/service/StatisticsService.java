@@ -63,6 +63,8 @@ public class StatisticsService {
     private final GridAttemptRepository gridAttemptRepository;
     @org.springframework.beans.factory.annotation.Autowired
     private com.quizapp.repository.WeeklyGridSlotRepository weeklyGridSlotRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.quizapp.repository.WeeklyLineupSlotRepository weeklyLineupSlotRepository;
     private final LineupRepository lineupRepository;
     private final ImposterGridRepository imposterGridRepository;
     private final BullseyeQuestionRepository bullseyeQuestionRepository;
@@ -259,21 +261,27 @@ public class StatisticsService {
     }
 
     private List<WeeklyGridStat> weeklyLineupStats() {
-        LocalDate today = LocalDate.now();
-        List<LineupSummaryProjection> active = lineupRepository.findSummariesByWeekStartDateLessThanEqual(today).stream()
-                .filter(l -> !today.isAfter(l.getWeekStartDate().plusDays(6)))
-                .collect(Collectors.toList());
+        // This week's board (WeeklyLineupSlot) - read only, the statistics page never draws a week itself.
+        com.quizapp.model.WeeklyLineupSlot slot = weeklyLineupSlotRepository
+                .findByWeekStartDate(WeeklyGridScheduleService.currentWeek()).orElse(null);
+        if (slot == null) return new ArrayList<>();
+        List<LocalDate> lineupWeeks = weeklyLineupSlotRepository.findByLineup_Id(slot.getLineup().getId()).stream()
+                .map(com.quizapp.model.WeeklyLineupSlot::getWeekStartDate).collect(Collectors.toList());
+        List<LineupSummaryProjection> active = lineupRepository.findSummariesByIdIn(List.of(slot.getLineup().getId()));
 
         List<WeeklyGridStat> out = new ArrayList<>();
         for (LineupSummaryProjection l : active) {
             List<Integer> scores = lineupAttemptRepository.findByLineup_Id(l.getId()).stream()
                     .filter(LineupAttempt::isCompleted)
+                    // A board can have run before - only this week's attempts count.
+                    .filter(a -> slot.getWeekStartDate().equals(
+                            WeeklyGridScheduleService.weekOfAttempt(lineupWeeks, a.getCreatedAt())))
                     .map(a -> a.getSolvedEntryIds().size())
                     .collect(Collectors.toList());
             int players = scores.size();
             double average = players == 0 ? 0 : scores.stream().mapToInt(Integer::intValue).average().orElse(0);
             out.add(new WeeklyGridStat(l.getId(), l.getTitle(), l.getOpponentName() == null || l.getOpponentName().isBlank() ? l.getTeamName() : l.getTeamName() + " vs " + l.getOpponentName(),
-                    l.getWeekStartDate(), l.getEntryCount().intValue(), players, average,
+                    slot.getWeekStartDate(), l.getEntryCount().intValue(), players, average,
                     scores.stream().mapToInt(Integer::intValue).min().orElse(0),
                     scores.stream().mapToInt(Integer::intValue).max().orElse(0)));
         }

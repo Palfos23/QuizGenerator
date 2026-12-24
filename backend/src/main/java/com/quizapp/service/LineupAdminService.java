@@ -34,6 +34,9 @@ public class LineupAdminService {
     private final AthletePoolRepository athletePoolRepository;
     private final AthleteService athleteService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private WeeklyLineupScheduleService weeklyLineupScheduleService;
+
     public LineupAdminService(LineupRepository lineupRepository, AthleteRepository athleteRepository,
                                AthletePoolRepository athletePoolRepository, AthleteService athleteService) {
         this.lineupRepository = lineupRepository;
@@ -44,12 +47,21 @@ public class LineupAdminService {
 
     @Transactional(readOnly = true)
     public List<LineupSummaryDto> findAll() {
+        // Boards have no date of their own any more - where each one stands in the weekly pool comes from
+        // WeeklyLineupSlot instead (see WeeklyLineupScheduleService).
+        LocalDate currentWeek = WeeklyGridScheduleService.currentWeek();
+        java.util.Map<Long, List<LocalDate>> usesByLineup = weeklyLineupScheduleService.usesByLineup();
         return lineupRepository.findAll().stream()
-                .sorted((a, b) -> b.getWeekStartDate().compareTo(a.getWeekStartDate()))
+                .sorted(java.util.Comparator.comparing(Lineup::getId).reversed())
                 .map(l -> {
                     LineupSummaryDto dto = new LineupSummaryDto(l.getId(), l.getTitle(), l.getCompetition(),
                             l.getTeamName(), l.getOpponentName(), l.getScoreFor(), l.getScoreAgainst(),
-                            l.getMatchDate(), l.getWeekStartDate(), l.getFormation());
+                            l.getMatchDate(), null, l.getFormation());
+                    List<LocalDate> uses = usesByLineup.getOrDefault(l.getId(), List.of());
+                    List<LocalDate> past = uses.stream().filter(d -> d.isBefore(currentWeek)).sorted().toList();
+                    dto.setTimesUsed(past.size());
+                    dto.setLastUsedWeek(past.isEmpty() ? null : past.get(past.size() - 1));
+                    dto.setPlannedWeek(uses.stream().filter(d -> !d.isBefore(currentWeek)).min(java.util.Comparator.naturalOrder()).orElse(null));
                     dto.setMaxStrikes(l.getMaxStrikes());
                     dto.setExcludedFromBattle(l.isExcludedFromBattle());
                     dto.setCanExpire(l.isCanExpire());
@@ -68,8 +80,9 @@ public class LineupAdminService {
     }
 
     @Transactional
+    // Boards are made without a date: they go into the pool Ukens Starting XI is drawn from each week (see
+    // WeeklyLineupScheduleService), so there is no "is this week free" check to make any more.
     public LineupAdminDetailDto create(LineupRequest request) {
-        validateDateNotTaken(request.getWeekStartDate(), null);
         Lineup lineup = new Lineup();
         applyRequest(lineup, request);
         return toDetailDto(lineupRepository.save(lineup));
@@ -77,23 +90,10 @@ public class LineupAdminService {
 
     @Transactional
     public LineupAdminDetailDto update(Long id, LineupRequest request) {
-        validateDateNotTaken(request.getWeekStartDate(), id);
         Lineup lineup = lineupRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fant ikke Starting XI-brett med id " + id));
         applyRequest(lineup, request);
         return toDetailDto(lineupRepository.save(lineup));
-    }
-
-    // excludeLineupId lets an edit keep its own existing date without flagging
-    // itself as a conflict - mirrors GridAdminService.validateDateNotTaken.
-    // Only one Starting XI board can be live for a given week, same rule as
-    // Grid, so the solo Weekly XI page always has exactly one obvious board.
-    private void validateDateNotTaken(LocalDate weekStartDate, Long excludeLineupId) {
-        boolean taken = lineupRepository.findByWeekStartDate(weekStartDate).stream()
-                .anyMatch(l -> !l.getId().equals(excludeLineupId));
-        if (taken) {
-            throw new IllegalStateException("Et annet Starting XI-brett bruker allerede uken som starter " + weekStartDate + ".");
-        }
     }
 
     @Transactional
@@ -128,7 +128,6 @@ public class LineupAdminService {
         lineup.setTitle(request.getTitle());
         lineup.setCompetition(request.getCompetition());
         lineup.setMatchDate(request.getMatchDate());
-        lineup.setWeekStartDate(request.getWeekStartDate());
         lineup.setFormation(request.getFormation());
         lineup.setTeamName(request.getTeamName());
         lineup.setTeamCrestUrl(request.getTeamCrestUrl());
@@ -222,7 +221,6 @@ public class LineupAdminService {
         dto.setTitle(lineup.getTitle());
         dto.setCompetition(lineup.getCompetition());
         dto.setMatchDate(lineup.getMatchDate());
-        dto.setWeekStartDate(lineup.getWeekStartDate());
         dto.setFormation(lineup.getFormation());
         dto.setTeamName(lineup.getTeamName());
         dto.setTeamCrestUrl(lineup.getTeamCrestUrl());

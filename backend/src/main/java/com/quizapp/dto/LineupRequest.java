@@ -17,9 +17,6 @@ public class LineupRequest {
 
     private LocalDate matchDate;
 
-    @NotNull
-    private LocalDate weekStartDate;
-
     @NotBlank
     private String formation;
 
@@ -73,8 +70,6 @@ public class LineupRequest {
     public void setCompetition(String competition) { this.competition = competition; }
     public LocalDate getMatchDate() { return matchDate; }
     public void setMatchDate(LocalDate matchDate) { this.matchDate = matchDate; }
-    public LocalDate getWeekStartDate() { return weekStartDate; }
-    public void setWeekStartDate(LocalDate weekStartDate) { this.weekStartDate = weekStartDate; }
     public String getFormation() { return formation; }
     public void setFormation(String formation) { this.formation = formation; }
     public String getTeamName() { return teamName; }

@@ -47,6 +47,19 @@ public class LineupSummaryDto {
     public Integer getScoreAgainst() { return scoreAgainst; }
     public LocalDate getMatchDate() { return matchDate; }
     public LocalDate getWeekStartDate() { return weekStartDate; }
+    // On the weekly lists: the week this board ran (or runs) as Ukens Starting XI - from WeeklyLineupSlot.
+    public void setWeekStartDate(LocalDate weekStartDate) { this.weekStartDate = weekStartDate; }
+
+    // Only set on the admin management list: how this board sits in the weekly pool (see WeeklyLineupSlot).
+    private Integer timesUsed;        // weeks it has already run as Ukens Starting XI
+    private LocalDate lastUsedWeek;   // the most recent of those
+    private LocalDate plannedWeek;    // the current or an upcoming week it is lined up for, if any
+    public Integer getTimesUsed() { return timesUsed; }
+    public void setTimesUsed(Integer timesUsed) { this.timesUsed = timesUsed; }
+    public LocalDate getLastUsedWeek() { return lastUsedWeek; }
+    public void setLastUsedWeek(LocalDate lastUsedWeek) { this.lastUsedWeek = lastUsedWeek; }
+    public LocalDate getPlannedWeek() { return plannedWeek; }
+    public void setPlannedWeek(LocalDate plannedWeek) { this.plannedWeek = plannedWeek; }
     public String getFormation() { return formation; }
     public Integer getMaxStrikes() { return maxStrikes; }
     public void setMaxStrikes(Integer maxStrikes) { this.maxStrikes = maxStrikes; }

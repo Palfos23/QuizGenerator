@@ -53,6 +53,11 @@ public class LineupPlayService {
     private final AppUserRepository appUserRepository;
     private final AthleteRepository athleteRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private WeeklyLineupScheduleService weeklyLineupScheduleService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.quizapp.repository.WeeklyLineupSlotRepository weeklyLineupSlotRepository;
+
     public LineupPlayService(LineupRepository lineupRepository, LineupAttemptRepository lineupAttemptRepository,
                               AppUserRepository appUserRepository, AthleteRepository athleteRepository) {
         this.lineupRepository = lineupRepository;
@@ -61,38 +66,59 @@ public class LineupPlayService {
         this.athleteRepository = athleteRepository;
     }
 
+    // Every board that has run as Ukens Starting XI (this week's included), newest week first - the solo
+    // browsing list and its Previous/Next paging. Which board ran which week lives in WeeklyLineupSlot; a board
+    // that has run more than once is listed once, under its latest week.
     @Transactional(readOnly = true)
     public List<LineupSummaryDto> findAll(String userEmail) {
-        LocalDate today = LocalDate.now();
-        List<LineupSummaryProjection> rows = lineupRepository.findSummariesByWeekStartDateLessThanEqual(today);
-        return toSummariesWithStatus(rows, userEmail);
+        weeklyLineupScheduleService.ensure(LocalDate.now());
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        List<com.quizapp.model.WeeklyLineupSlot> slots = weeklyLineupSlotRepository
+                .findByWeekStartDateLessThanEqualOrderByWeekStartDateDesc(LocalDate.now()).stream()
+                .filter(slot -> seen.add(slot.getLineup().getId()))
+                .collect(Collectors.toList());
+        return toWeeklySummaries(slots, userEmail);
     }
 
-    // This week's boards (more than one Starting XI can go live the same week) - same Monday-to-Sunday
-    // window as the weekly grid.
+    // This week's board - drawn from the pool on the spot if this is the first request of the week (see
+    // WeeklyLineupScheduleService).
     @Transactional(readOnly = true)
     public List<LineupSummaryDto> findActive(String userEmail) {
-        LocalDate today = LocalDate.now();
-        List<LineupSummaryProjection> rows = lineupRepository.findSummariesByWeekStartDateLessThanEqual(today).stream()
-                .filter(row -> isActive(row.getWeekStartDate(), today))
-                .collect(Collectors.toList());
-        return toSummariesWithStatus(rows, userEmail);
+        return weeklyLineupScheduleService.ensure(LocalDate.now())
+                .map(slot -> toWeeklySummaries(List.of(slot), userEmail))
+                .orElse(List.of());
     }
 
     // Everything from earlier weeks, newest first. Unlike the weekly grid's archive there's no cap:
     // a Starting XI board's attempts are never cleaned up, so every past board is still playable.
     @Transactional(readOnly = true)
     public List<LineupSummaryDto> findArchive(String userEmail) {
-        LocalDate today = LocalDate.now();
-        List<LineupSummaryProjection> rows = lineupRepository.findSummariesByWeekStartDateLessThanEqual(today).stream()
-                .filter(row -> !isActive(row.getWeekStartDate(), today))
-                .sorted((a, b) -> b.getWeekStartDate().compareTo(a.getWeekStartDate()))
+        LocalDate currentWeek = WeeklyGridScheduleService.currentWeek();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        // This week's board is shown as this week's, not again in the archive (it can have run before).
+        weeklyLineupScheduleService.find(currentWeek).ifPresent(slot -> seen.add(slot.getLineup().getId()));
+        List<com.quizapp.model.WeeklyLineupSlot> slots = weeklyLineupSlotRepository
+                .findByWeekStartDateLessThanEqualOrderByWeekStartDateDesc(currentWeek.minusDays(1)).stream()
+                .filter(slot -> seen.add(slot.getLineup().getId()))
                 .collect(Collectors.toList());
-        return toSummariesWithStatus(rows, userEmail);
+        return toWeeklySummaries(slots, userEmail);
     }
 
-    private static boolean isActive(LocalDate weekStart, LocalDate today) {
-        return !today.isBefore(weekStart) && !today.isAfter(weekStart.plusDays(6));
+    /** Summaries for the given weeks' boards, in the slots' order, each carrying the week it ran as weekStartDate. */
+    private List<LineupSummaryDto> toWeeklySummaries(List<com.quizapp.model.WeeklyLineupSlot> slots, String userEmail) {
+        if (slots.isEmpty()) return List.of();
+        java.util.Map<Long, LocalDate> weekById = new java.util.LinkedHashMap<>();
+        slots.forEach(slot -> weekById.putIfAbsent(slot.getLineup().getId(), slot.getWeekStartDate()));
+        java.util.Map<Long, LineupSummaryProjection> byId = lineupRepository
+                .findSummariesByIdIn(new java.util.ArrayList<>(weekById.keySet())).stream()
+                .collect(Collectors.toMap(LineupSummaryProjection::getId, row -> row));
+        List<LineupSummaryProjection> rows = weekById.keySet().stream()
+                .map(byId::get)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
+        List<LineupSummaryDto> dtos = toSummariesWithStatus(rows, userEmail);
+        dtos.forEach(dto -> dto.setWeekStartDate(weekById.get(dto.getId())));
+        return dtos;
     }
 
     /**
@@ -117,7 +143,7 @@ public class LineupPlayService {
         return lineupRepository.findSummariesByIdIn(sampled).stream()
                 .map(row -> new LineupSummaryDto(row.getId(), row.getTitle(), row.getCompetition(), row.getTeamName(),
                         row.getOpponentName(), row.getScoreFor(), row.getScoreAgainst(), row.getMatchDate(),
-                        row.getWeekStartDate(), row.getFormation()))
+                        null, row.getFormation()))
                 .collect(Collectors.toList());
     }
 
@@ -142,7 +168,7 @@ public class LineupPlayService {
             Integer guessedCount = attempt == null ? null : attempt.getSolvedEntryIds().size();
             LineupSummaryDto dto = new LineupSummaryDto(row.getId(), row.getTitle(), row.getCompetition(), row.getTeamName(),
                     row.getOpponentName(), row.getScoreFor(), row.getScoreAgainst(), row.getMatchDate(),
-                    row.getWeekStartDate(), row.getFormation());
+                    null, row.getFormation());
             dto.setStatus(status);
             dto.setGuessedCount(guessedCount);
             dto.setEntryCount(row.getEntryCount().intValue());

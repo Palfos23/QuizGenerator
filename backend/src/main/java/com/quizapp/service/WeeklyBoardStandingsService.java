@@ -6,6 +6,7 @@ import com.quizapp.model.LineupAttempt;
 import com.quizapp.repository.GridAttemptRepository;
 import com.quizapp.repository.LineupAttemptRepository;
 import com.quizapp.repository.WeeklyGridSlotRepository;
+import com.quizapp.repository.WeeklyLineupSlotRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,12 +39,15 @@ public class WeeklyBoardStandingsService {
     private final GridAttemptRepository gridAttemptRepository;
     private final LineupAttemptRepository lineupAttemptRepository;
     private final WeeklyGridSlotRepository slotRepository;
+    private final WeeklyLineupSlotRepository lineupSlotRepository;
 
     public WeeklyBoardStandingsService(GridAttemptRepository gridAttemptRepository,
                                         LineupAttemptRepository lineupAttemptRepository,
-                                        WeeklyGridSlotRepository slotRepository) {
+                                        WeeklyGridSlotRepository slotRepository,
+                                        WeeklyLineupSlotRepository lineupSlotRepository) {
         this.gridAttemptRepository = gridAttemptRepository;
         this.slotRepository = slotRepository;
+        this.lineupSlotRepository = lineupSlotRepository;
         this.lineupAttemptRepository = lineupAttemptRepository;
     }
 
@@ -88,12 +92,23 @@ public class WeeklyBoardStandingsService {
     @Transactional(readOnly = true)
     DailyQuizWeeklyDto getLineupWeekly(String requestingEmail, LocalDate today) {
         LocalDate thisMonday = weekStart(today);
-        List<Row> rows = lineupAttemptRepository
-                .findByLineup_WeekStartDateBetween(thisMonday.minusWeeks(PAST_WEEKS), thisMonday.plusDays(6)).stream()
+        LocalDate from = thisMonday.minusWeeks(PAST_WEEKS);
+        // Same as the grid standings above, from WeeklyLineupSlot.
+        Map<Long, List<LocalDate>> weeksByLineup = lineupSlotRepository.findAllUses().stream()
+                .collect(Collectors.groupingBy(WeeklyGridSlotRepository.SlotUse::getGridId,
+                        Collectors.mapping(WeeklyGridSlotRepository.SlotUse::getWeekStartDate, Collectors.toList())));
+        List<Long> lineupIds = lineupSlotRepository.findByWeekStartDateBetweenOrderByWeekStartDateAsc(from, thisMonday).stream()
+                .map(s -> s.getLineup().getId()).distinct().collect(Collectors.toList());
+        if (lineupIds.isEmpty()) return build(List.of(), requestingEmail, thisMonday);
+        List<Row> rows = lineupAttemptRepository.findByLineup_IdIn(lineupIds).stream()
                 .filter(LineupAttempt::isCompleted)
-                .map(a -> new Row(a.getUser().getId(), a.getUser().getName(), a.getUser().getEmail(),
-                        weekStart(a.getLineup().getWeekStartDate()),
-                        a.getSolvedEntryIds().size(), a.isIncludeOnLeaderboard()))
+                .map(a -> {
+                    LocalDate week = WeeklyGridScheduleService.weekOfAttempt(weeksByLineup.get(a.getLineup().getId()), a.getCreatedAt());
+                    if (week == null || week.isBefore(from) || week.isAfter(thisMonday)) return null;
+                    return new Row(a.getUser().getId(), a.getUser().getName(), a.getUser().getEmail(), week,
+                            a.getSolvedEntryIds().size(), a.isIncludeOnLeaderboard());
+                })
+                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
         return build(rows, requestingEmail, thisMonday);
     }

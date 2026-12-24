@@ -109,6 +109,22 @@ export default {
   adminWeeklyGridPool(search) {
     return client.get('/admin/weekly-grid/pool', { params: { search } }).then(r => r.data)
   },
+  // Ukens Starting XI - the same planning as Ukens grid (AdminWeeklyLineupController)
+  adminWeeklyLineupPlan() {
+    return client.get('/admin/weekly-lineup/plan').then(r => r.data)
+  },
+  adminWeeklyLineupReroll(week) {
+    return client.post(`/admin/weekly-lineup/plan/${week}/reroll`).then(r => r.data)
+  },
+  adminWeeklyLineupChoose(week, gridId) {
+    return client.post(`/admin/weekly-lineup/plan/${week}/choose`, { gridId }).then(r => r.data)
+  },
+  adminWeeklyLineupKeep(week) {
+    return client.post(`/admin/weekly-lineup/plan/${week}/keep`).then(r => r.data)
+  },
+  adminWeeklyLineupPool(search) {
+    return client.get('/admin/weekly-lineup/pool', { params: { search } }).then(r => r.data)
+  },
   adminExportTranslations(onlyMissing) {
     return client.get('/admin/translations/export', { params: { onlyMissing } }).then(r => r.data)
   },

@@ -1,5 +1,6 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "{0} og {1}": "{0} and {1}",
   "Velg alle {0} i lista": "Select all {0} in the list",
   "Merk som «Like på norsk»": "Mark as \"Same in Norwegian\"",
   "Fjern «Like på norsk»": "Remove \"Same in Norwegian\"",
@@ -3459,5 +3460,19 @@ export default {
  "Med timer per tur starter nedtellingen av seg selv når spørsmålet vises. Er tiden ute, vises svaret - og svarer bare ett lag, teller det som feil svar.": "With a turn timer the countdown starts by itself when the question is shown. When time runs out the answer is shown - and if only one team is answering, it counts as a wrong answer.",
  "Venter på de andre": "Waiting for the others",
  "Gjett året": "Guess the year",
- "Timer per tur: {0} s": "Turn timer: {0} s"
+ "Timer per tur: {0} s": "Turn timer: {0} s",
+ "Planlegg Ukens Starting XI": "Plan the Weekly Starting XI",
+ "Nyeste": "Newest",
+ "Hver uke trekkes et Starting XI-brett automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de to neste ukene: behold trekningen, trekk på nytt eller velg et bestemt brett. En uke låses når den starter, eller når noen har spilt brettet.": "Each week a Starting XI board is drawn automatically from the pool - preferably one that hasn't been used before, otherwise the one used least and longest ago. Review the next two weeks: keep the draw, draw again or pick a specific board. A week locks when it starts, or once someone has played the board.",
+ "{0} brett i poolen · {1} ikke brukt ennå": "{0} boards in the pool · {1} not used yet",
+ "Lag eller rediger Starting XI-brett →": "Create or edit Starting XI boards →",
+ "Alle brettene i poolen er brukt minst én gang, så trekningen gjenbruker de som er brukt minst og lengst siden. Lag gjerne noen nye.": "Every board in the pool has been used at least once, so the draw reuses those used least and longest ago. Consider making some new ones.",
+ "Det finnes ingen Starting XI-brett med spillere ennå. Lag et brett først, så trekkes Ukens Starting XI automatisk.": "There are no Starting XI boards with players yet. Create a board first, and the Weekly Starting XI will be drawn automatically.",
+ "Velg brett for uke {0}": "Choose a board for week {0}",
+ "Nå: «{0}». Brett som ikke er brukt, eller er brukt lengst siden, står først.": "Now: \"{0}\". Boards not used yet, or used longest ago, come first.",
+ "Søk etter tittel, lag eller turnering...": "Search by title, team or competition...",
+ "Ukens Starting XI denne uken": "Weekly Starting XI this week",
+ "Kunne ikke hente planen for Ukens Starting XI.": "Couldn't load the Weekly Starting XI plan.",
+ "Brettet beholdes for uke {0}.": "The board is kept for week {0}.",
+ "Nytt brett trukket for uke {0}.": "New board drawn for week {0}."
 }

@@ -9,7 +9,10 @@
             {{ $t('Lag og administrer «gjett laget»-brett for en bestemt fotballkamp.') }}
           </p>
         </div>
-        <button class="btn btn-primary" @click="openCreate">{{ $t('+ Lag brett') }}</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <router-link class="btn btn-secondary" to="/admin/weekly-lineup-plan">{{ $t('Planlegg Ukens Starting XI') }}</router-link>
+          <button class="btn btn-primary" @click="openCreate">{{ $t('+ Lag brett') }}</button>
+        </div>
       </div>
 
       <div v-if="error" class="banner error">{{ error }}</div>
@@ -45,7 +48,7 @@
             <div class="saved-quiz-meta">
               {{ l.teamName }}<template v-if="l.opponentName"> {{ $t('mot') }} {{ l.opponentName }}</template>
               <template v-if="l.opponentName && l.scoreFor != null && l.scoreAgainst != null"> ({{ l.scoreFor }}-{{ l.scoreAgainst }})</template>
-              · {{ l.formation }} · {{ $t('{0} liv¦{0} liv', [l.maxStrikes]) }} {{ $t('· uke') }} {{ l.weekStartDate }}
+              · {{ l.formation }} · {{ $t('{0} liv¦{0} liv', [l.maxStrikes]) }} · {{ poolStatus(l) }}
             </div>
           </div>
           <div style="display:flex; gap:8px;">
@@ -80,12 +83,6 @@
       <div class="field" style="display:flex; gap:16px; flex-wrap:wrap;">
         <div style="flex:1; min-width:160px;">
           <label>{{ $t('Kampdato') }} <span class="picker-hint">{{ $t('valgfritt') }}</span><input type="date" v-model="form.matchDate" /></label>
-        </div>
-        <div style="flex:1; min-width:160px;">
-          <label>{{ $t('Startdato for uken') }}<input type="date" v-model="form.weekStartDate" /></label>
-          <p v-if="weekConflict" style="margin:6px 0 0; color:var(--coral); font-size:0.82rem;">
-            ⚠ '{{ weekConflict.title }}{{ $t('\' bruker allerede denne uken.') }}
-          </p>
         </div>
         <div style="flex:1; min-width:140px;">
           <label>{{ $t('Maks liv') }}<input type="number" min="1" max="20" v-model.number="form.maxStrikes" /></label>
@@ -375,7 +372,7 @@ const {
   pageSize: 10,
   searchFields: [l => l.title, l => l.teamName, l => l.opponentName, l => l.formation],
   sorts: [
-    { key: 'week', label: _t('Uke'), accessor: l => l.weekStartDate, dir: 'desc' },
+    { key: 'newest', label: _t('Nyeste'), accessor: l => l.id, dir: 'desc' },
     { key: 'title', label: _t('Tittel'), accessor: l => l.title },
     { key: 'team', label: _t('Lag'), accessor: l => l.teamName },
     { key: 'formation', label: _t('Formasjon'), accessor: l => l.formation }
@@ -388,21 +385,26 @@ const editingAthleteForModal = ref(null)
 const editingLineupId = ref(null)
 const translationEditor = ref(null)
 
-// Same reasoning as AdminGridsView's weekConflict - the native date picker
-// can't show which weeks are already spoken for, so this flags a collision
-// as soon as one is picked instead of only after "Save board" round-trips to
-// the server and back with an error. Only one Starting XI board is allowed
-// per week now (see LineupAdminService.validateDateNotTaken). Excludes
-// whichever board is currently being edited, so editing one doesn't flag its
-// own existing date as a conflict with itself.
-const weekConflict = computed(() =>
-  lineups.value.find(l => l.id !== editingLineupId.value && l.weekStartDate === form.weekStartDate) || null
-)
+// Boards have no date: they sit in the pool Ukens Starting XI is drawn from (see AdminWeeklyGridPlanView, kind
+// "lineup"). The list says where each one stands - lined up for a week, how often it has run, or never used.
+function poolStatus(l) {
+  if (l.plannedWeek) return _t('valgt for uke {0}', [weekNumber(l.plannedWeek)])
+  if (l.timesUsed) return _t('brukt {0} gang, sist uke {1}¦brukt {0} ganger, sist uke {1}', [l.timesUsed, weekNumber(l.lastUsedWeek)])
+  return _t('ikke brukt ennå')
+}
+
+function weekNumber(iso) {
+  const d = new Date(iso + 'T12:00:00')
+  const thursday = new Date(d)
+  thursday.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7))
+  const firstThursday = new Date(thursday.getFullYear(), 0, 4)
+  return 1 + Math.round(((thursday - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7)
+}
 
 const showPreview = ref(false)
 
 const form = reactive({
-  title: '', competition: '', matchDate: '', weekStartDate: '', formation: '4-3-3',
+  title: '', competition: '', matchDate: '', formation: '4-3-3',
   teamName: '', teamCrestUrl: '', opponentName: '', opponentCrestUrl: '',
   scoreFor: null, scoreAgainst: null, maxStrikes: 5, excludedFromBattle: false, canExpire: false,
   kitColor: DEFAULT_KIT_COLOR, goalkeeperKitColor: DEFAULT_GK_KIT_COLOR, entireCategoryPool: false
@@ -636,7 +638,6 @@ function resetForm() {
   form.title = ''
   form.competition = ''
   form.matchDate = ''
-  form.weekStartDate = ''
   form.formation = '4-3-3'
   form.teamName = ''
   form.teamCrestUrl = ''
@@ -676,7 +677,6 @@ async function openEdit(id) {
     form.title = detail.title
     form.competition = detail.competition || ''
     form.matchDate = detail.matchDate || ''
-    form.weekStartDate = detail.weekStartDate
     form.formation = detail.formation
     form.teamName = detail.teamName
     form.teamCrestUrl = detail.teamCrestUrl || ''
@@ -740,8 +740,8 @@ function duplicateAsNewVersion() {
 
 async function saveLineup() {
   error.value = ''
-  if (!form.title.trim() || !form.weekStartDate) {
-    error.value = _t('Tittel og startdato for uken må fylles ut.')
+  if (!form.title.trim()) {
+    error.value = _t('Tittel må fylles ut.')
     return
   }
   if (!form.teamName.trim()) {
@@ -766,7 +766,6 @@ async function saveLineup() {
     title: form.title,
     competition: form.competition,
     matchDate: form.matchDate || null,
-    weekStartDate: form.weekStartDate,
     formation: form.formation,
     teamName: form.teamName,
     teamCrestUrl: form.teamCrestUrl || null,

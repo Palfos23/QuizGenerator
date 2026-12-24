@@ -339,6 +339,7 @@ const ADMIN_MENUS = [
       { to: '/admin/daily-quiz-answers', label: _t('Rett svar per svar'), also: ['/admin/daily-quiz-review'] },
       { to: '/admin/daily-quiz-preview', label: _t('Morgendagens quiz') },
       { to: '/admin/weekly-grid-plan', label: _t('Ukens grid') },
+      { to: '/admin/weekly-lineup-plan', label: _t('Ukens Starting XI') },
       { to: '/admin/advent', label: _t('Julekalender') },
       { to: '/admin/grids', label: _t('Ukentlige grids') },
       { to: '/admin/lineups', label: 'Starting XI' },

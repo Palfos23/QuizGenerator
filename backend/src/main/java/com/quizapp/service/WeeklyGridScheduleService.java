@@ -272,7 +272,7 @@ public class WeeklyGridScheduleService {
      * The grids a random pick chooses between: those used the fewest times (never, if any), the longest-unused of
      * them first, at most SHORTLIST. Shuffled before a stable sort, so equally good grids come in random order.
      */
-    static List<Long> shortlist(List<Long> candidateIds, Map<Long, List<LocalDate>> usesByGrid) {
+    public static List<Long> shortlist(List<Long> candidateIds, Map<Long, List<LocalDate>> usesByGrid) {
         List<Long> ids = new ArrayList<>(candidateIds);
         Collections.shuffle(ids);
         Comparator<Long> byUse = Comparator.<Long>comparingInt(id -> usesByGrid.getOrDefault(id, List.of()).size())
@@ -378,7 +378,7 @@ public class WeeklyGridScheduleService {
         return best != null ? best : first;
     }
 
-    private static String formatWeek(LocalDate monday) {
+    static String formatWeek(LocalDate monday) {
         return monday.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) + " ("
                 + monday.format(DateTimeFormatter.ofPattern("d.M.yyyy")) + ")";
     }

@@ -2,7 +2,6 @@ package com.quizapp.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,13 +43,13 @@ public class Lineup {
     // weekStartDate below, which is when this board goes live on the site.
     private LocalDate matchDate;
 
-    // The Monday this board is "live" for, same active-window convention as
-    // Grid.weekStartDate: [weekStartDate, weekStartDate + 6 days] is "this
-    // week's", anything before that is archive. Unlike Grid, this is not
-    // required to be unique - more than one Starting XI can go live the same
-    // week.
-    @NotNull
-    @Column(name = "week_start_date", nullable = false)
+    // Legacy: the week this board was fixed to before boards became an undated
+    // pool, the same change as Grid.weekStartDate. Which board runs which week
+    // now lives in WeeklyLineupSlot; this column is only read once, by
+    // WeeklyGridScheduleMigration, to carry old dates over, and is null for
+    // every board made since. The migration also drops the old NOT NULL, which
+    // ddl-auto=update never relaxes by itself.
+    @Column(name = "week_start_date")
     private LocalDate weekStartDate;
 
     // e.g. "4-3-3" - must be one of the shapes both admin and play UIs know how

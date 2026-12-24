@@ -33,6 +33,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LineupPlayServiceTest {
 
     @Autowired
+    private com.quizapp.repository.WeeklyLineupSlotRepository weeklyLineupSlotRepository;
+    @Autowired
     private LineupPlayService lineupPlayService;
     @Autowired
     private LineupRepository lineupRepository;
@@ -78,12 +80,19 @@ class LineupPlayServiceTest {
         l.setEntries(entries);
 
         lineup = lineupRepository.save(l);
+        // Boards carry no date any more - make this the current week's Ukens Starting XI (WeeklyLineupSlot).
+        putInWeek(WeeklyGridScheduleService.currentWeek(), lineup);
 
         userEmail = "player-" + System.nanoTime() + "@example.com";
         AppUser user = new AppUser();
         user.setEmail(userEmail);
         user.setName("Test Player");
         appUserRepository.save(user);
+    }
+
+    private void putInWeek(LocalDate week, Lineup board) {
+        weeklyLineupSlotRepository.findByWeekStartDate(week).ifPresent(weeklyLineupSlotRepository::delete);
+        weeklyLineupSlotRepository.save(new com.quizapp.model.WeeklyLineupSlot(week, board, true, java.time.Instant.now().minusSeconds(60)));
     }
 
     private Athlete newAthlete(String name) {
@@ -109,6 +118,7 @@ class LineupPlayServiceTest {
         entry.setShirtNumber(1);
         old.setEntries(new HashSet<>(Set.of(entry)));
         old = lineupRepository.save(old);
+        putInWeek(WeeklyGridScheduleService.currentWeek().minusWeeks(3), old);
         try {
             List<Long> active = lineupPlayService.findActive(userEmail).stream().map(LineupSummaryDto::getId).toList();
             List<Long> archive = lineupPlayService.findArchive(userEmail).stream().map(LineupSummaryDto::getId).toList();

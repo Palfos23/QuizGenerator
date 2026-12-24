@@ -38,6 +38,7 @@ class WeeklyBoardStandingsIntegrationTest {
     @Autowired private AppUserRepository appUserRepository;
     @Autowired private AthleteRepository athleteRepository;
     @Autowired private com.quizapp.repository.WeeklyGridSlotRepository weeklyGridSlotRepository;
+    @Autowired private com.quizapp.repository.WeeklyLineupSlotRepository weeklyLineupSlotRepository;
 
     // Grids carry no date any more - make this grid the current week's Ukens grid (WeeklyGridSlot).
     private void makeThisWeeksGrid(Grid grid) {
@@ -143,6 +144,10 @@ class WeeklyBoardStandingsIntegrationTest {
         }
         l.setEntries(entries);
         l = lineupRepository.save(l);
+        // Boards carry no date any more - make this the current week's Ukens Starting XI (WeeklyLineupSlot).
+        java.time.LocalDate lineupWeek = WeeklyGridScheduleService.currentWeek();
+        weeklyLineupSlotRepository.findByWeekStartDate(lineupWeek).ifPresent(weeklyLineupSlotRepository::delete);
+        weeklyLineupSlotRepository.save(new com.quizapp.model.WeeklyLineupSlot(lineupWeek, l, true, java.time.Instant.now().minusSeconds(60)));
         java.util.List<Long> entryIds = l.getEntries().stream().map(LineupEntry::getId).toList();
         final Lineup savedLineup = l;
         cleanup.add(() -> {

@@ -2,10 +2,8 @@
   <div class="dq-page dq-page--wide wg">
     <header class="dq-hero">
       <span class="dq-eyebrow">{{ $t('Planlegging') }}</span>
-      <h1 class="dq-title">{{ $t('Ukens grid') }}</h1>
-      <p class="dq-sub">
-        {{ $t('Hver uke trekkes et grid automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de to neste ukene: behold trekningen, trekk på nytt eller velg et bestemt grid. En uke låses når den starter, eller når noen har spilt gridet.') }}
-      </p>
+      <h1 class="dq-title">{{ text.title }}</h1>
+      <p class="dq-sub">{{ text.intro }}</p>
     </header>
 
     <div v-if="error" class="banner error">{{ error }}</div>
@@ -13,14 +11,14 @@
 
     <template v-else-if="plan">
       <p class="wg-pool">
-        {{ $t('{0} grids i poolen · {1} ikke brukt ennå', [plan.poolSize, plan.unusedCount]) }}
-        · <router-link to="/admin/grids">{{ $t('Lag eller rediger grids →') }}</router-link>
+        {{ text.poolLine(plan.poolSize, plan.unusedCount) }}
+        · <router-link :to="text.editLink">{{ text.editLabel }}</router-link>
       </p>
       <div v-if="plan.poolSize && !plan.unusedCount" class="banner wg-warn">
-        {{ $t('Alle grids i poolen er brukt minst én gang, så trekningen gjenbruker de som er brukt minst og lengst siden. Lag gjerne noen nye.') }}
+        {{ text.allUsed }}
       </div>
       <div v-if="!plan.weeks.length" class="empty-state friendly">
-        {{ $t('Det finnes ingen grids med oppføringer ennå. Lag et grid først, så trekkes Ukens grid automatisk.') }}
+        {{ text.empty }}
       </div>
 
       <section class="wg-weeks">
@@ -46,7 +44,7 @@
               <span>{{ $t('{0} å finne', [w.grid.entryCount]) }}</span>
               <span>{{ usageText(w.grid) }}</span>
               <span v-if="w.players">{{ $t('{0} spiller¦{0} spillere', [w.players]) }}</span>
-              <span v-if="w.grid.retired" class="dq-pill wg-pill-lock">{{ $t('Ikke i Grid Battle') }}</span>
+              <span v-if="w.grid.retired" class="dq-pill wg-pill-lock">{{ text.retired }}</span>
             </div>
           </div>
 
@@ -71,9 +69,9 @@
     <!-- pick a specific grid for a week -->
     <div v-if="picking" class="modal-backdrop" @click.self="picking = null">
       <div class="modal dq-modal dq-modal--wide" role="dialog" aria-modal="true">
-        <h2 class="dq-modal-title">{{ $t('Velg grid for uke {0}', [weekNumber(picking.weekStart)]) }}</h2>
-        <p class="dq-modal-sub">{{ $t('Nå: «{0}». Grids som ikke er brukt, eller er brukt lengst siden, står først.', [picking.grid.title]) }}</p>
-        <input v-model="term" class="dq-input" type="search" :placeholder="$t('Søk etter tittel eller kategori...')" @input="searchSoon" />
+        <h2 class="dq-modal-title">{{ text.pickTitle(weekNumber(picking.weekStart)) }}</h2>
+        <p class="dq-modal-sub">{{ text.pickSub(picking.grid.title) }}</p>
+        <input v-model="term" class="dq-input" type="search" :placeholder="text.searchPlaceholder" @input="searchSoon" />
         <LoadingSkeleton v-if="searching" />
         <div v-else class="dq-qlist wg-candidates">
           <article v-for="g in candidates" :key="g.id" class="dq-qrow">
@@ -83,11 +81,11 @@
                 <span class="pv-tag">{{ g.sport }}</span>
                 <span>{{ $t('{0} å finne', [g.entryCount]) }}</span>
                 <span>{{ usageText(g) }}</span>
-                <span v-if="g.retired" class="dq-pill wg-pill-lock">{{ $t('Ikke i Grid Battle') }}</span>
+                <span v-if="g.retired" class="dq-pill wg-pill-lock">{{ text.retired }}</span>
               </div>
             </div>
             <span v-if="g.id === picking.grid.id" class="wg-taken">{{ $t('Valgt nå') }}</span>
-            <span v-else-if="otherPlannedWeek(g) === plan.currentWeek" class="wg-taken">{{ $t('Ukens grid denne uken') }}</span>
+            <span v-else-if="otherPlannedWeek(g) === plan.currentWeek" class="wg-taken">{{ text.thisWeek }}</span>
             <div v-else class="wg-pick">
               <button class="btn btn-primary btn-sm" :disabled="busy" @click="choose(g)">{{ $t('Velg') }}</button>
               <span v-if="otherPlannedWeek(g) && isPlannedHere(otherPlannedWeek(g))" class="wg-taken">{{ $t('Bytter plass med uke {0}', [weekNumber(otherPlannedWeek(g))]) }}</span>
@@ -107,13 +105,76 @@
 <script setup>
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import { t as _t } from '../i18n'
-import { onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '../services/api'
 import toast from '../services/toast'
 import { useEscapeKey } from '../composables/useEscapeKey'
 
-// Ukens grid, a few weeks ahead. Opening this draws any week that has no grid yet (the same draw players would
-// trigger); every change is saved at once on the server, so there is nothing to "save" here.
+// Ukens grid - or Ukens Starting XI (route meta kind: 'lineup'), which is planned exactly the same way - a few
+// weeks ahead. Opening this draws any week that has no board yet (the same draw players would trigger); every
+// change is saved at once on the server, so there is nothing to "save" here. The plan's "grid" field is the
+// board in either case (WeeklyGridPlanDto on the server).
+const route = useRoute()
+const kind = computed(() => route.meta.kind === 'lineup' ? 'lineup' : 'grid')
+
+const API = {
+  grid: {
+    plan: () => api.adminWeeklyGridPlan(),
+    reroll: week => api.adminWeeklyGridReroll(week),
+    choose: (week, id) => api.adminWeeklyGridChoose(week, id),
+    keep: week => api.adminWeeklyGridKeep(week),
+    pool: search => api.adminWeeklyGridPool(search)
+  },
+  lineup: {
+    plan: () => api.adminWeeklyLineupPlan(),
+    reroll: week => api.adminWeeklyLineupReroll(week),
+    choose: (week, id) => api.adminWeeklyLineupChoose(week, id),
+    keep: week => api.adminWeeklyLineupKeep(week),
+    pool: search => api.adminWeeklyLineupPool(search)
+  }
+}
+const kindApi = () => API[kind.value]
+
+// Everything that names the kind of board. Functions, so each text is looked up in the current language.
+const TEXT = {
+  grid: () => ({
+    title: _t('Ukens grid'),
+    intro: _t('Hver uke trekkes et grid automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de to neste ukene: behold trekningen, trekk på nytt eller velg et bestemt grid. En uke låses når den starter, eller når noen har spilt gridet.'),
+    poolLine: (n, unused) => _t('{0} grids i poolen · {1} ikke brukt ennå', [n, unused]),
+    editLink: '/admin/grids',
+    editLabel: _t('Lag eller rediger grids →'),
+    allUsed: _t('Alle grids i poolen er brukt minst én gang, så trekningen gjenbruker de som er brukt minst og lengst siden. Lag gjerne noen nye.'),
+    empty: _t('Det finnes ingen grids med oppføringer ennå. Lag et grid først, så trekkes Ukens grid automatisk.'),
+    retired: _t('Ikke i Grid Battle'),
+    pickTitle: week => _t('Velg grid for uke {0}', [week]),
+    pickSub: title => _t('Nå: «{0}». Grids som ikke er brukt, eller er brukt lengst siden, står først.', [title]),
+    searchPlaceholder: _t('Søk etter tittel eller kategori...'),
+    thisWeek: _t('Ukens grid denne uken'),
+    loadError: _t('Kunne ikke hente planen for Ukens grid.'),
+    kept: week => _t('Gridet beholdes for uke {0}.', [week]),
+    rerolled: week => _t('Nytt grid trukket for uke {0}.', [week])
+  }),
+  lineup: () => ({
+    title: _t('Ukens Starting XI'),
+    intro: _t('Hver uke trekkes et Starting XI-brett automatisk fra poolen - helst et som ikke er brukt før, ellers det som er brukt minst og lengst siden. Se over de to neste ukene: behold trekningen, trekk på nytt eller velg et bestemt brett. En uke låses når den starter, eller når noen har spilt brettet.'),
+    poolLine: (n, unused) => _t('{0} brett i poolen · {1} ikke brukt ennå', [n, unused]),
+    editLink: '/admin/lineups',
+    editLabel: _t('Lag eller rediger Starting XI-brett →'),
+    allUsed: _t('Alle brettene i poolen er brukt minst én gang, så trekningen gjenbruker de som er brukt minst og lengst siden. Lag gjerne noen nye.'),
+    empty: _t('Det finnes ingen Starting XI-brett med spillere ennå. Lag et brett først, så trekkes Ukens Starting XI automatisk.'),
+    retired: _t('Ikke i XI Battle'),
+    pickTitle: week => _t('Velg brett for uke {0}', [week]),
+    pickSub: title => _t('Nå: «{0}». Brett som ikke er brukt, eller er brukt lengst siden, står først.', [title]),
+    searchPlaceholder: _t('Søk etter tittel, lag eller turnering...'),
+    thisWeek: _t('Ukens Starting XI denne uken'),
+    loadError: _t('Kunne ikke hente planen for Ukens Starting XI.'),
+    kept: week => _t('Brettet beholdes for uke {0}.', [week]),
+    rerolled: week => _t('Nytt brett trukket for uke {0}.', [week])
+  })
+}
+const text = computed(() => TEXT[kind.value]())
+
 const plan = ref(null)
 const loading = ref(true)
 const busy = ref(false)
@@ -126,15 +187,21 @@ const searching = ref(false)
 
 useEscapeKey(() => { picking.value = null })
 
-onMounted(async () => {
+async function load() {
+  loading.value = true
+  error.value = ''
+  plan.value = null
+  picking.value = null
   try {
-    plan.value = await api.adminWeeklyGridPlan()
+    plan.value = await kindApi().plan()
   } catch (e) {
-    error.value = e.response?.data?.message || _t('Kunne ikke hente planen for Ukens grid.')
+    error.value = e.response?.data?.message || text.value.loadError
   } finally {
     loading.value = false
   }
-})
+}
+// The same component serves both pages - moving from one to the other reloads instead of remounting.
+watch(kind, load, { immediate: true })
 
 // Runs a change and shows the plan it returns.
 async function change(action, okMessage) {
@@ -151,8 +218,8 @@ async function change(action, okMessage) {
   }
 }
 
-const keep = w => change(() => api.adminWeeklyGridKeep(w.weekStart), _t('Gridet beholdes for uke {0}.', [weekNumber(w.weekStart)]))
-const reroll = w => change(() => api.adminWeeklyGridReroll(w.weekStart), _t('Nytt grid trukket for uke {0}.', [weekNumber(w.weekStart)]))
+const keep = w => change(() => kindApi().keep(w.weekStart), text.value.kept(weekNumber(w.weekStart)))
+const reroll = w => change(() => kindApi().reroll(w.weekStart), text.value.rerolled(weekNumber(w.weekStart)))
 
 // ---- picking a grid by hand ----
 function openPicker(w) {
@@ -163,7 +230,7 @@ async function loadCandidates() {
   if (!picking.value) return
   searching.value = true
   try {
-    candidates.value = await api.adminWeeklyGridPool(term.value)
+    candidates.value = await kindApi().pool(term.value)
   } catch (e) {
     candidates.value = []
   } finally {
@@ -189,7 +256,7 @@ async function choose(g) {
   const message = other && isPlannedHere(other)
     ? _t('«{0}» er valgt for uke {1}, og uke {2} har fått «{3}».', [g.title, weekNumber(w.weekStart), weekNumber(other), w.grid.title])
     : _t('«{0}» er valgt for uke {1}.', [g.title, weekNumber(w.weekStart)])
-  if (await change(() => api.adminWeeklyGridChoose(w.weekStart, g.id), message)) {
+  if (await change(() => kindApi().choose(w.weekStart, g.id), message)) {
     picking.value = null
   }
 }

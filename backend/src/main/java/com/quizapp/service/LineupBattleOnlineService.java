@@ -445,7 +445,7 @@ public class LineupBattleOnlineService {
         return lineupRepository.findAllById(ids).stream()
                 .map(l -> new LineupSummaryDto(l.getId(), l.getTitle(), l.getCompetition(), l.getTeamName(),
                         l.getOpponentName(), l.getScoreFor(), l.getScoreAgainst(), l.getMatchDate(),
-                        l.getWeekStartDate(), l.getFormation()))
+                        null, l.getFormation()))
                 .collect(Collectors.toList());
     }
 

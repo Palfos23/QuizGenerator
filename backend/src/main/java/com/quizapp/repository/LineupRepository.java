@@ -4,21 +4,12 @@ import com.quizapp.model.Lineup;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public interface LineupRepository extends JpaRepository<Lineup, Long> {
 
-    // Every board that's live or already past, newest first - the solo
-    // browsing list (and Previous/Next paging) draws from this, same
-    // "visible" convention as Grid.findByWeekStartDateLessThanEqualOrderByWeekStartDateDesc.
-    List<Lineup> findByWeekStartDateLessThanEqualOrderByWeekStartDateDescIdDesc(LocalDate date);
-
-    // For enforcing exactly one Starting XI board per week - mirrors
-    // GridRepository.findByWeekStartDate.
-    List<Lineup> findByWeekStartDate(LocalDate weekStartDate);
-
-    // Lightweight projection version of the above, plus the battle-eligible
+    // Lightweight projection of every board (which week each one runs lives in
+    // WeeklyLineupSlot, not on the board), plus the battle-eligible
     // pool/round-choice picker - Lineup.entries and LineupEntry.athlete are
     // both FetchType.EAGER, so hydrating full Lineup entities via the entity
     // query above (or findAll()) issues a separate query per board (and per
@@ -29,8 +20,8 @@ public interface LineupRepository extends JpaRepository<Lineup, Long> {
            "l.matchDate as matchDate, l.weekStartDate as weekStartDate, l.formation as formation, " +
            "(SELECT COUNT(e) FROM LineupEntry e WHERE e.lineup = l) as entryCount, " +
            "l.excludedFromBattle as excludedFromBattle " +
-           "FROM Lineup l WHERE l.weekStartDate <= :date ORDER BY l.weekStartDate DESC, l.id DESC")
-    List<LineupSummaryProjection> findSummariesByWeekStartDateLessThanEqual(LocalDate date);
+           "FROM Lineup l")
+    List<LineupSummaryProjection> findAllSummaries();
 
     @Query("SELECT l.id FROM Lineup l WHERE l.excludedFromBattle = false")
     List<Long> findBattleEligibleIds();

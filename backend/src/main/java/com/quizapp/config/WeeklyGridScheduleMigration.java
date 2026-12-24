@@ -32,6 +32,9 @@ import java.util.TreeMap;
  *    other just joins the pool. Grids keep their old date in the column, untouched, as a record.
  *    Runs only while weekly_grid_slots is still empty - once there's any slot the schedule is live, and re-running
  *    would bring back old dates an admin has since changed.
+ *
+ * Starting XI boards (lineups / weekly_lineup_slots, WeeklyLineupScheduleService) made the same move later and go
+ * through exactly the same two steps, each on its own.
  */
 @Component
 public class WeeklyGridScheduleMigration implements SmartInitializingSingleton {
@@ -49,55 +52,79 @@ public class WeeklyGridScheduleMigration implements SmartInitializingSingleton {
     @Override
     public void afterSingletonsInstantiated() {
         relaxLegacyDateColumn();
+        relaxLegacyLineupDateColumn();
         try {
             transaction.executeWithoutResult(status -> carryOverDates());
         } catch (RuntimeException e) {
             log.error("Weekly grid migration failed - old grid dates were not carried over (will retry next startup)", e);
         }
-    }
-
-    public void relaxLegacyDateColumn() {
         try {
-            List<String> nullable = jdbc.queryForList(
-                    "SELECT is_nullable FROM information_schema.columns "
-                            + "WHERE LOWER(table_name) = 'grids' AND LOWER(column_name) = 'week_start_date'",
-                    String.class);
-            if (nullable.stream().noneMatch("NO"::equalsIgnoreCase)) return;
-            jdbc.execute("ALTER TABLE grids ALTER COLUMN week_start_date DROP NOT NULL");
-            log.info("Weekly grid migration: grids.week_start_date is now nullable");
+            transaction.executeWithoutResult(status -> carryOverLineupDates());
         } catch (RuntimeException e) {
-            log.error("Weekly grid migration: could not drop NOT NULL on grids.week_start_date - creating undated grids will fail", e);
+            log.error("Weekly Starting XI migration failed - old board dates were not carried over (will retry next startup)", e);
         }
     }
 
+    public void relaxLegacyDateColumn() {
+        relax("grids");
+    }
+
+    /** Starting XI boards (lineups.week_start_date) went the same way as grids - see WeeklyLineupScheduleService. */
+    public void relaxLegacyLineupDateColumn() {
+        relax("lineups");
+    }
+
     public void carryOverDates() {
-        Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM weekly_grid_slots", Integer.class);
+        carryOver("grids", "weekly_grid_slots", "grid_id");
+    }
+
+    public void carryOverLineupDates() {
+        carryOver("lineups", "weekly_lineup_slots", "lineup_id");
+    }
+
+    // Table and column names here are fixed literals from the methods above, never input.
+    private void relax(String table) {
+        try {
+            List<String> nullable = jdbc.queryForList(
+                    "SELECT is_nullable FROM information_schema.columns "
+                            + "WHERE LOWER(table_name) = '" + table + "' AND LOWER(column_name) = 'week_start_date'",
+                    String.class);
+            if (nullable.stream().noneMatch("NO"::equalsIgnoreCase)) return;
+            jdbc.execute("ALTER TABLE " + table + " ALTER COLUMN week_start_date DROP NOT NULL");
+            log.info("Weekly schedule migration: {}.week_start_date is now nullable", table);
+        } catch (RuntimeException e) {
+            log.error("Weekly schedule migration: could not drop NOT NULL on {}.week_start_date - creating undated boards will fail", table, e);
+        }
+    }
+
+    private void carryOver(String table, String slotTable, String fkColumn) {
+        Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM " + slotTable, Integer.class);
         if (existing != null && existing > 0) return;
 
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, week_start_date FROM grids WHERE week_start_date IS NOT NULL ORDER BY id");
+                "SELECT id, week_start_date FROM " + table + " WHERE week_start_date IS NOT NULL ORDER BY id");
         if (rows.isEmpty()) return;
 
-        // Week (Monday) -> grid, the oldest grid winning a shared week.
-        TreeMap<LocalDate, Long> gridByWeek = new TreeMap<>();
+        // Week (Monday) -> board, the oldest board winning a shared week.
+        TreeMap<LocalDate, Long> boardByWeek = new TreeMap<>();
         for (Map<String, Object> row : rows) {
             LocalDate date = toLocalDate(row.get("week_start_date"));
             Long id = ((Number) row.get("id")).longValue();
-            if (date != null) gridByWeek.putIfAbsent(WeeklyGridScheduleService.weekStart(date), id);
+            if (date != null) boardByWeek.putIfAbsent(WeeklyGridScheduleService.weekStart(date), id);
         }
 
         LocalDate today = LocalDate.now();
         Instant now = Instant.now();
-        for (Map.Entry<LocalDate, Long> e : gridByWeek.entrySet()) {
+        for (Map.Entry<LocalDate, Long> e : boardByWeek.entrySet()) {
             LocalDate week = e.getKey();
             // Assigned "as of" the week's Monday for weeks that have begun, so every attempt made during the week
             // counts as this week's; "now" for future ones, so an old test play doesn't lock them.
             Instant assignedAt = week.isAfter(today) ? now : week.atStartOfDay(ZoneId.systemDefault()).toInstant();
-            jdbc.update("INSERT INTO weekly_grid_slots (week_start_date, grid_id, manual, assigned_at) VALUES (?, ?, ?, ?)",
+            jdbc.update("INSERT INTO " + slotTable + " (week_start_date, " + fkColumn + ", manual, assigned_at) VALUES (?, ?, ?, ?)",
                     Date.valueOf(week), e.getValue(), true, Timestamp.from(assignedAt));
         }
-        log.info("Weekly grid migration: carried {} dated grid(s) over into weekly_grid_slots ({} dated grids in all)",
-                gridByWeek.size(), rows.size());
+        log.info("Weekly schedule migration: carried {} dated row(s) from {} over into {} ({} dated in all)",
+                boardByWeek.size(), table, slotTable, rows.size());
     }
 
     private static LocalDate toLocalDate(Object value) {

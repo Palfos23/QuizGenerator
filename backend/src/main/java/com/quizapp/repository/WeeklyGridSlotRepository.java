@@ -23,6 +23,7 @@ public interface WeeklyGridSlotRepository extends JpaRepository<WeeklyGridSlot, 
     @Query("SELECT s.grid.id as gridId, s.weekStartDate as weekStartDate FROM WeeklyGridSlot s")
     List<SlotUse> findAllUses();
 
+    // Shared with WeeklyLineupSlotRepository, where gridId is the Starting XI board's id.
     interface SlotUse {
         Long getGridId();
         LocalDate getWeekStartDate();
