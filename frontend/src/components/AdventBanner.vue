@@ -1,6 +1,7 @@
 <template>
-  <!-- The advent calendar, top of the dashboard from 1 November through January: a countdown before 1 December, today's
-       door while it runs (or "taken" once you've played it), and the season's wrapped afterwards. -->
+  <!-- The advent calendar, top of the dashboard from 1 November through New Year's Eve: a countdown before 1 December,
+       today's door while it runs (or "taken" once you've played it), and from the 25th the wrapped - only for those who
+       played. Gone from 1 January. -->
   <router-link v-if="view" :to="view.to" class="advent-banner">
     <ChristmasScene variant="snow" />
     <span class="advent-banner-lights" aria-hidden="true"><i v-for="n in 18" :key="n" :style="{ animationDelay: (n % 4) * 0.45 + 's' }"></i></span>
@@ -34,7 +35,9 @@ let timer = null
 
 onMounted(() => {
   timer = setInterval(() => { now.value = new Date() }, 30000)
-  if (auth.isAdmin.value || auth.isGuest.value) return
+  const d = now.value
+  // only December needs the player's own state (today's door "taken", then whether they played) - no call otherwise
+  if (auth.isAdmin.value || auth.isGuest.value || d.getMonth() !== 11) return
   api.getAdvent().then(s => { advent.value = s }).catch(() => { /* the banner works on the date alone */ })
 })
 onBeforeUnmount(() => clearInterval(timer))
@@ -83,16 +86,17 @@ const view = computed(() => {
       cta: _t('Åpne luke {0}', [day])
     }
   }
-  if (month === 11 || month === 0) {
+  // 25-31 December: the season's wrapped, only for players who opened at least one door (everyone else sees nothing)
+  if (month === 11 && advent.value?.wrappedAvailable && advent.value.doors?.some(x => x.entered)) {
     return {
-      to: advent.value?.wrappedAvailable === false ? '/julekalender' : '/julekalender/wrapped', icon: true,
+      to: '/julekalender/wrapped', icon: true,
       eyebrow: _t('Julekalender'),
-      title: _t('Julekalenderen er over'),
+      title: _t('Din Julekalender-wrapped er klar!'),
       sub: _t('Se hvordan det gikk - poengene dine, plassen din og de beste dagene.'),
       cta: _t('Se oppsummeringen')
     }
   }
-  return null
+  return null // from 1 January the calendar page itself still has the results and the wrapped, through January
 })
 </script>
 

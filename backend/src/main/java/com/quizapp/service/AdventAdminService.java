@@ -44,10 +44,13 @@ public class AdventAdminService {
     static final int MAX_VALID_ANSWERS = 80;
     static final int MAX_NOTE = 300;
 
+    private final AdventService adventService;
+
     public AdventAdminService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
                               AdventAliasRepository aliasRepository, AdventClock clock, AppUserRepository userRepository,
                               AdventComplaintRepository complaintRepository, AdventAnswerLinkRepository linkRepository,
-                              AdventChangeRequestRepository changeRequestRepository) {
+                              AdventChangeRequestRepository changeRequestRepository, AdventService adventService) {
+        this.adventService = adventService;
         this.changeRequestRepository = changeRequestRepository;
         this.complaintRepository = complaintRepository;
         this.linkRepository = linkRepository;
@@ -89,7 +92,10 @@ public class AdventAdminService {
                     d == null ? null : d.getType().name(), d == null ? 0 : entryCounts.getOrDefault(d.getId(), 0L),
                     d != null && d.isApproved(), date.isBefore(today), d == null ? 0 : openComplaints.getOrDefault(d.getId(), 0L)));
         }
-        return new AdminSeasonDto(year, today, rows);
+        AdminDrawDto draw = adventService.drawWinner(year)
+                .flatMap(d -> userRepository.findById(d.getUserId()).map(u -> new AdminDrawDto(u.getName(), u.getEmail(), d.getParticipants())))
+                .orElse(null);
+        return new AdminSeasonDto(year, today, rows, draw);
     }
 
     @Transactional(readOnly = true)

@@ -32,7 +32,7 @@
       <div>
         <strong>{{ $t('Premier') }}</strong>
         <p>{{ $t('1. plass: 5 Flax-lodd · 2. plass: 3 Flax-lodd · 3. plass: 1 Flax-lodd') }}</p>
-        <p>{{ $t('I tillegg trekkes én tilfeldig deltaker som vinner 1 Flax-lodd.') }}</p>
+        <p>{{ $t('I tillegg trekkes én tilfeldig deltaker utenom topp 3 som vinner 1 Flax-lodd.') }}</p>
       </div>
     </div>
 

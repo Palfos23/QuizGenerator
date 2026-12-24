@@ -212,6 +212,10 @@ const router = useRouter()
 // own, reached only via the XI Battle page's mode choice instead (see
 // StartingXiBattleView.vue), so there's no menu item that should read as active
 // while on it.
+// The advent calendar is only in the menu from November (the countdown) through January (results and wrapped);
+// the rest of the year its page just says "coming soon". The page itself is still reachable by its link.
+const adventInMenu = (() => { const m = new Date().getMonth(); return m >= 10 || m === 0 })()
+
 const PLAYER_MENUS = [
   {
     key: 'weekly',
@@ -227,7 +231,7 @@ const PLAYER_MENUS = [
     icon: 'dice',
     label: _t('Spill§AppJ'),
     items: [
-      { to: '/julekalender', label: _t('Julekalender'), key: null },
+      ...(adventInMenu ? [{ to: '/julekalender', label: _t('Julekalender'), key: null }] : []),
       { to: '/tension', label: 'Tension', key: 'tension' },
       { to: '/501', label: '501', key: 'fiveOhOne' },
       { to: '/imposter', label: 'Imposter', key: 'imposter' },

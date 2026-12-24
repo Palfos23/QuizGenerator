@@ -10,6 +10,11 @@
     <LoadingSkeleton v-if="loading" />
 
     <template v-else-if="season">
+      <!-- the extra prize, drawn once the last door has closed: real name and e-mail, so the prize can be handed out -->
+      <section v-if="season.draw" class="dq-card adm-draw">
+        <strong>{{ $t('Trukket vinner av 1 Flax-lodd') }}:</strong> {{ season.draw.name }} · <a :href="'mailto:' + season.draw.email">{{ season.draw.email }}</a>
+        <small>{{ $t('Trukket tilfeldig blant {0} deltakere.', [season.draw.participants]) }}</small>
+      </section>
       <!-- players asking to change answers they already sent in: only today's door can still be changed -->
       <section v-if="changes.length" class="dq-card adm-changes">
         <h2 class="adm-changes-title">{{ $t('Søknader om å endre svar') }}</h2>
@@ -659,6 +664,8 @@ async function approve(approved) {
 </script>
 
 <style scoped>
+.adm-draw { margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; border: 1px solid rgb(var(--gold-rgb) / 0.4); }
+.adm-draw small { color: var(--text-dim); }
 .adm-changes { margin-bottom: 18px; border: 1px solid rgb(var(--gold-rgb) / 0.4); }
 .adm-changes-title { margin: 0; font-size: 1.1rem; }
 .adm-changes-sub { margin: 4px 0 10px; color: var(--text-dim); font-size: 0.9rem; }

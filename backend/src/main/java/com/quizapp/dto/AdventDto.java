@@ -83,7 +83,13 @@ public final class AdventDto {
     public record StandingDto(int rank, String name, int points, boolean you) {}
 
     public record LeaderboardDto(List<StandingDto> players, int gamemasterPoints, int playedDays, Integer yourRank,
-                                 int participants, boolean showName) {}
+                                 int participants, boolean showName, DrawDto draw) {}
+
+    /**
+     * The random participant who won the extra prize, once the season is over (null before). name is null when they
+     * chose not to be shown on the leaderboard - unless it is the asker. participants: how many were in the draw.
+     */
+    public record DrawDto(String name, boolean you, int participants) {}
 
     public record BestDayDto(int day, String category, int points) {}
 
@@ -97,7 +103,10 @@ public final class AdventDto {
     public record AdminDayRowDto(int day, LocalDate date, boolean ready, String category, String type, long entries,
                                  boolean approved, boolean closed, long openComplaints) {}
 
-    public record AdminSeasonDto(int year, LocalDate today, List<AdminDayRowDto> days) {}
+    public record AdminSeasonDto(int year, LocalDate today, List<AdminDayRowDto> days, AdminDrawDto draw) {}
+
+    /** For the game master, who hands out the prize: the drawn winner's real name and e-mail, hidden or not. */
+    public record AdminDrawDto(String name, String email, int participants) {}
 
     public record AdminDayDto(int day, LocalDate date, String category, String type, List<String> answers,
                               Integer wildcardIndex, long entries, boolean approved, boolean closed, boolean locked,

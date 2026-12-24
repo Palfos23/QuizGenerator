@@ -45,6 +45,7 @@ public class AdventService {
     private final AdventComplaintRepository complaintRepository;
     private final AdventChangeRequestRepository changeRequestRepository;
     private final AdventClock clock;
+    private final AdventDrawService drawService;
     static final int MAX_COMPLAINT_COMMENT = 300;
     static final int MAX_CHANGE_REASON = 500;
     /** Typed word for word by a player who wants to change answers they already sent in - the rules said it is final. */
@@ -53,7 +54,9 @@ public class AdventService {
     public AdventService(AdventDayRepository dayRepository, AdventEntryRepository entryRepository,
                          AdventAliasRepository aliasRepository, AdventProfileRepository profileRepository,
                          AppUserRepository appUserRepository, AdventComplaintRepository complaintRepository,
-                         AdventChangeRequestRepository changeRequestRepository, AdventClock clock) {
+                         AdventChangeRequestRepository changeRequestRepository, AdventClock clock,
+                         AdventDrawService drawService) {
+        this.drawService = drawService;
         this.complaintRepository = complaintRepository;
         this.changeRequestRepository = changeRequestRepository;
         this.dayRepository = dayRepository;
@@ -290,7 +293,38 @@ public class AdventService {
         StandingDto you = all.stream().filter(StandingDto::you).findFirst().orElse(null);
         if (you != null && !shown.contains(you)) shown.add(you);
         int gm = s.results.values().stream().mapToInt(r -> r.gamemasterPoints).sum();
-        return new LeaderboardDto(shown, gm, s.results.size(), you == null ? null : you.rank(), all.size(), showName(myId));
+        return new LeaderboardDto(shown, gm, s.results.size(), you == null ? null : you.rank(), all.size(), showName(myId),
+                FINISHED.equals(s.phase) ? draw(s.year, myId) : null);
+    }
+
+    /** The extra prize's winner (drawn now if it is due), leaving out the top three of the final standings. */
+    Optional<AdventDraw> drawWinner(int year) {
+        return drawService.winner(year, () -> podium(load(year, clock.realToday())));
+    }
+
+    /** Everyone placed 1st-3rd on points (ties included), whether or not their name is shown on the leaderboard. */
+    static Set<Long> podium(Season s) {
+        Map<Long, Integer> totals = new HashMap<>();
+        for (DayResult r : s.results.values()) {
+            r.byUser.forEach((userId, er) -> totals.merge(userId, er.points(), Integer::sum));
+        }
+        return podium(totals);
+    }
+
+    static Set<Long> podium(Map<Long, Integer> totals) {
+        List<Integer> best = totals.values().stream().sorted(Comparator.reverseOrder()).toList();
+        if (best.isEmpty()) return Set.of();
+        int third = best.get(Math.min(2, best.size() - 1)); // whoever has at least the 3rd best total is on the podium
+        return totals.entrySet().stream().filter(e -> e.getValue() >= third).map(Map.Entry::getKey).collect(Collectors.toSet());
+    }
+
+    /** The extra prize's winner, as players see it: named only if they let themselves be shown (or it's the asker). */
+    private DrawDto draw(int year, Long myId) {
+        return drawWinner(year).map(d -> {
+            boolean you = d.getUserId().equals(myId);
+            String name = you || showName(d.getUserId()) ? appUserRepository.findById(d.getUserId()).map(AppUser::getName).orElse(null) : null;
+            return new DrawDto(name, you, d.getParticipants());
+        }).orElse(null);
     }
 
     // ------------------------------------------------------------------ one door

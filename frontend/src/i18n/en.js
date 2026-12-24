@@ -1,5 +1,13 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "I tillegg trekkes én tilfeldig deltaker utenom topp 3 som vinner 1 Flax-lodd.": "On top of that, one random participant outside the top 3 wins 1 Flax ticket.",
+  "trekkes blant de andre deltakerne": "drawn among the other participants",
+  "Trekningen av 1 Flax-lodd": "The draw for 1 Flax ticket",
+  "Det ble deg, {0}!": "It was you, {0}!",
+  "En deltaker som ikke vises på topplista": "A participant who isn't shown on the leaderboard",
+  "Trukket tilfeldig blant {0} deltakere.": "Drawn at random among {0} participants.",
+  "Spillmesteren tar kontakt om premien.": "The game master will be in touch about the prize.",
+  "Trukket vinner av 1 Flax-lodd": "Drawn winner of 1 Flax ticket",
   "Vis en knapp for nedtelling på spørsmålene (du starter den selv)": "Show a countdown button on the questions (you start it yourself)",
   "Utseende": "Look",
   "Arkade": "Arcade",
