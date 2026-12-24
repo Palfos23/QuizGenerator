@@ -1,158 +1,8 @@
-/* Colour palettes. "Cream & Cobalt" is the default and lives in :root (style.css); the others override the same tokens
+/* Colour palettes. "Cream & Cobalt" is the light base and lives in :root (style.css); the others override the same tokens
    when <html data-palette="..."> is set (services/palette.js, applied before first paint by a snippet in index.html).
    Every component reads the tokens, so nothing else changes. Each palette is a small brand system, taken from the design
    studies at purist.design: a page, a surface, a primary, an accent and a secondary, plus the status colours.
    Dark palettes are screen-only, so printed quizzes stay on white paper. */
-
-/* Blurple */
-@media screen {
-  :root[data-palette="blurple"] {
-    --ink: #14152b;
-    --ink-raised: #1e2040;
-    --primary: #5865f2;
-    --primary-hover: #7983f5;
-    --primary-rgb: 88 101 242;
-    --on-primary: #ffffff;
-    --stone: #6b6f9a;
-    --gold: #eb459e;
-    --on-accent: #ffffff;
-    --coral: #ff6b6b;
-    --teal: #57f287;
-    --violet: #fee75c;
-    --text: #eef0ff;
-    --text-dim: #a3a8d4;
-    --rule: #2c2f57;
-    --fg-rgb: 238 240 255;
-    --paper-rgb: 30 32 64;
-    --page-rgb: 20 21 43;
-    --gold-rgb: 235 69 158;
-    --teal-rgb: 87 242 135;
-    --coral-rgb: 255 107 107;
-    --violet-rgb: 254 231 92;
-    --field-bg: #101124;
-    --pitch-text: #eef0ff;
-    --teal-ink: #8cf5ae;
-    --coral-ink: #ff9d9d;
-    --amber-ink: #c1c5ea;
-    --amber-rgb: 193 197 234;
-    --violet-ink: #fee75c;
-    --gold-ink: #ff8ac6;
-    --pitch-a: #2f5a3a;
-    --pitch-b: #285032;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
-  }
-  html[data-palette="blurple"] { color-scheme: dark; }
-}
-
-/* Rausch & Babu */
-:root[data-palette="rausch"] {
-  --ink: #f6f4f1;
-  --ink-raised: #ffffff;
-  --primary: #e31c5f;
-  --primary-hover: #c1124d;
-  --primary-rgb: 227 28 95;
-  --on-primary: #ffffff;
-  --stone: #b0a8a0;
-  --gold: #fc642d;
-  --on-accent: #ffffff;
-  --coral: #b42318;
-  --teal: #2a9d55;
-  --violet: #00a699;
-  --text: #222222;
-  --text-dim: #6a6a6a;
-  --rule: #e3dfda;
-  --fg-rgb: 34 34 34;
-  --paper-rgb: 255 255 255;
-  --page-rgb: 246 244 241;
-  --gold-rgb: 252 100 45;
-  --teal-rgb: 42 157 85;
-  --coral-rgb: 180 35 24;
-  --violet-rgb: 0 166 153;
-  --field-bg: #ffffff;
-  --pitch-text: #222222;
-  --teal-ink: #1f7a41;
-  --coral-ink: #8e1c13;
-  --amber-ink: #767676;
-  --amber-rgb: 118 118 118;
-  --violet-ink: #007a70;
-  --gold-ink: #d44a14;
-}
-
-/* Mint Console */
-@media screen {
-  :root[data-palette="mint"] {
-    --ink: #121212;
-    --ink-raised: #1c1c1c;
-    --primary: #3ecf8e;
-    --primary-hover: #6ee7b7;
-    --primary-rgb: 62 207 142;
-    --on-primary: #052e1b;
-    --stone: #6b7280;
-    --gold: #ffc857;
-    --on-accent: #2a1d00;
-    --coral: #ff6b6b;
-    --teal: #4ade80;
-    --violet: #4cc2ff;
-    --text: #ededed;
-    --text-dim: #a1a1aa;
-    --rule: #2e2e2e;
-    --fg-rgb: 237 237 237;
-    --paper-rgb: 28 28 28;
-    --page-rgb: 18 18 18;
-    --gold-rgb: 255 200 87;
-    --teal-rgb: 74 222 128;
-    --coral-rgb: 255 107 107;
-    --violet-rgb: 76 194 255;
-    --field-bg: #0d0d0d;
-    --pitch-text: #ededed;
-    --teal-ink: #86efac;
-    --coral-ink: #ff9d9d;
-    --amber-ink: #c4c4cc;
-    --amber-rgb: 196 196 204;
-    --violet-ink: #8fd8ff;
-    --gold-ink: #ffd98a;
-    --pitch-a: #2f5a3a;
-    --pitch-b: #285032;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
-  }
-  html[data-palette="mint"] { color-scheme: dark; }
-}
-
-/* Neon Ledger */
-:root[data-palette="ledger"] {
-  --ink: #f4f4f1;
-  --ink-raised: #ffffff;
-  --primary: #0a0a0a;
-  --primary-hover: #2b2b2b;
-  --primary-rgb: 10 10 10;
-  --on-primary: #ffffff;
-  --stone: #a3a39c;
-  --gold: #00d64f;
-  --on-accent: #03210c;
-  --coral: #e5383b;
-  --teal: #0a8f3c;
-  --violet: #6c47ff;
-  --text: #0a0a0a;
-  --text-dim: #5d5d57;
-  --rule: #dcdcd5;
-  --fg-rgb: 10 10 10;
-  --paper-rgb: 255 255 255;
-  --page-rgb: 244 244 241;
-  --gold-rgb: 0 214 79;
-  --teal-rgb: 10 143 60;
-  --coral-rgb: 229 56 59;
-  --violet-rgb: 108 71 255;
-  --field-bg: #ffffff;
-  --pitch-text: #0a0a0a;
-  --teal-ink: #076b2c;
-  --coral-ink: #b91c1f;
-  --amber-ink: #6b6b63;
-  --amber-rgb: 107 107 99;
-  --violet-ink: #5636e0;
-  --gold-ink: #0a7a35;
-}
 
 /* Brass & Umber */
 @media screen {
@@ -195,7 +45,7 @@
   html[data-palette="umber"] { color-scheme: dark; }
 }
 
-/* Espresso: kobber og rosé - en varmere, roligere søster av Brass & Umber */
+/* Espresso: copper and rosé - a warmer, calmer sibling of Brass & Umber */
 @media screen {
   :root[data-palette="espresso"] {
     --ink: #1a1411;
@@ -236,7 +86,7 @@
   html[data-palette="espresso"] { color-scheme: dark; }
 }
 
-/* Lava: glødende oransje og turkis på nesten svart brunt */
+/* Lava: glowing orange and turquoise on near-black brown */
 @media screen {
   :root[data-palette="lava"] {
     --ink: #160f0b;
@@ -277,7 +127,7 @@
   html[data-palette="lava"] { color-scheme: dark; }
 }
 
-/* Kirsebær: kirsebærrød og gull på mørk vinrød - feil svar er oransje så de ikke forveksles med knappene */
+/* Kirsebær (cherry): cherry red and gold on dark wine - wrong answers are orange so they don't look like the buttons */
 @media screen {
   :root[data-palette="cherry"] {
     --ink: #1a0f12;
@@ -316,152 +166,6 @@
     --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
   }
   html[data-palette="cherry"] { color-scheme: dark; }
-}
-
-/* Monocle */
-:root[data-palette="monocle"] {
-  --ink: #f0e9d8;
-  --ink-raised: #faf6ea;
-  --primary: #0f3d3a;
-  --primary-hover: #0a2c2a;
-  --primary-rgb: 15 61 58;
-  --on-primary: #ffffff;
-  --stone: #a89f88;
-  --gold: #c8a24a;
-  --on-accent: #1b1505;
-  --coral: #c0392b;
-  --teal: #3a7d44;
-  --violet: #b3202a;
-  --text: #1a1a17;
-  --text-dim: #5e5a4c;
-  --rule: #ddd3bb;
-  --fg-rgb: 26 26 23;
-  --paper-rgb: 250 246 234;
-  --page-rgb: 240 233 216;
-  --gold-rgb: 200 162 74;
-  --teal-rgb: 58 125 68;
-  --coral-rgb: 192 57 43;
-  --violet-rgb: 179 32 42;
-  --field-bg: #fffdf6;
-  --pitch-text: #1a1a17;
-  --teal-ink: #2a5e32;
-  --coral-ink: #8e2a20;
-  --amber-ink: #6f6650;
-  --amber-rgb: 111 102 80;
-  --violet-ink: #94161f;
-  --gold-ink: #7a5f10;
-}
-
-/* Dusk */
-@media screen {
-  :root[data-palette="dusk"] {
-    --ink: #0d1228;
-    --ink-raised: #171d3c;
-    --primary: #8fb8ff;
-    --primary-hover: #b0cdff;
-    --primary-rgb: 143 184 255;
-    --on-primary: #0d1228;
-    --stone: #6672a0;
-    --gold: #ffb38a;
-    --on-accent: #2a1305;
-    --coral: #ff7b9c;
-    --teal: #6ee7b7;
-    --violet: #c9a7ff;
-    --text: #e8ecff;
-    --text-dim: #a1a9d6;
-    --rule: #283058;
-    --fg-rgb: 232 236 255;
-    --paper-rgb: 23 29 60;
-    --page-rgb: 13 18 40;
-    --gold-rgb: 255 179 138;
-    --teal-rgb: 110 231 183;
-    --coral-rgb: 255 123 156;
-    --violet-rgb: 201 167 255;
-    --field-bg: #0a0e1f;
-    --pitch-text: #e8ecff;
-    --teal-ink: #a0f0d0;
-    --coral-ink: #ffa5bb;
-    --amber-ink: #bcc3e8;
-    --amber-rgb: 188 195 232;
-    --violet-ink: #dcc6ff;
-    --gold-ink: #ffc9a8;
-    --pitch-a: #2f5a3a;
-    --pitch-b: #285032;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
-  }
-  html[data-palette="dusk"] { color-scheme: dark; }
-}
-
-/* Spectrum */
-:root[data-palette="spectrum"] {
-  --ink: #f5f5f7;
-  --ink-raised: #ffffff;
-  --primary: #7b3fe4;
-  --primary-hover: #6529c9;
-  --primary-rgb: 123 63 228;
-  --on-primary: #ffffff;
-  --stone: #a9a9b5;
-  --gold: #f24e1e;
-  --on-accent: #ffffff;
-  --coral: #cf222e;
-  --teal: #0a9f68;
-  --violet: #0d99ff;
-  --text: #1e1e24;
-  --text-dim: #5f5f6b;
-  --rule: #e1e1e8;
-  --fg-rgb: 30 30 36;
-  --paper-rgb: 255 255 255;
-  --page-rgb: 245 245 247;
-  --gold-rgb: 242 78 30;
-  --teal-rgb: 10 159 104;
-  --coral-rgb: 207 34 46;
-  --violet-rgb: 13 153 255;
-  --field-bg: #ffffff;
-  --pitch-text: #1e1e24;
-  --teal-ink: #077650;
-  --coral-ink: #a40e19;
-  --amber-ink: #6d6d7a;
-  --amber-rgb: 109 109 122;
-  --violet-ink: #0a6fb8;
-  --gold-ink: #c23a12;
-}
-
-/* Rosa: pink and nothing else. Page, surfaces, text, lines, both accents and even the pitch are pinks; the status
-   colours stay in the family too, told apart by depth - "correct" is the bright pink, "wrong" the dark wine rose. */
-:root[data-palette="rosa"] {
-  --ink: #ffeaf3;
-  --ink-raised: #fff7fb;
-  --primary: #d6187f;
-  --primary-hover: #b80f6b;
-  --primary-rgb: 214 24 127;
-  --on-primary: #ffffff;
-  --stone: #d9a3bd;
-  --gold: #ff5fa8;
-  --on-accent: #4a0f2c;
-  --coral: #8a1245;
-  --teal: #ff2d95;
-  --violet: #c77dae;
-  --text: #4a0f2c;
-  --text-dim: #8f5a73;
-  --rule: #f6c6dc;
-  --fg-rgb: 74 15 44;
-  --paper-rgb: 255 247 251;
-  --page-rgb: 255 234 243;
-  --gold-rgb: 255 95 168;
-  --teal-rgb: 255 45 149;
-  --coral-rgb: 138 18 69;
-  --violet-rgb: 199 125 174;
-  --field-bg: #fffafc;
-  --pitch-text: #4a0f2c;
-  --teal-ink: #c2137a;
-  --coral-ink: #7a1040;
-  --amber-ink: #a0738a;
-  --amber-rgb: 160 115 138;
-  --violet-ink: #9c4f83;
-  --gold-ink: #c91f7a;
-  --pitch-a: #f7b9d5;
-  --pitch-b: #f3a8ca;
 }
 
 /* Røykglass - only on admin pages (services/palette.js setAdminPalette): the default Brass & Umber colours, with
