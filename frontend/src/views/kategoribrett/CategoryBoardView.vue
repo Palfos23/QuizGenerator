@@ -89,7 +89,7 @@
           <p class="jb-question" :class="qSize(state.final.q)">{{ state.final.q }}</p>
           <video v-if="isVideo(state.final.image)" :src="state.final.image" controls playsinline preload="auto" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }"></video>
           <img v-else-if="state.final.image" :src="state.final.image" alt="" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }" />
-          <Countdown :seconds="state.timerSeconds" />
+          <Countdown v-if="state.timerSeconds > 0" :seconds="state.timerSeconds" />
           <p v-if="finalShown" class="jb-answer">{{ state.final.a }}</p>
           <button v-else type="button" class="jb-big" @click="finalShown = true">{{ $t('Vis svaret') }}</button>
           <div class="jb-judge">
@@ -145,7 +145,7 @@
             :turn-key="tileKey"
             @expire="onTurnTimeout"
           />
-          <Countdown v-else :key="tileKey" :seconds="state.timerSeconds" />
+          <Countdown v-else-if="state.timerSeconds > 0" :key="tileKey" :seconds="state.timerSeconds" />
           <p v-if="shown" class="jb-answer">{{ tile.a }}</p>
           <button v-else type="button" class="jb-big" @click="shown = true">{{ $t('Vis svaret') }} <small>{{ $t('(mellomrom)') }}</small></button>
 

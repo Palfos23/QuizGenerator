@@ -140,7 +140,7 @@ export function importContent(data, boardId = null, updatedAt = null) {
     title: data.title || '',
     rules: data.rules === 'turns' ? 'turns' : 'classic',
     minusOnWrong: !!data.minusOnWrong,
-    timerSeconds: Number(data.timerSeconds) || 30,
+    timerSeconds: data.timerSeconds === 0 ? 0 : Number(data.timerSeconds) || 30, // 0: no countdown button
     turnTimer: normalizeTurnTimer(data.turnTimer),
     theme: normalizeTheme(data.theme),
     teams: (data.teams || []).map((t, i) => ({ ...emptyTeam(t.name || _t('Lag {0}', [i + 1])), players: t.players || '' })),

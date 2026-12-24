@@ -47,8 +47,9 @@
       <h2>{{ $t('Brettet') }}</h2>
       <div class="jbs-row">
         <label class="jbs-field jbs-grow"><span>{{ $t('Navn på brettet') }}</span><input v-model="state.title" type="text" maxlength="80" :placeholder="$t('F.eks. Julequizen')" /></label>
-        <label class="jbs-field"><span>{{ $t('Nedtelling (sekunder)') }}</span><input v-model.number="state.timerSeconds" type="number" min="5" max="300" /></label>
+        <label v-if="countdownOn" class="jbs-field"><span>{{ $t('Nedtelling (sekunder)') }}</span><input v-model.number="state.timerSeconds" type="number" min="5" max="300" /></label>
       </div>
+      <label class="jbs-check" style="margin-top:12px;"><input v-model="countdownOn" type="checkbox" /> {{ $t('Vis en knapp for nedtelling på spørsmålene (du starter den selv)') }}</label>
       <TurnTimerPicker v-model="state.turnTimer" style="margin:12px 0;" />
       <p class="picker-hint" style="margin:-6px 0 12px;">{{ $t('Med timer per tur starter nedtellingen av seg selv når spørsmålet vises. Er tiden ute, vises svaret - og svarer bare ett lag, teller det som feil svar.') }}</p>
 
@@ -192,6 +193,16 @@ import TurnTimerPicker from '../../components/TurnTimerPicker.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
 import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, currentBoard, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll, normalizeTheme } from './store'
+
+// the quizmaster's own countdown button: 0 seconds = no button
+let lastSeconds = 30
+const countdownOn = computed({
+  get: () => state.timerSeconds > 0,
+  set: on => {
+    if (on) state.timerSeconds = lastSeconds
+    else { lastSeconds = state.timerSeconds || 30; state.timerSeconds = 0 }
+  }
+})
 
 // the board's looks - small swatches of each so the choice is easy to see (styled in CategoryBoardView)
 const themeOptions = computed(() => [

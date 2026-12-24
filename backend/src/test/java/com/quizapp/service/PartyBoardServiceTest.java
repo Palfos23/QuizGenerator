@@ -177,4 +177,14 @@ class PartyBoardServiceTest {
         assertThat(old).doesNotContain("theme");
         assertThat(service.clean(json.readValue(old, Content.class)).theme()).isEqualTo("arcade");
     }
+
+    // The quizmaster's countdown button: 0 turns it off, anything else is kept within 5-300 seconds.
+    @Test
+    void countdownCanBeTurnedOff() {
+        Content b = board("Uten nedtelling");
+        Content off = new Content(b.title(), b.rules(), b.minusOnWrong(), 0, b.teams(), b.categories(), b.finalRound());
+        assertThat(service.clean(off).timerSeconds()).isZero();
+        Content tiny = new Content(b.title(), b.rules(), b.minusOnWrong(), 2, b.teams(), b.categories(), b.finalRound());
+        assertThat(service.clean(tiny).timerSeconds()).isEqualTo(5);
+    }
 }

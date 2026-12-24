@@ -1,5 +1,6 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Vis en knapp for nedtelling på spørsmålene (du starter den selv)": "Show a countdown button on the questions (you start it yourself)",
   "Utseende": "Look",
   "Arkade": "Arcade",
   "Studio": "Studio",

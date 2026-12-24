@@ -109,7 +109,8 @@ public class PartyBoardService {
         if (title.isEmpty()) throw bad("Gi brettet et navn.", "Give the board a name.");
         String rules = c.rules() == null ? "classic" : c.rules();
         if (!RULES.contains(rules)) throw bad("Ukjente regler.", "Unknown rules.");
-        int timer = c.timerSeconds() == null ? 30 : Math.max(5, Math.min(300, c.timerSeconds()));
+        // 0 = no countdown button at all; otherwise 5-300 seconds
+        int timer = c.timerSeconds() == null ? 30 : c.timerSeconds() <= 0 ? 0 : Math.max(5, Math.min(300, c.timerSeconds()));
 
         List<Team> teams = new ArrayList<>();
         for (Team t : list(c.teams())) {
