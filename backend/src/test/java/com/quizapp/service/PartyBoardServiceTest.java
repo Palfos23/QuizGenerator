@@ -163,4 +163,18 @@ class PartyBoardServiceTest {
         assertThat(old).doesNotContain("turnTimer");
         assertThat(service.clean(json.readValue(old, Content.class)).turnTimer()).isZero();
     }
+
+    // The board's look: arcade, studio or paper; anything else, and boards saved before it existed, are arcade.
+    @Test
+    void themeIsKeptWhenKnownAndArcadeOtherwise() throws Exception {
+        Content b = board("Med tema");
+        Content paper = new Content(b.title(), b.rules(), b.minusOnWrong(), b.timerSeconds(), b.teams(), b.categories(), b.finalRound(), 0, "paper");
+        assertThat(service.clean(paper).theme()).isEqualTo("paper");
+        Content odd = new Content(b.title(), b.rules(), b.minusOnWrong(), b.timerSeconds(), b.teams(), b.categories(), b.finalRound(), 0, "<neon>");
+        assertThat(service.clean(odd).theme()).isEqualTo("arcade");
+
+        String old = json.writeValueAsString(paper).replace(",\"theme\":\"paper\"", "");
+        assertThat(old).doesNotContain("theme");
+        assertThat(service.clean(json.readValue(old, Content.class)).theme()).isEqualTo("arcade");
+    }
 }

@@ -1,5 +1,18 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Utseende": "Look",
+  "Arkade": "Arcade",
+  "Studio": "Studio",
+  "Papir": "Paper",
+  "Mørkt, hver kategori får sin egen farge.": "Dark, every category gets its own colour.",
+  "Mørkeblått TV-quiz-preg med gule tall.": "Dark blue TV-quiz feel with yellow numbers.",
+  "Lyst og rent - best på prosjektor i lyst rom.": "Light and clean - best on a projector in a bright room.",
+  "Laster opp video… {0} %": "Uploading video… {0}%",
+  "Bytt video": "Replace video",
+  "Last opp video": "Upload video",
+  "Fjern video": "Remove video",
+  "Videoen er for stor - grensen er 50 MB.": "The video is too big - the limit is 50 MB.",
+  "Kunne ikke laste opp videoen.": "Couldn't upload the video.",
   "{0} og {1}": "{0} and {1}",
   "Velg alle {0} i lista": "Select all {0} in the list",
   "Merk som «Like på norsk»": "Mark as \"Same in Norwegian\"",

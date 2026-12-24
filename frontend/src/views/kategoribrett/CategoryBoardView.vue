@@ -11,8 +11,7 @@
     </template>
 
     <!-- ============================================================ the show -->
-    <div v-else ref="stage" class="jb" :class="{ 'is-full': isFull }">
-      <div v-if="december" class="jb-snow" aria-hidden="true"><i v-for="n in 24" :key="n" :style="flake(n)"></i></div>
+    <div v-else ref="stage" class="jb" :class="['jb--' + normalizeTheme(state.theme), { 'is-full': isFull }]">
 
       <header class="jb-top">
         <h1 class="jb-title">{{ state.title || $t('Kategorikamp') }}</h1>
@@ -48,13 +47,14 @@
 
       <!-- the board -->
       <div v-if="state.phase === 'board'" class="jb-board" :style="{ '--cols': state.categories.length }">
-        <div v-for="c in state.categories" :key="'h' + c.id" class="jb-cat">{{ c.name }}</div>
+        <div v-for="(c, ci) in state.categories" :key="'h' + c.id" class="jb-cat" :style="colColor(ci)">{{ c.name }}</div>
         <template v-for="row in rows" :key="'r' + row">
           <button
             v-for="(c, ci) in state.categories"
             :key="c.id + '-' + row"
             type="button"
             class="jb-cell"
+            :style="colColor(ci)"
             :class="{ 'is-used': c.tiles[row]?.used, 'is-empty': c.tiles[row] && !c.tiles[row].q.trim() }"
             :disabled="!c.tiles[row]"
             @click="openTile(ci, row)"
@@ -87,7 +87,8 @@
 
         <template v-else>
           <p class="jb-question" :class="qSize(state.final.q)">{{ state.final.q }}</p>
-          <img v-if="state.final.image" :src="state.final.image" alt="" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }" />
+          <video v-if="isVideo(state.final.image)" :src="state.final.image" controls playsinline preload="auto" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }"></video>
+          <img v-else-if="state.final.image" :src="state.final.image" alt="" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }" />
           <Countdown :seconds="state.timerSeconds" />
           <p v-if="finalShown" class="jb-answer">{{ state.final.a }}</p>
           <button v-else type="button" class="jb-big" @click="finalShown = true">{{ $t('Vis svaret') }}</button>
@@ -134,7 +135,8 @@
 
         <template v-else>
           <p class="jb-question" :class="qSize(tile.q)">{{ tile.q || $t('(tom rute)') }}</p>
-          <img v-if="tile.image" :src="tile.image" alt="" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }" />
+          <video v-if="isVideo(tile.image)" :src="tile.image" controls playsinline preload="auto" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }"></video>
+          <img v-else-if="tile.image" :src="tile.image" alt="" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }" />
           <TurnTimer
             v-if="state.turnTimer"
             inline
@@ -168,9 +170,10 @@ import { useRoute } from 'vue-router'
 import CategoryBoardSetup from './CategoryBoardSetup.vue'
 import TurnTimer from '../../components/TurnTimer.vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { state, dirty, gameOn, sync, resetAll } from './store'
+import { state, dirty, gameOn, sync, resetAll, normalizeTheme } from './store'
 import auth from '../../services/auth'
 import { t as _t } from '../../i18n'
+import { isVideo } from './boardMedia'
 
 // ---- a countdown bar the host starts when the teams may answer
 const Countdown = defineComponent({
@@ -406,20 +409,14 @@ function markFinal(team, verdict) {
 
 // ---- keys: space shows the answer, escape leaves an untouched tile
 function onKey(e) {
-  if (!tile.value || e.target.closest?.('input, select, textarea')) return
+  if (!tile.value || e.target.closest?.('input, select, textarea, video')) return
   if (e.key === ' ' && (!tile.value.double || doubleReady.value)) { e.preventDefault(); shown.value = true }
   if (e.key === 'Escape' && !touched.value) closeTile(false)
 }
 
-// a few snowflakes behind the board - in December
-const december = new Date().getMonth() === 11
-const flake = n => ({
-  left: ((n * 37) % 100) + '%',
-  animationDelay: -((n * 1.7) % 14) + 's',
-  animationDuration: 10 + ((n * 3) % 9) + 's',
-  opacity: 0.15 + ((n * 7) % 10) / 40,
-  transform: `scale(${0.5 + ((n * 5) % 10) / 12})`
-})
+// each column's own colour - only the arcade look uses it
+const COLUMN_COLORS = ['#ff5c7a', '#4dd4ff', '#b6f25c', '#ffb547', '#b98cff', '#ffe45c', '#5cf2c6', '#ff8a5c']
+const colColor = i => ({ '--cc': COLUMN_COLORS[i % COLUMN_COLORS.length] })
 
 // refit whenever what's on the card changes
 watch(() => [open.value, shown.value, doubleReady.value, state.phase, finalStep.value, finalShown.value, isFull.value], () => fit(), { flush: 'post' })
@@ -464,15 +461,28 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 
 <style scoped>
 .jb {
-  --jb-bg: #0c241d;
-  --jb-bg2: #133a2e;
-  --jb-tile: #174536;
-  --jb-tile-hi: #1e5843;
-  --jb-gold: #f0c35a;
-  --jb-red: #d8434d;
-  --jb-green: #4cc27a;
-  --jb-text: #f6f1e3;
-  --jb-dim: rgb(246 241 227 / 0.62);
+  /* arcade (the default look): near-black, every column its own colour (--cc, set per column) */
+  --jb-bg: #0e0e12;
+  --jb-panel: #18181f;
+  --jb-panel-2: #24242d;
+  --jb-line: rgb(255 255 255 / 0.18);
+  --jb-text: #f4f4f8;
+  --jb-dim: rgb(244 244 248 / 0.6);
+  --jb-gold: #ffffff; /* the accent: title, scores, answer, buttons */
+  --jb-on-gold: #0e0e12;
+  --jb-gold-deep: #8c8c99;
+  --jb-title: #ffffff;
+  --jb-score: #ffffff;
+  --jb-red: #ff5c6c;
+  --jb-green: #4cd48a;
+  --jb-cat-bg: #24242d;
+  --jb-cat-text: #0e0e12;
+  --jb-cell-bg: transparent;
+  --jb-cell-hover: #18181f;
+  --jb-cell-border: #3a3a46;
+  --jb-cell-text: #ffffff;
+  --jb-used-bg: transparent;
+  --jb-used-border: #23232b;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -482,54 +492,99 @@ watch(() => state.teams.map(t => t.id).join(), () => {
   padding: clamp(14px, 2vw, 32px);
   min-height: calc(100vh - 140px);
   border-radius: 10px;
-  background: radial-gradient(ellipse at 50% -10%, #1f5a45 0%, var(--jb-bg) 55%) , var(--jb-bg);
+  background: var(--jb-bg);
   color: var(--jb-text);
   font-family: var(--font-body);
+}
+/* arcade's column colours: --cc is set on each category and tile, so it is read there, not on .jb */
+.jb--arcade .jb-cat { background: var(--cc); }
+.jb--arcade .jb-cell { border-color: var(--cc); color: var(--cc); }
+.jb--arcade .jb-cell:hover:not(.is-used) { background: color-mix(in srgb, var(--cc) 16%, transparent); }
+.jb--arcade .jb-cell.is-used { border-color: var(--jb-used-border); color: transparent; }
+/* studio: deep blue TV quiz, one warm accent */
+.jb--studio {
+  --jb-bg: #14162b;
+  --jb-panel: #1f2342;
+  --jb-panel-2: #2b3070;
+  --jb-line: rgb(241 242 250 / 0.2);
+  --jb-text: #f1f2fa;
+  --jb-dim: rgb(241 242 250 / 0.6);
+  --jb-gold: #ffc94d;
+  --jb-on-gold: #2a1d00;
+  --jb-gold-deep: #c9962a;
+  --jb-title: #ffc94d;
+  --jb-score: #ffc94d;
+  --jb-cat-bg: #2b3070;
+  --jb-cat-text: #ffffff;
+  --jb-cell-bg: #1f2342;
+  --jb-cell-hover: #282d58;
+  --jb-cell-border: rgb(255 201 77 / 0.16);
+  --jb-cell-text: #ffc94d;
+  --jb-used-bg: #181a33;
+  --jb-used-border: transparent;
+}
+/* paper: light and clean - for a projector in a bright room */
+.jb--paper {
+  --jb-bg: #f6f2ea;
+  --jb-panel: #ffffff;
+  --jb-panel-2: #ede7db;
+  --jb-line: rgb(28 26 23 / 0.2);
+  --jb-text: #1c1a17;
+  --jb-dim: rgb(28 26 23 / 0.6);
+  --jb-gold: #e2553f;
+  --jb-on-gold: #ffffff;
+  --jb-gold-deep: #a93a28;
+  --jb-title: #1c1a17;
+  --jb-score: #1c1a17;
+  --jb-red: #d33b2c;
+  --jb-green: #2e9e5b;
+  --jb-cat-bg: #1c1a17;
+  --jb-cat-text: #f6f2ea;
+  --jb-cell-bg: #ffffff;
+  --jb-cell-hover: #fff6ea;
+  --jb-cell-border: rgb(28 26 23 / 0.08);
+  --jb-cell-text: #e2553f;
+  --jb-used-bg: #ede7db;
+  --jb-used-border: transparent;
 }
 .jb.is-full { border-radius: 0; min-height: 100vh; height: 100vh; }
 .jb:fullscreen { border-radius: 0; }
 
-/* snow */
-.jb-snow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.jb-snow i { position: absolute; top: -12px; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: jb-fall linear infinite; }
-@keyframes jb-fall { to { top: 105%; translate: 30px 0; } }
-@media (prefers-reduced-motion: reduce) { .jb-snow { display: none; } }
-
 .jb-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.jb-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 2.6vw, 2.6rem); color: var(--jb-gold); letter-spacing: 0.01em; }
+.jb-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 2.6vw, 2.6rem); color: var(--jb-title); letter-spacing: 0.01em; }
 .jb-tools { display: flex; gap: 6px; flex-wrap: wrap; }
-.jb-tool, .jb :deep(.jb-timer .jb-tool) { border: 1px solid rgb(246 241 227 / 0.25); background: rgb(0 0 0 / 0.2); color: var(--jb-text); padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.jb-tool, .jb :deep(.jb-timer .jb-tool) { border: 1px solid var(--jb-line); background: var(--jb-panel); color: var(--jb-text); padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .jb-tool:hover:not(:disabled), .jb :deep(.jb-timer .jb-tool:hover) { border-color: var(--jb-gold); color: var(--jb-gold); }
 .jb-tool:disabled { opacity: 0.4; cursor: default; }
 
 /* scores */
 .jb-teams { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 16px); }
-.jb-team { position: relative; border-radius: 12px; background: rgb(0 0 0 / 0.25); border: 2px solid transparent; transition: border-color 0.2s, box-shadow 0.2s; }
-.jb-team.is-picking { border-color: var(--jb-gold); box-shadow: 0 0 0 4px rgb(240 195 90 / 0.18); }
+.jb-team { position: relative; border-radius: 12px; background: var(--jb-panel); border: 2px solid transparent; transition: border-color 0.2s, box-shadow 0.2s; }
+.jb-team.is-picking { border-color: var(--jb-gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--jb-gold) 18%, transparent); }
 .jb-team-main { width: 100%; display: grid; justify-items: center; gap: 2px; padding: clamp(8px, 1.2vw, 16px) 10px; background: none; border: none; color: inherit; font: inherit; cursor: pointer; }
 .jb-team-name { font-weight: 700; font-size: clamp(1rem, 1.7vw, 1.6rem); }
 .jb-team-players { font-size: clamp(0.72rem, 0.95vw, 0.95rem); color: var(--jb-dim); text-align: center; }
-.jb-team-score { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 4vw, 4rem); line-height: 1.05; color: var(--jb-gold); font-variant-numeric: tabular-nums; }
+.jb-team-score { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 4vw, 4rem); line-height: 1.05; color: var(--jb-score); font-variant-numeric: tabular-nums; }
 .jb-team-score.is-neg { color: var(--jb-red); }
 .jb-team.is-leader .jb-team-name::before { content: '★ '; color: var(--jb-gold); }
-.jb-team-turn { position: absolute; top: -10px; left: 50%; translate: -50% 0; background: var(--jb-gold); color: #2a1d00; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px; border-radius: 999px; }
+.jb-team-turn { position: absolute; top: -10px; left: 50%; translate: -50% 0; background: var(--jb-gold); color: var(--jb-on-gold); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px; border-radius: 999px; }
 .jb-adjust { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
 .jb-team:hover .jb-adjust, .jb-team:focus-within .jb-adjust { opacity: 1; }
-.jb-adjust button { border: none; background: rgb(0 0 0 / 0.4); color: var(--jb-text); font-size: 0.72rem; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.jb-adjust button { border: none; background: var(--jb-panel-2); color: var(--jb-text); font-size: 0.72rem; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
 
 /* board */
 .jb-board { flex: 1; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); grid-template-rows: auto; gap: clamp(6px, 0.8vw, 12px); min-height: 0; }
-.jb-cat { display: grid; place-items: center; text-align: center; padding: clamp(8px, 1vw, 14px) 6px; border-radius: 10px; background: var(--jb-red); color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: clamp(0.8rem, 1.35vw, 1.4rem); line-height: 1.15; overflow-wrap: anywhere; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.18); }
-.jb-cell { min-height: clamp(54px, 9vh, 140px); border-radius: 10px; border: 1px solid rgb(240 195 90 / 0.18); background: linear-gradient(180deg, var(--jb-tile-hi), var(--jb-tile)); color: var(--jb-gold); font-family: var(--font-display); font-weight: 800; font-size: clamp(1.4rem, 3.4vw, 3.6rem); cursor: pointer; transition: transform 0.12s, background 0.2s; text-shadow: 0 2px 0 rgb(0 0 0 / 0.3); }
-.jb-cell:hover:not(.is-used) { transform: translateY(-2px); background: linear-gradient(180deg, #24684f, var(--jb-tile-hi)); }
-.jb-cell.is-used { background: rgb(0 0 0 / 0.18); border-color: rgb(246 241 227 / 0.06); cursor: pointer; }
-.jb-cell.is-empty:not(.is-used) { color: rgb(240 195 90 / 0.45); border-style: dashed; }
+.jb-cat { display: grid; place-items: center; text-align: center; padding: clamp(8px, 1vw, 14px) 6px; border-radius: 10px; background: var(--jb-cat-bg); color: var(--jb-cat-text); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: clamp(0.8rem, 1.35vw, 1.4rem); line-height: 1.15; overflow-wrap: anywhere; }
+.jb-cell { min-height: clamp(54px, 9vh, 140px); border-radius: 10px; border: 2px solid var(--jb-cell-border); background: var(--jb-cell-bg); color: var(--jb-cell-text); font-family: var(--font-display); font-weight: 800; font-size: clamp(1.4rem, 3.4vw, 3.6rem); cursor: pointer; transition: transform 0.12s, background 0.2s; font-variant-numeric: tabular-nums; }
+.jb-cell:hover:not(.is-used) { transform: translateY(-2px); background: var(--jb-cell-hover); }
+.jb-cell.is-used { background: var(--jb-used-bg); border-color: var(--jb-used-border); color: transparent; cursor: pointer; }
+.jb-cell.is-empty:not(.is-used) { opacity: 0.45; border-style: dashed; }
 
 .jb-done { text-align: center; display: grid; justify-items: center; gap: 8px; }
 .jb-done p { margin: 0; font-size: 1.2rem; color: var(--jb-dim); }
 
 /* opened tile + final + end */
-.jb-overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(12px, 2vh, 26px); padding: clamp(56px, 6vw, 88px) clamp(20px, 4vw, 64px) clamp(20px, 4vw, 64px); background: radial-gradient(ellipse at 50% 0%, #1f5a45 0%, var(--jb-bg) 70%); text-align: center; animation: jb-in 0.25s ease-out; overflow-y: auto; }
+.jb-overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(12px, 2vh, 26px); padding: clamp(56px, 6vw, 88px) clamp(20px, 4vw, 64px) clamp(20px, 4vw, 64px); background: var(--jb-bg); text-align: center; animation: jb-in 0.25s ease-out; overflow-y: auto; }
 @keyframes jb-in { from { opacity: 0; transform: scale(0.97); } }
 .jb-overlay-top { position: absolute; top: clamp(14px, 2vw, 28px); left: clamp(14px, 2vw, 28px); right: clamp(14px, 2vw, 28px); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .jb-kicker { color: var(--jb-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; font-size: clamp(0.85rem, 1.3vw, 1.3rem); }
@@ -537,29 +592,29 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 .jb-question.is-m { font-size: calc(clamp(1.4rem, 3.2vw, 3.4rem) * var(--q-scale, 1)); max-width: 32ch; }
 .jb-question.is-l { font-size: calc(clamp(1.2rem, 2.5vw, 2.6rem) * var(--q-scale, 1)); max-width: 40ch; line-height: 1.2; }
 .jb-question.is-xl { font-size: calc(clamp(1.05rem, 2vw, 2.1rem) * var(--q-scale, 1)); max-width: 48ch; line-height: 1.25; }
-.jb-image { max-width: min(70vw, 900px); max-height: calc(34vh * var(--q-scale, 1)); flex-shrink: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); }
+.jb-image { max-width: min(70vw, 900px); max-height: calc(34vh * var(--q-scale, 1)); flex-shrink: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.25); }
 .jb-image.is-small { max-height: calc(24vh * var(--q-scale, 1)); }
-.jb-answer { margin: 0; padding: 10px 26px; border-radius: 12px; background: var(--jb-gold); color: #2a1d00; font-weight: 800; font-size: clamp(1.3rem, 3vw, 3rem); animation: jb-in 0.3s ease-out; }
+.jb-answer { margin: 0; padding: 10px 26px; border-radius: 12px; background: var(--jb-gold); color: var(--jb-on-gold); font-weight: 800; font-size: clamp(1.3rem, 3vw, 3rem); animation: jb-in 0.3s ease-out; }
 .jb-double { margin: 0; font-family: var(--font-display); font-size: clamp(3rem, 9vw, 9rem); color: var(--jb-gold); animation: jb-pulse 1.2s ease-in-out infinite alternate; }
-@keyframes jb-pulse { to { transform: scale(1.06); text-shadow: 0 0 40px rgb(240 195 90 / 0.5); } }
+@keyframes jb-pulse { to { transform: scale(1.06); text-shadow: 0 0 40px color-mix(in srgb, var(--jb-gold) 50%, transparent); } }
 .jb-lead { margin: 0; color: var(--jb-dim); font-size: clamp(0.95rem, 1.4vw, 1.3rem); max-width: 50ch; }
 .jb-lead--small { font-size: clamp(0.85rem, 1.1vw, 1.05rem); }
 
-.jb-big { border: none; background: var(--jb-gold); color: #2a1d00; font: inherit; font-weight: 800; font-size: clamp(1rem, 1.5vw, 1.4rem); padding: 12px 28px; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 0 #b8892a; }
+.jb-big { border: none; background: var(--jb-gold); color: var(--jb-on-gold); font: inherit; font-weight: 800; font-size: clamp(1rem, 1.5vw, 1.4rem); padding: 12px 28px; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 0 var(--jb-gold-deep); }
 .jb-big small { font-weight: 600; opacity: 0.65; font-size: 0.75em; }
-.jb-big:active { translate: 0 2px; box-shadow: 0 2px 0 #b8892a; }
+.jb-big:active { translate: 0 2px; box-shadow: 0 2px 0 var(--jb-gold-deep); }
 .jb-big:disabled { opacity: 0.5; cursor: default; }
-.jb-big--quiet { background: rgb(246 241 227 / 0.12); color: var(--jb-text); box-shadow: none; }
+.jb-big--quiet { background: var(--jb-panel-2); color: var(--jb-text); box-shadow: none; }
 
 :deep(.jb-timer) { display: flex; align-items: center; gap: 10px; width: min(560px, 80%); justify-content: center; }
-:deep(.jb-timer-bar) { position: relative; flex: 1; height: 28px; border-radius: 999px; background: rgb(0 0 0 / 0.35); overflow: hidden; }
+:deep(.jb-timer-bar) { position: relative; flex: 1; height: 28px; border-radius: 999px; background: var(--jb-panel-2); overflow: hidden; }
 :deep(.jb-timer-bar span) { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--jb-green), var(--jb-gold)); transition: width 0.1s linear; }
 :deep(.jb-timer-bar b) { position: relative; display: block; text-align: center; line-height: 28px; font-size: 0.95rem; text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); }
 :deep(.jb-timer-bar.is-out) { background: var(--jb-red); animation: jb-flash 0.5s 3; }
 @keyframes jb-flash { 50% { opacity: 0.5; } }
 
 .jb-judge { display: grid; gap: 8px; width: min(640px, 100%); }
-.jb-judge-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; background: rgb(0 0 0 / 0.22); padding: 8px 10px 8px 16px; border-radius: 12px; text-align: left; }
+.jb-judge-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; background: var(--jb-panel); padding: 8px 10px 8px 16px; border-radius: 12px; text-align: left; }
 .jb-judge-name { font-weight: 700; font-size: clamp(0.95rem, 1.3vw, 1.2rem); }
 .jb-judge-name small { font-weight: 500; color: var(--jb-dim); margin-left: 6px; }
 .jb-ok, .jb-no { border: 2px solid; background: transparent; font: inherit; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
@@ -573,12 +628,12 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 .jb-final-cat { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 5vw, 5rem); }
 .jb-wagers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; width: min(820px, 100%); }
 .jb-wagers--one { grid-template-columns: minmax(0, 260px); justify-content: center; }
-.jb-wager { display: grid; gap: 6px; background: rgb(0 0 0 / 0.25); padding: 12px; border-radius: 12px; text-align: left; font-weight: 700; }
+.jb-wager { display: grid; gap: 6px; background: var(--jb-panel); padding: 12px; border-radius: 12px; text-align: left; font-weight: 700; }
 .jb-wager small { color: var(--jb-dim); font-weight: 500; margin-left: 4px; }
-.jb-wager input, .jb-wager select { margin: 0; width: 100%; font: inherit; font-size: 1.3rem; padding: 8px 10px; border-radius: 8px; border: 1px solid rgb(246 241 227 / 0.3); background: rgb(0 0 0 / 0.3); color: var(--jb-text); }
+.jb-wager input, .jb-wager select { margin: 0; width: 100%; font: inherit; font-size: 1.3rem; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--jb-line); background: var(--jb-bg); color: var(--jb-text); }
 .jb-winner { margin: 0; font-family: var(--font-display); font-size: clamp(2.6rem, 8vw, 8rem); color: var(--jb-gold); line-height: 1; animation: jb-pulse 1.4s ease-in-out infinite alternate; }
 .jb-ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: min(480px, 100%); counter-reset: r; }
-.jb-ranking li { counter-increment: r; display: flex; justify-content: space-between; gap: 12px; background: rgb(0 0 0 / 0.25); padding: 10px 16px; border-radius: 10px; font-size: clamp(1rem, 1.6vw, 1.5rem); }
+.jb-ranking li { counter-increment: r; display: flex; justify-content: space-between; gap: 12px; background: var(--jb-panel); padding: 10px 16px; border-radius: 10px; font-size: clamp(1rem, 1.6vw, 1.5rem); }
 .jb-ranking li span::before { content: counter(r) '. '; color: var(--jb-dim); }
 .jb-ranking li strong { color: var(--jb-gold); font-variant-numeric: tabular-nums; }
 

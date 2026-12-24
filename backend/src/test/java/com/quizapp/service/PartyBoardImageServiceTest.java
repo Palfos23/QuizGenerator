@@ -126,4 +126,34 @@ class PartyBoardImageServiceTest {
 
         assertThatThrownBy(() -> service.upload(u.getEmail(), new byte[] {1})).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void onlyListedUsersMayUploadVideos() {
+        AppUser me = user();
+        AppUser other = user();
+        PartyBoardImageService svc = new PartyBoardImageService(storage, images, boards, users, " " + me.getId() + " ,x");
+        when(storage.signUpload(anyString(), anyString())).thenAnswer(inv -> new ImageStorageService.SignedUpload(
+                "https://store.example/upload?token=t", "https://store.example/" + inv.getArgument(0) + "/v." + inv.getArgument(1)));
+
+        assertThat(svc.canUploadVideo(me.getEmail())).isTrue();
+        assertThat(svc.canUploadVideo(other.getEmail())).isFalse();
+        assertThat(service.canUploadVideo(other.getEmail())).isFalse();
+
+        var signed = svc.signVideoUpload(me.getEmail(), "video/mp4", 10_000_000);
+        assertThat(signed.publicUrl()).isEqualTo("https://store.example/party-boards/" + me.getId() + "/video/v.mp4");
+        assertThat(images.findByOwnerUserId(me.getId())).extracting(PartyBoardImage::getUrl).containsExactly(signed.publicUrl());
+
+        assertThatThrownBy(() -> svc.signVideoUpload(other.getEmail(), "video/mp4", 1000))
+                .isInstanceOf(com.quizapp.exception.GameAccessDeniedException.class);
+        assertThatThrownBy(() -> svc.signVideoUpload(me.getEmail(), "video/x-msvideo", 1000))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> svc.signVideoUpload(me.getEmail(), "video/mp4", PartyBoardImageService.MAX_VIDEO_BYTES + 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void emptyVideoListLetsNobodyIn() {
+        AppUser me = user();
+        assertThat(new PartyBoardImageService(storage, images, boards, users, "").canUploadVideo(me.getEmail())).isFalse();
+    }
 }

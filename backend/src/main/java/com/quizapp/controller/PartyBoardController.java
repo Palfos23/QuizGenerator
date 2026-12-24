@@ -30,6 +30,21 @@ public class PartyBoardController {
         return Map.of("url", images.upload(auth.getName(), file.getBytes()));
     }
 
+    /** Temporary: whether this account may upload videos (only the ids in app.party-boards.video-user-ids). */
+    @GetMapping("/videos/allowed")
+    public Map<String, Object> videoAllowed(Authentication auth) {
+        return Map.of("allowed", images.canUploadVideo(auth.getName()), "maxBytes", PartyBoardImageService.MAX_VIDEO_BYTES);
+    }
+
+    /** A signed link the browser uploads one video straight to the store with, and the link to put on the board. */
+    @PostMapping("/videos/sign")
+    public Map<String, String> signVideo(@RequestBody Map<String, Object> body, Authentication auth) {
+        Object size = body.get("size");
+        var signed = images.signVideoUpload(auth.getName(), String.valueOf(body.get("contentType")),
+                size instanceof Number n ? n.longValue() : -1);
+        return Map.of("uploadUrl", signed.uploadUrl(), "url", signed.publicUrl());
+    }
+
     @GetMapping
     public List<Summary> mine(Authentication auth) {
         return service.mine(auth.getName());

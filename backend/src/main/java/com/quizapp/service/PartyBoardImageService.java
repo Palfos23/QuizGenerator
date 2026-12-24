@@ -40,17 +40,76 @@ public class PartyBoardImageService {
     private final PartyBoardRepository boards;
     private final AppUserRepository users;
 
+    /** Video uploads straight to the store. 50 MB is Supabase's per-file cap on the free plan. */
+    public static final long MAX_VIDEO_BYTES = 50L * 1024 * 1024;
+    private static final Map<String, String> VIDEO_TYPES = Map.of(
+            "video/mp4", "mp4", "video/webm", "webm", "video/quicktime", "mov");
+
+    /**
+     * Temporary: the only users who may upload videos (app.party-boards.video-user-ids, comma-separated ids).
+     * Empty = nobody.
+     */
+    private final java.util.Set<Long> videoUserIds;
+
     public PartyBoardImageService(ImageStorageService storage, PartyBoardImageRepository images,
                                   PartyBoardRepository boards, AppUserRepository users) {
+        this(storage, images, boards, users, "");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public PartyBoardImageService(ImageStorageService storage, PartyBoardImageRepository images,
+                                  PartyBoardRepository boards, AppUserRepository users,
+                                  @org.springframework.beans.factory.annotation.Value("${app.party-boards.video-user-ids:1}") String videoUserIds) {
         this.storage = storage;
         this.images = images;
         this.boards = boards;
         this.users = users;
+        this.videoUserIds = java.util.Arrays.stream((videoUserIds == null ? "" : videoUserIds).split(","))
+                .map(String::strip).filter(x -> x.matches("\\d+")).map(Long::valueOf)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    public boolean canUploadVideo(String email) {
+        return !videoUserIds.isEmpty() && users.findByEmail(email).map(u -> videoUserIds.contains(u.getId())).orElse(false);
+    }
+
+    /**
+     * A signed link the browser uploads one video to (PUT, the file as the body), plus the public link to put on
+     * the board. Recorded like a picture, so it counts against the caps and the sweep removes it once unused.
+     */
+    public ImageStorageService.SignedUpload signVideoUpload(String email, String contentType, long size) {
+        AppUser u = users.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(RequestLang.t("Fant ikke kontoen.", "Account not found.")));
+        if (!videoUserIds.contains(u.getId())) {
+            throw new com.quizapp.exception.GameAccessDeniedException("videoopplasting");
+        }
+        String ext = VIDEO_TYPES.get(contentType == null ? "" : contentType.toLowerCase(java.util.Locale.ROOT));
+        if (ext == null) throw new IllegalArgumentException(RequestLang.t("Bruk en MP4-, WebM- eller MOV-video.", "Use an MP4, WebM or MOV video."));
+        if (size <= 0 || size > MAX_VIDEO_BYTES) {
+            throw new IllegalArgumentException(RequestLang.t("Videoen er for stor - grensen er 50 MB.", "The video is too big - the limit is 50 MB."));
+        }
+        checkCaps(u);
+        ImageStorageService.SignedUpload signed = storage.signUpload("party-boards/" + u.getId() + "/video", ext);
+        PartyBoardImage img = new PartyBoardImage();
+        img.setOwnerUserId(u.getId());
+        img.setUrl(signed.publicUrl());
+        images.save(img);
+        return signed;
     }
 
     public String upload(String email, byte[] bytes) {
         AppUser u = users.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException(RequestLang.t("Fant ikke kontoen.", "Account not found.")));
+        checkCaps(u);
+        String url = storage.upload(bytes, "party-boards/" + u.getId());
+        PartyBoardImage img = new PartyBoardImage();
+        img.setOwnerUserId(u.getId());
+        img.setUrl(url);
+        images.save(img);
+        return url;
+    }
+
+    private void checkCaps(AppUser u) {
         if (images.countByOwnerUserIdAndCreatedAtAfter(u.getId(), Instant.now().minus(Duration.ofDays(1))) >= MAX_PER_DAY) {
             throw new IllegalStateException(RequestLang.t(
                     "Du har lastet opp mange bilder i dag. Prøv igjen i morgen, eller lim inn en bildelenke.",
@@ -61,12 +120,6 @@ public class PartyBoardImageService {
                     "Du har nådd grensen på " + MAX_STORED + " bilder. Fjern bilder fra brettene dine og lagre, så frigjøres plassen innen et døgn.",
                     "You've reached the limit of " + MAX_STORED + " pictures. Remove pictures from your boards and save - the space is freed within a day."));
         }
-        String url = storage.upload(bytes, "party-boards/" + u.getId());
-        PartyBoardImage img = new PartyBoardImage();
-        img.setOwnerUserId(u.getId());
-        img.setUrl(url);
-        images.save(img);
-        return url;
     }
 
     /** Deletes every picture no board of its owner uses, once it is past the grace day. Returns how many went. */

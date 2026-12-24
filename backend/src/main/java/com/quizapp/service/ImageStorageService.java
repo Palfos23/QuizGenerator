@@ -138,6 +138,44 @@ public class ImageStorageService {
         return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + path;
     }
 
+    /** Where the browser sends a file itself (uploadUrl, a one-time PUT) and the public link it will have afterwards. */
+    public record SignedUpload(String uploadUrl, String publicUrl) {}
+
+    /**
+     * A signed upload link for a file the browser sends straight to the store - used for videos, which are far too
+     * big to pass through our own server and can't be checked or shrunk here anyway. The link works for two hours.
+     */
+    public SignedUpload signUpload(String folder, String extension) {
+        if (!isConfigured()) {
+            throw new IllegalStateException("Opplasting er ikke satt opp ennå - legg til lagringsinnstillingene (se README).");
+        }
+        String path = (folder == null || folder.isBlank() ? "" : folder.replaceAll("^/+|/+$", "") + "/") + UUID.randomUUID() + "." + extension;
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(supabaseUrl + "/storage/v1/object/upload/sign/" + bucket + "/" + path))
+                .timeout(Duration.ofSeconds(20))
+                .header("apikey", serviceKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"));
+        if (!serviceKey.startsWith("sb_")) builder.header("Authorization", "Bearer " + serviceKey);
+        try {
+            HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() / 100 != 2) {
+                log.warn("Supabase signed upload failed: HTTP {} {}", response.statusCode(), response.body());
+                throw new IllegalStateException("Lageret avviste opplastingen (HTTP " + response.statusCode() + ").");
+            }
+            // {"url":"/object/upload/sign/<bucket>/<path>?token=..."} - relative to /storage/v1
+            String rel = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body()).path("url").asText("");
+            if (rel.isEmpty()) throw new IllegalStateException("Lageret ga ingen opplastingslenke.");
+            return new SignedUpload(supabaseUrl + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel),
+                    supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + path);
+        } catch (IOException e) {
+            log.warn("Supabase signed upload failed", e);
+            throw new IllegalStateException("Kunne ikke nå lageret - prøv igjen om litt.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Opplastingen ble avbrutt.");
+        }
+    }
+
     /**
      * Removes a picture this service stored, given its public URL. Anything that isn't one of ours is left alone.
      * Returns false if the store couldn't be reached (the caller may try again later).

@@ -38,6 +38,7 @@ public class PartyBoardService {
     private static final Set<String> RULES = Set.of("classic", "turns");
     /** the automatic per-question timer: off, or one of these (same choices as every game's "Timer per tur") */
     private static final Set<Integer> TURN_TIMERS = Set.of(0, 15, 30, 60);
+    private static final Set<String> THEMES = Set.of("arcade", "studio", "paper");
 
     private final PartyBoardRepository repository;
     private final AppUserRepository userRepository;
@@ -147,7 +148,9 @@ public class PartyBoardService {
         int turnTimer = c.turnTimer() == null ? 0 : c.turnTimer();
         if (!TURN_TIMERS.contains(turnTimer)) turnTimer = 0;
 
-        return new Content(title, rules, Boolean.TRUE.equals(c.minusOnWrong()), timer, teams, cats, fin, turnTimer);
+        String theme = c.theme() != null && THEMES.contains(c.theme()) ? c.theme() : "arcade";
+
+        return new Content(title, rules, Boolean.TRUE.equals(c.minusOnWrong()), timer, teams, cats, fin, turnTimer, theme);
     }
 
     private static <T> List<T> list(List<T> l) {

@@ -52,6 +52,15 @@
       <TurnTimerPicker v-model="state.turnTimer" style="margin:12px 0;" />
       <p class="picker-hint" style="margin:-6px 0 12px;">{{ $t('Med timer per tur starter nedtellingen av seg selv når spørsmålet vises. Er tiden ute, vises svaret - og svarer bare ett lag, teller det som feil svar.') }}</p>
 
+      <fieldset class="jbs-rules jbs-themes">
+        <legend>{{ $t('Utseende') }}</legend>
+        <label v-for="th in themeOptions" :key="th.id" class="jbs-rule jbs-theme" :class="{ 'is-on': normalizeTheme(state.theme) === th.id }">
+          <input v-model="state.theme" type="radio" :value="th.id" />
+          <span class="jbs-swatch" :style="{ background: th.bg }" aria-hidden="true"><i v-for="c in th.tiles" :key="c" :style="th.outline ? { borderColor: c } : { background: c }"></i></span>
+          <span><strong>{{ th.name }}</strong><br />{{ th.hint }}</span>
+        </label>
+      </fieldset>
+
       <fieldset class="jbs-rules">
         <legend>{{ $t('Regler') }}</legend>
         <label class="jbs-rule" :class="{ 'is-on': state.rules === 'classic' }">
@@ -182,7 +191,14 @@ import BoardImageField from './BoardImageField.vue'
 import TurnTimerPicker from '../../components/TurnTimerPicker.vue'
 import auth from '../../services/auth'
 import { t as _t, locale } from '../../i18n'
-import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, currentBoard, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll } from './store'
+import { state, unsaved, dirty, markSaved, sync, takeOldBrowserCopy, currentBoard, emptyTeam, emptyCategory, exportContent, importContent, loadSample, resetAll, normalizeTheme } from './store'
+
+// the board's looks - small swatches of each so the choice is easy to see (styled in CategoryBoardView)
+const themeOptions = computed(() => [
+  { id: 'arcade', name: _t('Arkade'), hint: _t('Mørkt, hver kategori får sin egen farge.'), bg: '#0e0e12', outline: true, tiles: ['#ff5c7a', '#4dd4ff', '#b6f25c'] },
+  { id: 'studio', name: _t('Studio'), hint: _t('Mørkeblått TV-quiz-preg med gule tall.'), bg: '#14162b', tiles: ['#2b3070', '#ffc94d', '#2b3070'] },
+  { id: 'paper', name: _t('Papir'), hint: _t('Lyst og rent - best på prosjektor i lyst rom.'), bg: '#f6f2ea', tiles: ['#1c1a17', '#e2553f', '#ffffff'] }
+])
 
 defineEmits(['start'])
 
@@ -452,6 +468,10 @@ onMounted(async () => {
 .jbs-rule strong { color: var(--text); font-size: 0.95rem; }
 .jbs-rule input { margin-top: 3px; }
 .jbs-rule.is-on { border-color: var(--gold); background: var(--gold-soft); }
+.jbs-themes { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 12px; }
+.jbs-theme { align-items: center; }
+.jbs-swatch { flex-shrink: 0; display: grid; grid-template-columns: repeat(3, 12px); gap: 3px; padding: 6px; border-radius: 8px; border: 1px solid var(--border); }
+.jbs-swatch i { height: 16px; border-radius: 3px; border: 2px solid transparent; }
 
 .jbs-teams { display: grid; gap: 10px; }
 .jbs-team { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr auto; gap: 10px; align-items: end; }

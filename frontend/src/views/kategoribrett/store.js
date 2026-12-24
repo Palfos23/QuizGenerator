@@ -20,6 +20,12 @@ export function emptyCategory(name = '') {
   return { id: uid(), name, tiles: VALUES.map(emptyTile) }
 }
 
+/** The board's looks (CategoryBoardView styles each); anything else, or none, is the first. */
+export const THEMES = ['arcade', 'studio', 'paper']
+export function normalizeTheme(t) {
+  return THEMES.includes(t) ? t : 'arcade'
+}
+
 export function emptyTeam(name) {
   return { id: uid(), name, players: '', score: 0 }
 }
@@ -30,6 +36,7 @@ function fresh() {
     rules: 'classic', // classic: every team may answer | turns: the teams take turns
     minusOnWrong: false, // only for 'turns' - classic always takes the value off a wrong answer
     timerSeconds: 30,
+    theme: 'arcade', // the board's look: arcade | studio | paper - see THEMES
     turnTimer: 0, // automatic timer per question: 0 (off), 15, 30 or 60 s - see CategoryBoardView's onTurnTimeout
     teams: [emptyTeam(_t('Lag {0}', [1])), emptyTeam(_t('Lag {0}', [2]))],
     categories: [1, 2, 3, 4, 5].map(n => emptyCategory(_t('Kategori {0}', [n]))),
@@ -119,6 +126,7 @@ function contentOf(state) {
     minusOnWrong: state.minusOnWrong,
     timerSeconds: state.timerSeconds,
     turnTimer: state.turnTimer || 0,
+    theme: normalizeTheme(state.theme),
     teams: state.teams.map(t => ({ name: t.name, players: t.players })),
     categories: state.categories.map(c => ({ name: c.name, tiles: c.tiles.map(t => ({ value: t.value, q: t.q, a: t.a, image: t.image, double: t.double })) })),
     final: { ...state.final }
@@ -134,6 +142,7 @@ export function importContent(data, boardId = null, updatedAt = null) {
     minusOnWrong: !!data.minusOnWrong,
     timerSeconds: Number(data.timerSeconds) || 30,
     turnTimer: normalizeTurnTimer(data.turnTimer),
+    theme: normalizeTheme(data.theme),
     teams: (data.teams || []).map((t, i) => ({ ...emptyTeam(t.name || _t('Lag {0}', [i + 1])), players: t.players || '' })),
     categories: data.categories.map(c => ({
       id: uid(),

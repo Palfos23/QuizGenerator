@@ -666,6 +666,13 @@ export default {
     formData.append('file', file)
     return client.post('/party-boards/images', formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
   },
+  // Temporary: video uploads for category boards, only for the accounts the server lists
+  partyBoardVideoAllowed() {
+    return client.get('/party-boards/videos/allowed').then(r => r.data)
+  },
+  signPartyBoardVideo(contentType, size) {
+    return client.post('/party-boards/videos/sign', { contentType, size }).then(r => r.data)
+  },
   deletePartyBoard(id) {
     return client.delete(`/party-boards/${id}`)
   },
