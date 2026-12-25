@@ -75,7 +75,7 @@
 
       <div class="modal-actions">
         <button class="btn btn-secondary" @click="$emit('close')">{{ $t('Avbryt') }}</button>
-        <button class="btn btn-primary" :disabled="saving" @click="save">
+        <button class="btn btn-primary" :disabled="saving || loadingNameNo" @click="save">
           {{ saving ? $t('Lagrer…') : $t('Lagre') }}
         </button>
       </div>
@@ -96,9 +96,23 @@ const props = defineProps({
 const emit = defineEmits(['close', 'saved'])
 
 onMounted(async () => {
+  // Opened from a game editor (Grid, Starting XI, Imposter) the subject comes without its Norwegian name - read it
+  // from the stored subject, or the field looks empty and saving would wipe it.
+  if (isEdit && local.id && props.athlete.nameNo === undefined) {
+    loadingNameNo.value = true
+    try {
+      const stored = await api.adminGetAthlete(local.id)
+      if (!local.nameNo) local.nameNo = stored.nameNo || ''
+    } catch {
+      // not sent then, so the server keeps whatever it has
+    } finally {
+      loadingNameNo.value = false
+    }
+  }
   await gridCategories.ensureLoaded()
   if (!isEdit && !local.sport) local.sport = gridCategories.categories.value[0] || ''
 })
+const loadingNameNo = ref(false)
 
 const isEdit = !!props.athlete
 const saving = ref(false)

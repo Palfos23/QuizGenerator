@@ -420,6 +420,12 @@ public class AthleteService {
         return athleteRepository.saveAll(athletes).stream().map(AthleteService::toDto).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public AthleteDto get(Long id) {
+        return toDtoWithPhotos(athleteRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Fant ikke emne med id " + id)));
+    }
+
     @Transactional
     public AthleteDto update(Long id, AthleteDto dto) {
         Athlete athlete = athleteRepository.findById(id)
@@ -430,8 +436,10 @@ public class AthleteService {
             throw new IllegalArgumentException(
                     "Et annet emne med navnet \"" + newName + "\" finnes allerede i \"" + dto.getSport() + "\".");
         }
+        // no nameNo at all (a caller that doesn't know it) keeps the stored one; "" clears it
+        String nameNo = dto.getNameNo() != null ? dto.getNameNo() : athlete.getNameNo();
         athlete.setName(newName);
-        athlete.setNameNo(SubjectNameService.cleanNorwegianName(dto.getNameNo(), newName));
+        athlete.setNameNo(SubjectNameService.cleanNorwegianName(nameNo, newName));
         athlete.setSport(dto.getSport());
         athlete.setTeam(dto.getTeam());
         athlete.setPhotoUrl(dto.getPhotoUrl());

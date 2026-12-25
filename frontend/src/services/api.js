@@ -556,6 +556,9 @@ export default {
   adminCreateAthletesBulk(payloads) {
     return client.post('/admin/athletes/bulk', payloads).then(r => r.data)
   },
+  adminGetAthlete(id) {
+    return client.get(`/admin/athletes/${id}`).then(r => r.data)
+  },
   adminUpdateAthlete(id, payload) {
     return client.put(`/admin/athletes/${id}`, payload).then(r => r.data)
   },

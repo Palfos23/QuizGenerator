@@ -63,6 +63,12 @@ public class AdminAthleteController {
     // that references this subject - see AthleteService#findUsage. Kept at the
     // old "/grid-usage" path name would be misleading now that it covers every
     // game type, hence the rename to "/usage".
+    /** One subject as stored - the editors that open the subject form from a game only know part of it (no Norwegian name). */
+    @GetMapping("/{id}")
+    public AthleteDto get(@PathVariable Long id) {
+        return athleteService.get(id);
+    }
+
     @GetMapping("/{id}/usage")
     public List<com.quizapp.dto.AthleteUsageDto> usage(@PathVariable Long id) {
         return athleteService.findUsage(id);
