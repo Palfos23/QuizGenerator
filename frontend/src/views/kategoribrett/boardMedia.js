@@ -33,7 +33,15 @@ export async function uploadVideo(file, onProgress) {
     xhr.open('PUT', uploadUrl)
     xhr.setRequestHeader('x-upsert', 'false')
     xhr.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total) }
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('HTTP ' + xhr.status + ' ' + xhr.responseText)))
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve()
+      // the store explains itself in JSON ({"message": "..."}) - keep that so the reason reaches the screen
+      let reason = ''
+      try { reason = JSON.parse(xhr.responseText).message || '' } catch { reason = '' }
+      const e = new Error('HTTP ' + xhr.status + ' ' + xhr.responseText)
+      e.storageMessage = reason
+      reject(e)
+    }
     xhr.onerror = () => reject(new Error('network'))
     xhr.send(form)
   })

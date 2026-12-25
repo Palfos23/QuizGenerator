@@ -132,7 +132,7 @@ class PartyBoardImageServiceTest {
         AppUser me = user();
         AppUser other = user();
         PartyBoardImageService svc = new PartyBoardImageService(storage, images, boards, users, " " + me.getId() + " ,x");
-        when(storage.signUpload(anyString(), anyString())).thenAnswer(inv -> new ImageStorageService.SignedUpload(
+        when(storage.signVideoUpload(anyString(), anyString())).thenAnswer(inv -> new ImageStorageService.SignedUpload(
                 "https://store.example/upload?token=t", "https://store.example/" + inv.getArgument(0) + "/v." + inv.getArgument(1)));
 
         assertThat(svc.canUploadVideo(me.getEmail())).isTrue();

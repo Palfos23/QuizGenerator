@@ -89,7 +89,7 @@ public class PartyBoardImageService {
             throw new IllegalArgumentException(RequestLang.t("Videoen er for stor - grensen er 50 MB.", "The video is too big - the limit is 50 MB."));
         }
         checkCaps(u);
-        ImageStorageService.SignedUpload signed = storage.signUpload("party-boards/" + u.getId() + "/video", ext);
+        ImageStorageService.SignedUpload signed = storage.signVideoUpload("party-boards/" + u.getId() + "/video", ext);
         PartyBoardImage img = new PartyBoardImage();
         img.setOwnerUserId(u.getId());
         img.setUrl(signed.publicUrl());

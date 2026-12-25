@@ -146,6 +146,64 @@ public class ImageStorageService {
      * big to pass through our own server and can't be checked or shrunk here anyway. The link works for two hours.
      */
     public SignedUpload signUpload(String folder, String extension) {
+        return signUpload(bucket, folder, extension);
+    }
+
+    /**
+     * Videos go in a bucket of their own: the picture bucket is usually limited to images (and small files), which made
+     * the store answer 400 to every video. The bucket is created - or its limits corrected - the first time it's needed.
+     */
+    static final String VIDEO_BUCKET = "board-videos";
+    static final long VIDEO_BUCKET_LIMIT = 50L * 1024 * 1024;
+    private volatile boolean videoBucketReady;
+
+    public SignedUpload signVideoUpload(String folder, String extension) {
+        if (!isConfigured()) {
+            throw new IllegalStateException("Opplasting er ikke satt opp ennå - legg til lagringsinnstillingene (se README).");
+        }
+        ensureVideoBucket();
+        return signUpload(VIDEO_BUCKET, folder, extension);
+    }
+
+    private synchronized void ensureVideoBucket() {
+        if (videoBucketReady) return;
+        String settings = "{\"public\":true,\"file_size_limit\":" + VIDEO_BUCKET_LIMIT
+                + ",\"allowed_mime_types\":[\"video/mp4\",\"video/webm\",\"video/quicktime\"]}";
+        try {
+            // update it if it's there (keeps the limits right), otherwise create it
+            HttpResponse<String> updated = http.send(storageRequest("/storage/v1/bucket/" + VIDEO_BUCKET)
+                    .PUT(HttpRequest.BodyPublishers.ofString(settings)).build(), HttpResponse.BodyHandlers.ofString());
+            if (updated.statusCode() / 100 == 2) { videoBucketReady = true; return; }
+            String create = "{\"id\":\"" + VIDEO_BUCKET + "\",\"name\":\"" + VIDEO_BUCKET + "\"," + settings.substring(1);
+            HttpResponse<String> created = http.send(storageRequest("/storage/v1/bucket")
+                    .POST(HttpRequest.BodyPublishers.ofString(create)).build(), HttpResponse.BodyHandlers.ofString());
+            if (created.statusCode() / 100 == 2 || created.body().toLowerCase().contains("already exists")) {
+                log.info("Video bucket {} ready (HTTP {})", VIDEO_BUCKET, created.statusCode());
+                videoBucketReady = true;
+                return;
+            }
+            log.warn("Could not create video bucket: HTTP {} {} (update: HTTP {} {})", created.statusCode(), created.body(),
+                    updated.statusCode(), updated.body());
+            throw new IllegalStateException("Kunne ikke gjøre klar lageret for video (HTTP " + created.statusCode() + ").");
+        } catch (IOException e) {
+            log.warn("Video bucket setup failed", e);
+            throw new IllegalStateException("Kunne ikke nå lageret - prøv igjen om litt.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Opplastingen ble avbrutt.");
+        }
+    }
+
+    private HttpRequest.Builder storageRequest(String path) {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(supabaseUrl + path))
+                .timeout(Duration.ofSeconds(20))
+                .header("apikey", serviceKey)
+                .header("Content-Type", "application/json");
+        if (!serviceKey.startsWith("sb_")) b.header("Authorization", "Bearer " + serviceKey);
+        return b;
+    }
+
+    private SignedUpload signUpload(String bucket, String folder, String extension) {
         if (!isConfigured()) {
             throw new IllegalStateException("Opplasting er ikke satt opp ennå - legg til lagringsinnstillingene (se README).");
         }
@@ -181,6 +239,8 @@ public class ImageStorageService {
      * Returns false if the store couldn't be reached (the caller may try again later).
      */
     public boolean delete(String publicUrl) {
+        String videoPrefix = supabaseUrl + "/storage/v1/object/public/" + VIDEO_BUCKET + "/";
+        String bucket = publicUrl != null && publicUrl.startsWith(videoPrefix) ? VIDEO_BUCKET : this.bucket;
         String prefix = supabaseUrl + "/storage/v1/object/public/" + bucket + "/";
         if (!isConfigured() || publicUrl == null || !publicUrl.startsWith(prefix)) return true;
         String path = publicUrl.substring(prefix.length());

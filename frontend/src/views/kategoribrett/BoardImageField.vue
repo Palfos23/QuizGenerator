@@ -99,7 +99,8 @@ async function onVideoChosen(e) {
     set(await uploadVideo(file, p => { videoPct.value = Math.round(p * 100) }))
     showLink.value = false
   } catch (err) {
-    error.value = err.response?.data?.message || _t('Kunne ikke laste opp videoen.')
+    error.value = err.response?.data?.message
+      || (err.storageMessage ? _t('Kunne ikke laste opp videoen.') + ' (' + err.storageMessage + ')' : _t('Kunne ikke laste opp videoen.'))
   } finally {
     videoBusy.value = false
   }
