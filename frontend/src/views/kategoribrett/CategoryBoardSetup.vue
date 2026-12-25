@@ -124,7 +124,7 @@
         <div v-for="t in cat.tiles" :key="t.value" class="jbs-tile">
           <div class="jbs-value">{{ t.value }}</div>
           <div class="jbs-tile-fields">
-            <label class="jbs-field"><span>{{ $t('Spørsmål') }}</span><textarea v-model="t.q" rows="2" maxlength="400"></textarea></label>
+            <label class="jbs-field"><span>{{ $t('Spørsmål') }}</span><textarea v-model="t.q" rows="2" maxlength="400" :placeholder="t.image ? $t('Valgfritt når ruta har bilde eller video') : ''"></textarea></label>
             <div class="jbs-row">
               <label class="jbs-field jbs-grow"><span>{{ $t('Svar') }}</span><input v-model="t.a" type="text" maxlength="200" /></label>
               <label class="jbs-check jbs-double"><input v-model="t.double" type="checkbox" /> {{ $t('Dobbel') }}</label>
@@ -140,7 +140,7 @@
       <label class="jbs-check"><input v-model="state.final.enabled" type="checkbox" /> {{ $t('Avslutt med et finalespørsmål der alle lag satser poeng') }}</label>
       <template v-if="state.final.enabled">
         <label class="jbs-field"><span>{{ $t('Kategori (vises før lagene satser)') }}</span><input v-model="state.final.category" type="text" maxlength="60" /></label>
-        <label class="jbs-field"><span>{{ $t('Spørsmål') }}</span><textarea v-model="state.final.q" rows="2" maxlength="400"></textarea></label>
+        <label class="jbs-field"><span>{{ $t('Spørsmål') }}</span><textarea v-model="state.final.q" rows="2" maxlength="400" :placeholder="state.final.image ? $t('Valgfritt når ruta har bilde eller video') : ''"></textarea></label>
         <label class="jbs-field"><span>{{ $t('Svar') }}</span><input v-model="state.final.a" type="text" maxlength="200" /></label>
         <div class="jbs-field"><span>{{ $t('Bilde (valgfritt)') }}</span><BoardImageField v-model="state.final.image" :can-upload="canSave" /></div>
       </template>
@@ -219,7 +219,8 @@ const note = ref('')
 const error = ref('')
 const cat = computed(() => state.categories[open.value])
 
-const filled = c => c.tiles.filter(t => t.q.trim() && t.a.trim()).length
+// a picture or video can stand in for the question text
+const filled = c => c.tiles.filter(t => (t.q.trim() || t.image) && t.a.trim()).length
 const missing = computed(() => state.categories.filter(c => filled(c) < c.tiles.length).map(c => c.name || _t('uten navn')))
 
 function say(text, isError = false) {

@@ -197,7 +197,7 @@ public class PartyBoardService {
 
     private Summary summary(PartyBoard b) {
         Content c = read(b);
-        int questions = c.categories().stream().mapToInt(cat -> (int) cat.tiles().stream().filter(t -> !t.q().isEmpty()).count()).sum();
+        int questions = c.categories().stream().mapToInt(cat -> (int) cat.tiles().stream().filter(t -> !t.q().isEmpty() || (t.image() != null && !t.image().isEmpty())).count()).sum(); // a picture or video can be the whole question
         return new Summary(b.getId(), b.getTitle(), c.categories().size(), questions, b.getUpdatedAt());
     }
 

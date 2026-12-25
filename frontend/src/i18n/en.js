@@ -1,5 +1,6 @@
 // Generated English catalog - keys are the Norwegian source strings (see i18n.js).
 export default {
+  "Valgfritt når ruta har bilde eller video": "Optional when the tile has a picture or video",
   "Trukket tidligere: {0}.": "Drawn before: {0}.",
   "Trekker…": "Drawing…",
   "Trekk på nytt": "Draw again",

@@ -55,7 +55,7 @@
             type="button"
             class="jb-cell"
             :style="colColor(ci)"
-            :class="{ 'is-used': c.tiles[row]?.used, 'is-empty': c.tiles[row] && !c.tiles[row].q.trim() }"
+            :class="{ 'is-used': c.tiles[row]?.used, 'is-empty': c.tiles[row] && !c.tiles[row].q.trim() && !c.tiles[row].image }"
             :disabled="!c.tiles[row]"
             @click="openTile(ci, row)"
           >
@@ -86,9 +86,9 @@
         </template>
 
         <template v-else>
-          <p class="jb-question" :class="qSize(state.final.q)">{{ state.final.q }}</p>
-          <video v-if="isVideo(state.final.image)" :src="state.final.image" controls playsinline preload="auto" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }"></video>
-          <img v-else-if="state.final.image" :src="state.final.image" alt="" class="jb-image" :class="{ 'is-small': state.final.q.length > 160 }" />
+          <p v-if="state.final.q.trim() || !state.final.image" class="jb-question" :class="qSize(state.final.q)">{{ state.final.q }}</p>
+          <video v-if="isVideo(state.final.image)" :src="state.final.image" controls playsinline preload="auto" class="jb-image" :class="mediaSize(state.final.q)"></video>
+          <img v-else-if="state.final.image" :src="state.final.image" alt="" class="jb-image" :class="mediaSize(state.final.q)" />
           <Countdown v-if="state.timerSeconds > 0" :seconds="state.timerSeconds" />
           <p v-if="finalShown" class="jb-answer">{{ state.final.a }}</p>
           <button v-else type="button" class="jb-big" @click="finalShown = true">{{ $t('Vis svaret') }}</button>
@@ -134,9 +134,10 @@
         </template>
 
         <template v-else>
-          <p class="jb-question" :class="qSize(tile.q)">{{ tile.q || $t('(tom rute)') }}</p>
-          <video v-if="isVideo(tile.image)" :src="tile.image" controls playsinline preload="auto" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }"></video>
-          <img v-else-if="tile.image" :src="tile.image" alt="" class="jb-image" :class="{ 'is-small': tile.q.length > 160 }" />
+          <!-- a video or picture can be the whole question: then there's no text line at all -->
+          <p v-if="tile.q.trim() || !tile.image" class="jb-question" :class="qSize(tile.q)">{{ tile.q || $t('(tom rute)') }}</p>
+          <video v-if="isVideo(tile.image)" :src="tile.image" controls playsinline preload="auto" class="jb-image" :class="mediaSize(tile.q)"></video>
+          <img v-else-if="tile.image" :src="tile.image" alt="" class="jb-image" :class="mediaSize(tile.q)" />
           <TurnTimer
             v-if="state.turnTimer"
             inline
@@ -361,6 +362,12 @@ function closeTile(used) {
 
 // A long question gets smaller type and longer lines, so up to the 400-character limit it still fits one screen
 // without scrolling (with its picture, which shrinks too).
+// how much room a question's picture / video gets: all of it with no text, less next to a long text
+function mediaSize(q) {
+  const len = (q || '').trim().length
+  return { 'is-alone': len === 0, 'is-small': len > 160 }
+}
+
 function qSize(q) {
   const n = (q || '').length
   return n > 260 ? 'is-xl' : n > 160 ? 'is-l' : n > 80 ? 'is-m' : ''
@@ -594,6 +601,8 @@ watch(() => state.teams.map(t => t.id).join(), () => {
 .jb-question.is-xl { font-size: calc(clamp(1.05rem, 2vw, 2.1rem) * var(--q-scale, 1)); max-width: 48ch; line-height: 1.25; }
 .jb-image { max-width: min(70vw, 900px); max-height: calc(34vh * var(--q-scale, 1)); flex-shrink: 0; object-fit: contain; border-radius: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.25); }
 .jb-image.is-small { max-height: calc(24vh * var(--q-scale, 1)); }
+/* no question text: the picture / video gets the room the text would have had */
+.jb-image.is-alone { max-width: min(86vw, 1200px); max-height: calc(62vh * var(--q-scale, 1)); }
 .jb-answer { margin: 0; padding: 10px 26px; border-radius: 12px; background: var(--jb-gold); color: var(--jb-on-gold); font-weight: 800; font-size: clamp(1.3rem, 3vw, 3rem); animation: jb-in 0.3s ease-out; }
 .jb-double { margin: 0; font-family: var(--font-display); font-size: clamp(3rem, 9vw, 9rem); color: var(--jb-gold); animation: jb-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes jb-pulse { to { transform: scale(1.06); text-shadow: 0 0 40px color-mix(in srgb, var(--jb-gold) 50%, transparent); } }
